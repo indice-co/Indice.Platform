@@ -1,13 +1,17 @@
-﻿using System.Text.Json;
+﻿using System.Linq.Expressions;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Indice.Features.Cases.Core.Data;
 using Indice.Features.Cases.Core.Data.Models;
+using Indice.Features.Cases.Core.Exceptions;
 using Indice.Features.Cases.Core.Models;
 using Indice.Features.Cases.Core.Models.Responses;
 using Indice.Features.Cases.Core.Services.Abstractions;
 using Indice.Services;
 using Indice.Types;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Indice.Features.Cases.Core.Services;
@@ -18,11 +22,13 @@ internal abstract class BaseCaseService
     protected CasesOptions Options { get; }
     /// <summary>The optional file service used to store the attachment binary data. When null the data are stored in the database.</summary>
     protected IFileService? FileService { get; }
+    protected ILogger Logger { get; }
 
-    protected BaseCaseService(CasesDbContext dbContext, IOptions<CasesOptions> options, IFileService? fileService = null) {
+    protected BaseCaseService(CasesDbContext dbContext, IOptions<CasesOptions> options, IFileService? fileService = null, ILogger? logger = null) {
         DbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         Options = options.Value;
         FileService = fileService;
+        Logger = logger ?? NullLogger.Instance;
     }
 
     /// <summary>Gets the binary data of an attachment either from the database or from the configured file service.</summary>
@@ -40,13 +46,126 @@ internal abstract class BaseCaseService
         }
     }
 
+    /// <summary>Deletes a draft case the user may discard. Returns false when there is no such case for the user.</summary>
+    /// <exception cref="BusinessException">The case is submitted.</exception>
+    protected async Task<bool> DeleteDraftInternal(Guid caseId, UserActor user, bool requireCaseOwner) {
+        ArgumentNullException.ThrowIfNull(user);
+        var cases = DbContext.Cases.Where(x => x.Id == caseId);
+        // A customer discards a draft as its owner, or as a co-owner that was given the owner permission. A case of the Managed channel is out of reach.
+        var authorizedCases = requireCaseOwner
+            ? cases.Where(DbCase.ContactAccessPredicate(user.Id, ContactPermission.Owner)).Where(DbCase.CustomerChannelPredicate())
+            : cases.Where(x => !string.IsNullOrEmpty(user.Id) && x.CreatedBy.Id == user.Id);
+        var deletableDrafts = authorizedCases.Where(x => x.Draft);
+
+        // Read before the cascade removes the attachment rows.
+        var attachmentPaths = FileService is null
+            ? []
+            : await DbContext.Attachments.AsNoTracking()
+                .Where(x => x.CaseId == caseId && x.Data == null && deletableDrafts.Any())
+                .Select(x => DbAttachment.GetPath(x.Guid, x.FileExtension))
+                .ToListAsync();
+
+        var deleted = await DbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () => {
+            await using var transaction = await DbContext.Database.BeginTransactionAsync();
+            await DbContext.CaseAccessRules.Where(x => x.RuleCaseId == caseId && deletableDrafts.Any()).ExecuteDeleteAsync();
+            if (await deletableDrafts.ExecuteDeleteAsync() == 0) {
+                return false;
+            }
+            await transaction.CommitAsync();
+            return true;
+        });
+
+        if (!deleted && await authorizedCases.AnyAsync()) {
+            throw new BusinessException("Cannot delete a submitted case.");
+        }
+
+        if (deleted) {
+            foreach (var batch in attachmentPaths.Chunk(5)) {
+                await Task.WhenAll(batch.Select(path => DeleteAttachmentFile(caseId, path)));
+            }
+        }
+        return deleted;
+    }
+
+    /// <summary>Saves a draft submission, reporting a draft that was discarded or submitted concurrently as a business error.</summary>
+    protected async Task SaveDraftSubmission() {
+        try {
+            await DbContext.SaveChangesAsync();
+        } catch (DbUpdateConcurrencyException) {
+            throw new BusinessException("The draft was changed or discarded before it could be submitted.");
+        }
+    }
+
+    private async Task DeleteAttachmentFile(Guid caseId, string path) {
+        try {
+            await FileService!.DeleteAsync(path);
+        } catch (FileNotFoundServiceException) {
+        } catch (Exception exception) {
+            Logger.LogWarning(exception, "Could not delete the file '{Path}' of the discarded draft '{CaseId}'. The file is orphaned.", path, caseId);
+        }
+    }
+
+    protected async Task<CaseAttachment?> GetAttachmentInternal(Guid caseId, Guid attachmentId, Expression<Func<DbCase, bool>>? casePredicate = null) {
+        var attachments = DbContext.Attachments.AsNoTracking().Where(x => x.CaseId == caseId && x.Id == attachmentId);
+        if (casePredicate is not null) {
+            // The case must match too, in the same query.
+            var cases = DbContext.Cases.Where(casePredicate);
+            attachments = attachments.Where(x => cases.Any(c => c.Id == x.CaseId));
+        }
+        var attachment = await attachments.SingleOrDefaultAsync();
+        if (attachment is null) {
+            return null;
+        }
+        EnsureAttachmentSafe(attachment.ScanStatus);
+        var data = await GetAttachmentData(attachment.Guid, attachment.FileExtension, attachment.Data);
+        if (data is null) {
+            return null;
+        }
+        return new CaseAttachment {
+            Id = attachment.Id,
+            ContentType = attachment.ContentType,
+            FileName = attachment.Name,
+            FileExtension = attachment.FileExtension,
+            ScanStatus = attachment.ScanStatus,
+            Data = data
+        };
+    }
+
+    protected void EnsureAttachmentSafe(AttachmentScanStatus status) {
+        if (Options.AttachmentScanning.Enabled && status != AttachmentScanStatus.Safe) {
+            throw new AttachmentNotSafeException();
+        }
+    }
+
+    /// <summary>Throws when <paramref name="block"/> applies and the current data of the case reference an attachment that is not marked safe.</summary>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="block">The blocking option of the caller: <see cref="AttachmentScanningOptions.BlockSubmission"/> or <see cref="AttachmentScanningOptions.BlockActions"/>.</param>
+    protected async Task EnsureDataAttachmentsSafe(Guid caseId, bool block) {
+        if (!block || !Options.AttachmentScanning.Enabled) {
+            return;
+        }
+        var notSafe = await DbContext.Attachments.AsNoTracking()
+            .Where(x => x.CaseId == caseId && x.ScanStatus != AttachmentScanStatus.Safe)
+            .Select(x => x.Id)
+            .ToListAsync();
+        if (notSafe.Count == 0) {
+            return;
+        }
+        // A file that was replaced on the form stays on the case, so only the attachments the data still point to count.
+        var data = await DbContext.Cases.AsNoTracking().Where(x => x.Id == caseId).Select(x => x.Data.Data).FirstOrDefaultAsync();
+        var json = JsonSerializer.Serialize((object?)data);
+        if (notSafe.Any(id => json.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase))) {
+            throw new AttachmentNotSafeException("The case has attachments that have not been marked safe.");
+        }
+    }
+
     /// <summary>Populates the binary data of the given attachments from the configured file service, for those not stored in the database.</summary>
     /// <param name="attachments">The attachments to populate.</param>
     protected async Task PopulateAttachmentData(IEnumerable<CaseAttachment>? attachments) {
         if (FileService is null || attachments is null) {
             return;
         }
-        var missing = attachments.Where(x => x.Data is null).ToList();
+        var missing = attachments.Where(x => x.Data is null && (!Options.AttachmentScanning.Enabled || x.ScanStatus == AttachmentScanStatus.Safe)).ToList();
         if (missing.Count == 0) {
             return;
         }
@@ -93,6 +212,7 @@ internal abstract class BaseCaseService
     /// <param name="includeAttachmentData">Include the attachment binary data to the response.</param>
     /// <param name="schemaKey">The schemaKey for the case type JSON schema/layout. Can be "frontend", "backoffice" or null</param>
     protected IQueryable<Case> GetCasesInternal(bool fetchPublicData, bool includeAttachmentData = false, string? schemaKey = null) {
+        var scanningEnabled = Options.AttachmentScanning.Enabled;
         var query =
             from c in DbContext.Cases.AsQueryable().AsNoTracking()
             let publicData = !c.Draft && fetchPublicData // if fetchPublicData works only for non-draft cases
@@ -128,6 +248,7 @@ internal abstract class BaseCaseService
                 OwnerName = c.Owner.FullName,
                 OwnerTin = c.Owner.Tin,
                 UserId = c.Owner.UserId,
+                OwnerPermission = c.Owner.Permission,
                 GroupId = c.GroupId,
                 Metadata = c.Metadata,
                 Attachments = c.Attachments.Select(attachment => new CaseAttachment {
@@ -135,7 +256,8 @@ internal abstract class BaseCaseService
                     FileName = attachment.Name,
                     ContentType = attachment.ContentType,
                     FileExtension = attachment.FileExtension,
-                    Data = includeAttachmentData ? attachment.Data : null
+                    ScanStatus = attachment.ScanStatus,
+                    Data = includeAttachmentData && (!scanningEnabled || attachment.ScanStatus == AttachmentScanStatus.Safe) ? attachment.Data : null
                 }).ToList(),
                 Data = publicData ? c.PublicData.Data : c.Data.Data,
                 AssignedToName = c.AssignedTo!.Name,
@@ -150,16 +272,19 @@ internal abstract class BaseCaseService
         return query;
     }
 
-    /// <summary>Get the case as requested by a Customer. Case must match <see cref="DbCase.CreatedBy"/> with the <see cref="UserActor"/> of the customer.</summary>
+    /// <summary>Get the case as requested by a Customer. The customer must have at least the given permission on the case, as its owner or co-owner.</summary>
     /// <param name="caseId">The Id of the case.</param>
     /// <param name="customer">The customer that initiated the request.</param>
+    /// <param name="minimumPermission">The minimum permission the customer needs on the case.</param>
     /// <returns></returns>
     /// <exception cref="Exception"></exception>
-    protected async Task<DbCase> GetDbCaseForCustomer(Guid caseId, UserActor customer) {
-        var userId = customer.Id;
+    protected async Task<DbCase> GetDbCaseForCustomer(Guid caseId, UserActor customer, ContactPermission minimumPermission) {
         var @case = await DbContext.Cases
             .Include(c => c.CaseType)
-            .FirstOrDefaultAsync(p => p.Id == caseId && (p.CreatedBy.Id == userId || p.Owner.UserId == userId));
+            .Where(p => p.Id == caseId)
+            .Where(DbCase.ContactAccessPredicate(customer.Id, minimumPermission))
+            .Where(DbCase.CustomerChannelPredicate())
+            .FirstOrDefaultAsync();
         if (@case == null) {
             throw new BusinessException("Case not found."); // todo  proper exception & handle from problemConfig (NotFound)
         }
@@ -203,7 +328,15 @@ internal abstract class BaseCaseService
             CaseTypeId = caseType.Id,
             Priority = Priority.Normal,
             GroupId = groupId,
-            Owner = customer ?? new(),
+            // A new case always starts with a full owner, whatever the request carries. Only an administrator can lower the permission afterwards.
+            Owner = new ContactMeta {
+                UserId = customer?.UserId,
+                Reference = customer?.Reference,
+                FirstName = customer?.FirstName,
+                LastName = customer?.LastName,
+                Tin = customer?.Tin,
+                Permission = ContactPermission.Owner
+            },
             CreatedBy = userMeta,
             Metadata = metadata,
             Draft = true,

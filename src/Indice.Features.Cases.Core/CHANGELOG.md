@@ -5,6 +5,159 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added attachment scan status and antivirus gating
+- Every case attachment has a scan status, `AttachmentScanStatus`: `Pending`, `Safe`, `Unsafe` or `ScanFailed`. It is stored with the time
+  of the scan and a description from the scanner (the name of the threat, why the scan failed).
+- The feature is off by default and nothing changes while it is off. Turn it on with `AttachmentScanning`, in `AddCaseServer` or `AddCasesCore`:
+
+  | Option | Default | Effect |
+  |---|---|---|
+  | `Enabled` | `false` | Only attachments marked `Safe` can be downloaded or inlined. |
+  | `RequiredScope` | `cases:scan` | The scope a scanner needs to call the scan status endpoint. |
+  | `BlockSubmission` | `false` | A draft cannot be submitted while its data reference an attachment that is not `Safe`. |
+  | `BlockActions` | `false` | A case cannot be approved, rejected or have a custom action triggered while its data reference an attachment that is not `Safe`. |
+
+- While scanning is disabled a new attachment is stored as `Safe`. While it is enabled it is stored as `Pending`, until a scanner sets its status.
+- With scanning enabled:
+  - Every download of an attachment that is not `Safe` answers `409 Conflict` with problem details, in the My cases API, the Manage cases API
+    (the back-office included) and the workflow integration API.
+  - The case details never inline the content of an attachment that is not `Safe`. Its metadata and status are still returned.
+  - A customer comment cannot reference an attachment that is not `Safe`.
+  - With `BlockSubmission` or `BlockActions`, the blocked call answers `409 Conflict`. Only the attachments that the current data of the case
+    point to count: a file that was replaced on the form stays on the case and does not block it.
+- The scanner is wired by the host, in either of two ways:
+  - In process: register an `ICaseAttachmentScanner`. It is called after an attachment is stored, with the content, and returns a
+    `CaseAttachmentScanResult`. Return the status `Pending` when the result arrives later. The default implementation does that for every attachment.
+    ```csharp
+    builder.Services.AddTransient<ICaseAttachmentScanner, MyAntivirusScanner>();
+    ```
+  - Out of process: `PUT /manage/attachments/{attachmentId}/scan-status` with `{ "status": "Safe", "description": "..." }`. The caller must be a
+    system client with the `cases:scan` scope. `ICaseAttachmentScanService.SetStatus` does the same from code.
+- New events, handled with `AddCaseEventHandler`:
+  - `CaseAttachmentAddedEvent` is published after a new attachment is stored, whether scanning is enabled or not.
+  - `CaseAttachmentScannedEvent` is published when the scan status of an attachment changes. It carries the previous and new status, the
+    description and the scanner (the client id, or the type name of the `ICaseAttachmentScanner`). The change is also logged.
+- The scan status is returned with the attachments of a case (`scanStatus`), with the attachment of a comment in both timelines (`scanStatus`),
+  and with its description in the back-office attachment list (`scanDescription`).
+- `IAdminCaseService` has a new member, `EnsureActionsAllowed`.
+- Before deploying to an existing database, run the matching one-time script below, even when scanning is disabled.
+  Replace the `case` schema if necessary. Existing attachments become `Safe` (`1`).
+
+```sql
+-- SQL Server
+ALTER TABLE [case].[Attachment] ADD
+    [ScanStatus] int NOT NULL CONSTRAINT [DF_Attachment_ScanStatus] DEFAULT 1,
+    [ScannedAt] datetimeoffset NULL,
+    [ScanDescription] nvarchar(max) NULL;
+```
+
+```sql
+-- PostgreSQL
+ALTER TABLE "case"."Attachment"
+    ADD COLUMN "ScanStatus" integer NOT NULL DEFAULT 1,
+    ADD COLUMN "ScannedAt" timestamp with time zone NULL,
+    ADD COLUMN "ScanDescription" text NULL;
+```
+
+  A host that owns its EF migrations generates one instead, and makes sure the status column is added with `defaultValue: 1`, so that the
+  existing attachments are not left `Pending`:
+
+```csharp
+migrationBuilder.AddColumn<int>(name: "ScanStatus", schema: "case", table: "Attachment", nullable: false, defaultValue: 1);
+```
+
+### Added co-owners and contact permissions for cases
+- A case can have co-owners: other customers that work on the same case next to its owner. The back-office adds and removes them;
+  customers cannot do that themselves.
+- The owner and every co-owner have a permission on the case, `ContactPermission`, that decides what they can do through the My cases API:
+
+  | Permission | Allows |
+  |---|---|
+  | `Reader` | View the case, its attachments, timeline, PDF and co-owners. |
+  | `Contributor` | Everything a reader can, plus comment, edit the data, upload attachments and submit. |
+  | `Owner` | Everything a contributor can, plus discard the case while it is a draft. |
+
+  The owner of a case has the `Owner` permission unless an administrator lowers it. A co-owner gets `Reader` unless the request says otherwise.
+  Only the owner and the co-owners take part in a case. Having created it gives no permission on its own.
+- The customer's list of cases (`GET /my/cases`) now includes the cases that the customer co-owns.
+- New and changed endpoints in the Manage cases API. The first three need the administrator access level (`CasesAdministrator` role, admin or system client):
+  - `PUT /manage/cases/{caseId}/co-owners` adds a co-owner, or updates the permission and contact details of that user when already a co-owner.
+  - `DELETE /manage/cases/{caseId}/co-owners/{userId}` removes a co-owner.
+  - `PUT /manage/cases/{caseId}/owner/permission` changes the permission of the owner.
+  - `GET /manage/cases/{caseId}/co-owners` lists the co-owners with their contact details, permission and who added them.
+  - `GET /manage/cases/{caseId}` now returns the `coOwners` of the case and the `ownerPermission`.
+- New endpoint in the My cases API: `GET /my/cases/{caseId}/co-owners` lists the co-owners with their names and permission.
+- A co-owner cannot be the owner of the case.
+- The `CaseCoOwnerAddedEvent` and `CaseCoOwnerRemovedEvent` are published when a co-owner is added and removed, and the
+  `CaseContactPermissionChangedEvent` when the back-office sets the permission of the owner or updates a co-owner. They carry the case id,
+  the user id of the customer and who made the change. Handle them with `AddCaseEventHandler`.
+- `CasesAccessOwnerHandler` caches whether a customer may call an endpoint of a case, in the registered `IDistributedCache`, for five
+  minutes. Using the answer does not extend it. The case server handles the three events above to remove what is cached for that customer,
+  so a change of the back-office takes effect on the next request. That holds while the events are handled as part of the request, which
+  the default `IPlatformEventService` does, and while the instances of the host share the cache. With the in-memory cache and more than
+  one instance, the other instances keep their answer until it expires. Register a shared distributed cache to avoid that. A request that
+  is being authorized at the moment of the change can still cache the previous answer, for five minutes at most.
+- Changes that can affect existing code:
+  - The owner permission is now enforced. A case created through `IMyCaseService.CreateDraft` or `IAdminCaseService.CreateDraft` always gets a full owner.
+    Code that inserts a `DbCase` itself must set `Owner.Permission` to `ContactPermission.Owner`, because a new `ContactMeta` starts as `Reader`.
+  - The owner of a case that someone else created can now edit its data and upload attachments. That used to work for the creator only.
+  - The user that created a case no longer reaches it through the My cases API unless that user is also its owner or a co-owner.
+  - `IAdminCaseService` has the new members `GetCoOwners`, `AssignCoOwner`, `RemoveCoOwner` and `UpdateOwnerPermission`, and `IMyCaseService` has `GetCoOwners`.
+- Before deploying to an existing database, run the matching one-time script below. Replace the `case` schema if necessary.
+  Existing cases are backfilled with the `Owner` permission (`2`). The column keeps that default, so cases inserted by an instance of the
+  previous version during the rollout also get a full owner.
+
+```sql
+-- SQL Server
+BEGIN TRANSACTION;
+ALTER TABLE [case].[Case] ADD [OwnerPermission] int NOT NULL CONSTRAINT [DF_Case_OwnerPermission] DEFAULT 2;
+CREATE TABLE [case].[CaseCoOwner] (
+    [Id] uniqueidentifier NOT NULL,
+    [CaseId] uniqueidentifier NOT NULL,
+    [AddedById] nvarchar(64) NOT NULL,
+    [AddedByName] nvarchar(128) NOT NULL,
+    [AddedByEmail] nvarchar(128) NOT NULL,
+    [AddedByWhen] datetimeoffset NOT NULL,
+    [CoOwnerUserId] nvarchar(64) NOT NULL,
+    [CoOwnerReference] nvarchar(128) NULL,
+    [CoOwnerFirstName] nvarchar(128) NULL,
+    [CoOwnerLastName] nvarchar(128) NULL,
+    [CoOwnerTin] nvarchar(32) NULL,
+    [CoOwnerPermission] int NOT NULL,
+    CONSTRAINT [PK_CaseCoOwner] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_CaseCoOwner_Case_CaseId] FOREIGN KEY ([CaseId]) REFERENCES [case].[Case] ([Id]) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX [IX_CaseCoOwner_CaseId_CoOwnerUserId] ON [case].[CaseCoOwner] ([CaseId], [CoOwnerUserId]);
+CREATE INDEX [IX_CaseCoOwner_CoOwnerUserId] ON [case].[CaseCoOwner] ([CoOwnerUserId]);
+COMMIT;
+```
+
+```sql
+-- PostgreSQL
+BEGIN;
+ALTER TABLE "case"."Case" ADD COLUMN "OwnerPermission" integer NOT NULL DEFAULT 2;
+CREATE TABLE "case"."CaseCoOwner" (
+    "Id" uuid NOT NULL,
+    "CaseId" uuid NOT NULL,
+    "AddedById" character varying(64) NOT NULL,
+    "AddedByName" character varying(128) NOT NULL,
+    "AddedByEmail" character varying(128) NOT NULL,
+    "AddedByWhen" timestamp with time zone NOT NULL,
+    "CoOwnerUserId" character varying(64) NOT NULL,
+    "CoOwnerReference" character varying(128) NULL,
+    "CoOwnerFirstName" character varying(128) NULL,
+    "CoOwnerLastName" character varying(128) NULL,
+    "CoOwnerTin" character varying(32) NULL,
+    "CoOwnerPermission" integer NOT NULL,
+    CONSTRAINT "PK_CaseCoOwner" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_CaseCoOwner_Case_CaseId" FOREIGN KEY ("CaseId") REFERENCES "case"."Case" ("Id") ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX "IX_CaseCoOwner_CaseId_CoOwnerUserId" ON "case"."CaseCoOwner" ("CaseId", "CoOwnerUserId");
+CREATE INDEX "IX_CaseCoOwner_CoOwnerUserId" ON "case"."CaseCoOwner" ("CoOwnerUserId");
+COMMIT;
+```
+
 ## [8.64.0]
 ### Added Azure Storage / file system support for the case attachments.
 - The binary data of the case attachments can now be stored to a file service instead of the database. Only the attachment metadata
