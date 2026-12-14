@@ -38,6 +38,7 @@ internal abstract class BaseCaseMessageService
     protected async Task<Guid?> SendInternal(DbCase @case, Message message, AuditMeta createdBy, bool isPublic = false) {
         Guid? attachmentId = null;
         DbAttachment? newAttachment = null;
+        var newComments = new List<DbComment>();
         var caseId = @case.Id;
         ArgumentNullException.ThrowIfNull(message);
         if (message.FileStreamAccessor == null && message.CheckpointTypeName == null && message.Comment == null && message.Data is null) {
@@ -65,9 +66,10 @@ internal abstract class BaseCaseMessageService
         }
 
         if (message.FileStreamAccessor == null && message.CheckpointTypeName == null && message.Data is null) {
-            await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment, isPublic);
+            newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment, isPublic));
         } else if (message.FileStreamAccessor != null && message.CheckpointTypeName == null) {
-            newAttachment = await AddAttachment(createdBy, @case, message.Comment, message.FileName!, message.FileStreamAccessor!, isPublic);
+            (newAttachment, var attachmentComment) = await AddAttachment(createdBy, @case, message.Comment, message.FileName!, message.FileStreamAccessor!, isPublic);
+            newComments.Add(attachmentComment);
             attachmentId = newAttachment.Id;
         } else if (message.FileStreamAccessor == null && message.CheckpointTypeName != null) {
             //TODO: if message has both Data and Checkpoint name, then Data does not save (check 64 line)
@@ -75,16 +77,17 @@ internal abstract class BaseCaseMessageService
             await AddCheckpoint(createdBy, @case, newCheckpointType!);
             if (!string.IsNullOrWhiteSpace(message.Comment)) {
                 message.PrivateComment ??= newCheckpointType!.Private;
-                await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment);
+                newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment));
             }
         } else if (message.Data is not null) {
             await AddCaseData(createdBy, @case, message.Data);
             if (!string.IsNullOrWhiteSpace(message.Comment)) {
-                await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment);
+                newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment));
             }
         } else {
             await AddCheckpoint(createdBy, @case, newCheckpointType!);
-            newAttachment = await AddAttachment(createdBy, @case, string.Empty, message.FileName!, message.FileStreamAccessor!, isPublic);
+            (newAttachment, var attachmentComment) = await AddAttachment(createdBy, @case, string.Empty, message.FileName!, message.FileStreamAccessor!, isPublic);
+            newComments.Add(attachmentComment);
             attachmentId = newAttachment.Id;
         }
 
@@ -108,11 +111,24 @@ internal abstract class BaseCaseMessageService
                 ScanStatus = newAttachment.ScanStatus
             });
         }
+        // Published after the save, so that a handler can find the comment.
+        foreach (var comment in newComments) {
+            await _platformEventService.Publish(new CaseCommentAddedEvent {
+                CaseId = caseId,
+                CommentId = comment.Id,
+                Text = comment.Text,
+                IsCustomer = comment.IsCustomer,
+                Private = comment.Private,
+                ReplyToCommentId = comment.ReplyToCommentId,
+                AttachmentId = comment.AttachmentId,
+                CreatedBy = comment.CreatedBy
+            });
+        }
         await _platformEventService.Publish(new CaseMessageSentEvent(caseId, message));
         return attachmentId;
     }
 
-    private async Task AddComment(AuditMeta createdBy, Guid caseId, string? text, Guid? replyToCommentId, bool? @private, bool isCustomer = false) {
+    private async Task<DbComment> AddComment(AuditMeta createdBy, Guid caseId, string? text, Guid? replyToCommentId, bool? @private, bool isCustomer = false) {
         var newComment = new DbComment {
             IsCustomer = isCustomer,
             Private = !isCustomer && (@private ?? true),
@@ -123,9 +139,10 @@ internal abstract class BaseCaseMessageService
         };
 
         await DbContext.Comments.AddAsync(newComment);
+        return newComment;
     }
 
-    private async Task<DbAttachment> AddAttachment(AuditMeta createdBy, DbCase @case, string? comment, string fileName, Func<Stream> fileStreamAccessor, bool isCustomer) {
+    private async Task<(DbAttachment Attachment, DbComment Comment)> AddAttachment(AuditMeta createdBy, DbCase @case, string? comment, string fileName, Func<Stream> fileStreamAccessor, bool isCustomer) {
         // A new attachment is pending, whether scanning is enabled or not.
         var attachment = new DbAttachment(@case.Id);
         var stream = fileStreamAccessor();
@@ -154,7 +171,7 @@ internal abstract class BaseCaseMessageService
             Text = comment ?? $"{link.Label} {link.SizeText}"
         };
         await DbContext.Comments.AddAsync(commentEntity);
-        return attachment;
+        return (attachment, commentEntity);
     }
 
     private async Task AddCheckpoint(AuditMeta createdBy, DbCase @case, DbCheckpointType checkpointType) {

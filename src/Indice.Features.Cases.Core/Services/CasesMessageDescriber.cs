@@ -20,4 +20,16 @@ public class CasesMessageDescriber
         var cultureInfo = new System.Globalization.CultureInfo(culture);
         return string.Format(cultureInfo, CasesResources.BlockPreviousApproverComment);
     }
+
+    /// <summary>The subject of the email that notifies the back-office about a comment of a customer.</summary>
+    /// <param name="caseReference">The reference number of the case, or its id when it has none.</param>
+    public virtual string CommentAddedEmailSubject(string caseReference)
+        => string.Format(CasesResources.Culture, CasesResources.CommentAddedEmailSubject, caseReference);
+
+    /// <summary>The HTML body of the email that notifies the back-office about a comment of a customer.</summary>
+    /// <param name="caseReference">The reference number of the case, or its id when it has none.</param>
+    /// <param name="userName">The name of the customer that wrote the comment, HTML encoded.</param>
+    /// <param name="comment">The text of the comment, HTML encoded.</param>
+    public virtual string CommentAddedEmailBody(string caseReference, string? userName, string? comment)
+        => string.Format(CasesResources.Culture, CasesResources.CommentAddedEmailBody, caseReference, userName, comment);
 }

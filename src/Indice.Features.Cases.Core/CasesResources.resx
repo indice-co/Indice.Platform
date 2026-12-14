@@ -120,6 +120,12 @@
   <data name="BlockPreviousApproverComment" xml:space="preserve">
     <value>Already approved on the previous step. Self-assignment removed.</value>
   </data>
+  <data name="CommentAddedEmailBody" xml:space="preserve">
+    <value>{1} added a comment on case {0}:&lt;br /&gt;&lt;br /&gt;{2}</value>
+  </data>
+  <data name="CommentAddedEmailSubject" xml:space="preserve">
+    <value>New comment on case {0}</value>
+  </data>
   <data name="EditCaseComment" xml:space="preserve">
     <value>User {0} ({1}) has edited the case.</value>
   </data>

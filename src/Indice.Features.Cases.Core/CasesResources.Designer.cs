@@ -70,6 +70,24 @@ namespace Indice.Features.Cases.Core {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {1} added a comment on case {0}:&lt;br /&gt;&lt;br /&gt;{2}.
+        /// </summary>
+        internal static string CommentAddedEmailBody {
+            get {
+                return ResourceManager.GetString("CommentAddedEmailBody", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to New comment on case {0}.
+        /// </summary>
+        internal static string CommentAddedEmailSubject {
+            get {
+                return ResourceManager.GetString("CommentAddedEmailSubject", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to User {0} ({1}) has edited the case..
         /// </summary>
         internal static string EditCaseComment {

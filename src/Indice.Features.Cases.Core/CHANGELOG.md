@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [8.68.0]
+### Added an event and an optional email for a new comment
+- New event `CaseCommentAddedEvent`, published after a comment is stored on a case, whoever wrote it: a customer, the back-office,
+  the integration API or a workflow. The comment that accompanies the upload of an attachment publishes it too, with `AttachmentId`
+  set. It carries the case id, the comment id, the text, `IsCustomer`, `Private`, `ReplyToCommentId` and who wrote it.
+- New handler `CaseCommentAddedEmailHandler`, not registered by default. Add it with
+  `services.AddCaseEventHandler<CaseCommentAddedEvent, CaseCommentAddedEmailHandler>()`.
+  - It sends an email only for a comment that a customer wrote (`IsCustomer`, no attachment).
+  - The email goes to the user the case is assigned to. When the case is not assigned it goes to the user that created the case,
+    unless that user wrote the comment. With no address to send to, nothing is sent.
+  - It uses the `IEmailService` of the host and does nothing when none is registered.
+  - The subject and the body come from `CasesMessageDescriber.CommentAddedEmailSubject` and `CommentAddedEmailBody`. Override them
+    to change the text. The body is HTML; the name and the comment reach the describer HTML encoded.
+  - With the default event service the email is sent inside the request that adds the comment. A failure is logged and the comment
+    stays.
+
 ### Added removal of an attachment by the customer
 - New endpoint in the My cases API, for the owner of the case and the co-owners with the `Contributor` permission or higher:
   `DELETE /my/cases/{caseId}/attachments/{attachmentId}` answers `204 No Content`, or `404 Not Found` when the case has no such
