@@ -160,10 +160,11 @@ public class CampaignService : ICampaignService
         const string inbox = nameof(MessageChannelKind.Inbox);
 
         if (campaignId.HasValue) {
+            var campaignIdValue = campaignId.Value;
             var events = DbContext.MessageEvents.AsNoTracking()
-                .Where(x => !x.Orphan && x.CampaignId == campaignId.Value);
+                .Where(x => !x.Orphan && x.CampaignId == campaignIdValue);
             return await DbContext.Campaigns
-                .Where(campaign => campaign.Id == campaignId.Value)
+                .Where(campaign => campaign.Id == campaignIdValue)
                 .Select(campaign => new RecipientMetrics {
                     TotalCampaigns = 1,
                     Total = campaign.RecipientCount ?? 0,
@@ -253,8 +254,8 @@ public class CampaignService : ICampaignService
         const string inbox = nameof(MessageChannelKind.Inbox);
 
         var events = DbContext.MessageEvents.AsNoTracking().Where(x => !x.Orphan);
-        if (campaignId.HasValue) {
-            events = events.Where(x => x.CampaignId == campaignId.Value);
+        if (campaignId is Guid id) {
+            events = events.Where(x => x.CampaignId == id);
         }
 
         // Collapse retry attempts and provider callbacks into one row per message/channel/campaign.
