@@ -6,7 +6,7 @@ public sealed class WebhookEventKindTests
 {
     [Fact]
     public void NewWebhookEvents_DefaultToUnknown() {
-        Assert.Equal(WebhookEventKind.Unknown, new WebhookEvent().Category);
+        Assert.Equal(WebhookEventKind.Unknown, new WebhookEvent().EventKind);
     }
 
     [Fact]

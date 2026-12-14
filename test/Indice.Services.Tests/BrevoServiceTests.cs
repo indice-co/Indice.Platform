@@ -122,21 +122,21 @@ public class BrevoServiceTests
         Assert.Collection(result.Events,
             first => {
                 Assert.Equal("request", first.EventType);
-                Assert.Equal(WebhookEventKind.Sent, first.Category);
+                Assert.Equal(WebhookEventKind.Sent, first.EventKind);
                 Assert.Equal("<202611230838.54037636300@smtp-relay.mailin.fr>", first.MessageId);
                 Assert.Equal("someone@example.com", first.Recipient);
                 Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1795423099842), first.Timestamp);
             },
             second => {
                 Assert.Equal("delivered", second.EventType);
-                Assert.Equal(WebhookEventKind.Delivered, second.Category);
+                Assert.Equal(WebhookEventKind.Delivered, second.EventKind);
                 Assert.Equal("<202611230838.54037636300@smtp-relay.mailin.fr>", second.MessageId);
                 Assert.Equal("someone@example.com", second.Recipient);
                 Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1795423100000), second.Timestamp);
             },
             third => {
                 Assert.Equal("unique_opened", third.EventType);
-                Assert.Equal(WebhookEventKind.Opened, third.Category);
+                Assert.Equal(WebhookEventKind.Opened, third.EventKind);
                 Assert.True(third.Succeeded);
                 Assert.Equal("<202611230838.54037636300@smtp-relay.mailin.fr>", third.MessageId);
                 Assert.Equal("someone@example.com", third.Recipient);
@@ -192,7 +192,7 @@ public class BrevoServiceTests
             "click" => WebhookEventKind.Clicked,
             _ => WebhookEventKind.Unknown
         };
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 
     [Theory]

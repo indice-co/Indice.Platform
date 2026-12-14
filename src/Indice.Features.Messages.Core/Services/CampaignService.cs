@@ -422,7 +422,7 @@ public class CampaignService : ICampaignService
                         .Select(x => new MessageEvent {
                             Channel = x.Channel,
                             Type = x.Type,
-                            Category = x.EventKind ?? WebhookEventKind.Unknown,
+                            EventKind = x.EventKind ?? WebhookEventKind.Unknown,
                             CreatedOn = x.CreatedOn,
                             Recipient = contact.RecipientId!,
                             Title = x.Title,

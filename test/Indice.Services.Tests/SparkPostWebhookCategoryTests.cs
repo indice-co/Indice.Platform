@@ -35,6 +35,6 @@ public sealed class SparkPostWebhookCategoryTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal(eventType, webhookEvent.EventType);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 }

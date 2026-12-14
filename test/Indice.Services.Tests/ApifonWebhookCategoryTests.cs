@@ -20,7 +20,7 @@ public sealed class ApifonWebhookCategoryTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal($"Status:{statusText}", webhookEvent.EventType);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public sealed class ApifonWebhookCategoryTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal(expectedEventType, webhookEvent.EventType);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 
     private static async Task<WebhookHttpResult> ParseAsync(int statusCode, string? statusText) {

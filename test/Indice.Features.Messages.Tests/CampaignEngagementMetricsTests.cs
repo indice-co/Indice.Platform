@@ -45,8 +45,8 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
 
     [Fact]
     public void NewMessageEvents_DefaultToUnknown() {
-        Assert.Equal(WebhookEventKind.Unknown, new DbMessageEvent().Category);
-        Assert.Equal(WebhookEventKind.Unknown, new MessageEvent().Category);
+        Assert.Equal(WebhookEventKind.Unknown, new DbMessageEvent().EventKind);
+        Assert.Equal(WebhookEventKind.Unknown, new MessageEvent().EventKind);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
             new WebhookEvent {
                 Provider = "SendGrid",
                 EventType = "open",
-                Category = WebhookEventKind.Opened,
+                EventKind = WebhookEventKind.Opened,
                 MessageId = "provider-email-id",
                 Recipient = "person@example.com",
                 Channel = WebhookChannel.Email,
@@ -238,7 +238,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
             new WebhookEvent {
                 Provider = "Twilio",
                 EventType = "delivered",
-                Category = WebhookEventKind.Delivered,
+                EventKind = WebhookEventKind.Delivered,
                 MessageId = "unmatched-provider-id",
                 Recipient = "+306900000000",
                 Channel = WebhookChannel.Sms,
@@ -261,18 +261,18 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         Assert.Equal(messageId, matched.MessageId);
         Assert.Equal(contactId, matched.ContactId);
         Assert.False(matched.Orphan);
-        Assert.Equal(WebhookEventKind.Opened, matched.Category);
+        Assert.Equal(WebhookEventKind.Opened, matched.EventKind);
 
         var orphan = await db.MessageEvents.SingleAsync(x => x.Type == "Twilio.delivered", TestContext.Current.CancellationToken);
         Assert.Equal(Guid.Empty, orphan.CampaignId);
         Assert.Equal(Guid.Empty, orphan.ContactId);
         Assert.Null(orphan.MessageId);
         Assert.True(orphan.Orphan);
-        Assert.Equal(WebhookEventKind.Delivered, orphan.Category);
+        Assert.Equal(WebhookEventKind.Delivered, orphan.EventKind);
 
         var uncategorized = await db.MessageEvents.SingleAsync(x => x.Type == "SendGrid.bounce", TestContext.Current.CancellationToken);
         Assert.False(uncategorized.Orphan);
-        Assert.Equal(WebhookEventKind.Unknown, uncategorized.Category);
+        Assert.Equal(WebhookEventKind.Unknown, uncategorized.EventKind);
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
 
         var result = await new MessageEventService(db).GetListAsync(new ListOptions<MessageEventListFilter>());
 
-        Assert.Equal(WebhookEventKind.Unknown, Assert.Single(result.Items).Category);
+        Assert.Equal(WebhookEventKind.Unknown, Assert.Single(result.Items).EventKind);
     }
 
     [Fact]
@@ -317,8 +317,8 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         var openedEvent = Assert.Single(details.Events, x => x.Type == "SendGrid.open");
         var legacyUncategorizedEvent = Assert.Single(details.Events, x => x.Type == "SendGrid.bounce");
 
-        Assert.Equal(WebhookEventKind.Opened, openedEvent.Category);
-        Assert.Equal(WebhookEventKind.Unknown, legacyUncategorizedEvent.Category);
+        Assert.Equal(WebhookEventKind.Opened, openedEvent.EventKind);
+        Assert.Equal(WebhookEventKind.Unknown, legacyUncategorizedEvent.EventKind);
         var json = JsonSerializer.Serialize(legacyUncategorizedEvent, JsonSerializerOptionDefaults.GetDefaultSettings());
         using var document = JsonDocument.Parse(json);
         Assert.Equal("Unknown", document.RootElement.GetProperty("category").GetString());
@@ -360,7 +360,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
             Channel = channel,
             Recipient = "recipient",
             Success = success,
-            Category = category,
+            EventKind = category,
             Orphan = orphan,
             ReceiptId = receiptId
         };

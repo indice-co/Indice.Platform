@@ -47,7 +47,7 @@ public class SmsUpWebhookHttpHandlerTests {
             "DELIVRD" => WebhookEventKind.Delivered,
             _ => WebhookEventKind.Unknown
         };
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
         Assert.Equal(succeeded, webhookEvent.Succeeded);
     }
 

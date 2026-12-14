@@ -215,7 +215,7 @@ public sealed class EmailServiceWeMailWebhookAuthenticationTests
             "clicked" => WebhookEventKind.Clicked,
             _ => WebhookEventKind.Unknown
         };
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
         Assert.Equal(WebhookChannel.Email, webhookEvent.Channel);
     }
 

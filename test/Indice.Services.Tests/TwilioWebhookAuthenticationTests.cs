@@ -40,7 +40,7 @@ public sealed class TwilioWebhookAuthenticationTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal($"Status:{status}", webhookEvent.EventType);
-        Assert.Equal(category, webhookEvent.Category);
+        Assert.Equal(category, webhookEvent.EventKind);
         Assert.Equal(succeeded, webhookEvent.Succeeded);
     }
 

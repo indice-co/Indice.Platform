@@ -55,7 +55,7 @@ public sealed class YubotoWebhookSignatureTests
             "clicked" => WebhookEventKind.Clicked,
             _ => WebhookEventKind.Unknown
         };
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
         Assert.Equal(succeeded, webhookEvent.Succeeded);
         Assert.Equal(status, webhookEvent.Payload?["status"]?.ToString());
         Assert.Equal(channel, webhookEvent.Payload?["channel"]?.ToString());
@@ -75,7 +75,7 @@ public sealed class YubotoWebhookSignatureTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal($"Status:{status}", webhookEvent.EventType);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class YubotoWebhookSignatureTests
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal(description, webhookEvent.EventType);
         Assert.Equal(succeeded, webhookEvent.Succeeded);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 
     [Fact]

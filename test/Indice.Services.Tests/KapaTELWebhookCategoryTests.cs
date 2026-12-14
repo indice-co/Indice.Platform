@@ -27,6 +27,6 @@ public sealed class KapaTELWebhookCategoryTests
         Assert.True(result.Success);
         var webhookEvent = Assert.Single(result.Events);
         Assert.Equal(expectedEventType, webhookEvent.EventType);
-        Assert.Equal(expectedCategory, webhookEvent.Category);
+        Assert.Equal(expectedCategory, webhookEvent.EventKind);
     }
 }
