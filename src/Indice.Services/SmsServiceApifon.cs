@@ -184,7 +184,7 @@ public sealed class ApifonWebhookHttpHandler : IWebhookHttpHandler
         var incomingEvents = payload!.Data.Select(item => new WebhookEvent {
             Provider = "Apifon",
             EventType = GetEventType(item),
-            Category = GetCategory(GetEventType(item)),
+            EventKind = GetCategory(GetEventType(item)),
             MessageId = item.MessageId,
             EventId = payload.RequestId,
             Recipient = item.To,

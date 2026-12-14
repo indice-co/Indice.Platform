@@ -220,7 +220,7 @@ public sealed class TwilioWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "Twilio",
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Recipient = recipient,

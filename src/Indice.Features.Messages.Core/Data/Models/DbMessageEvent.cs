@@ -18,7 +18,7 @@ public class DbMessageEvent
     /// <summary>The type of the event.</summary>
     public string Type { get; set; } = string.Empty;
     /// <summary>The provider-independent kind of the event.</summary>
-    public WebhookEventKind? Category { get; set; } = WebhookEventKind.Unknown;
+    public WebhookEventKind? EventKind { get; set; } = WebhookEventKind.Unknown;
     /// <summary>The communication channel.</summary>
     public string Channel { get; set; } = string.Empty;
     /// <summary>The recipient depending on the channel.</summary>

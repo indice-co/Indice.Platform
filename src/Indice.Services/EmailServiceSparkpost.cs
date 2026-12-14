@@ -191,7 +191,7 @@ public sealed class SparkPostWebhookHttpHandler(IOptions<EmailServiceSparkPostSe
                     yield return new WebhookEvent {
                         Provider = EmailServiceSparkPost.ServiceName,
                         EventType = GetString(data, "type") ?? family.Key,
-                        Category = GetCategory(GetString(data, "type") ?? family.Key),
+                        EventKind = GetCategory(GetString(data, "type") ?? family.Key),
                         EventId = eventId,
                         MessageId = messageId,
                         Timestamp = GetTimestamp(data),

@@ -194,7 +194,7 @@ public sealed class VonageWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "Vonage",
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Recipient = recipient,

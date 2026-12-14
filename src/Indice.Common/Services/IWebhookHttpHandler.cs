@@ -73,7 +73,7 @@ public sealed class WebhookEvent
     /// <summary>Gets or sets the type of the webhook event.</summary>
     public string EventType { get; set; } = null!;
     /// <summary>Gets or sets the provider-independent category of the webhook event.</summary>
-    public WebhookEventKind Category { get; set; } = WebhookEventKind.Unknown;
+    public WebhookEventKind EventKind { get; set; } = WebhookEventKind.Unknown;
     /// <summary>Gets or sets the unique identifier of the webhook event.</summary>
     public string MessageId { get; set; } = null!;
     /// <summary>Gets or sets the timestamp of the webhook event.</summary>

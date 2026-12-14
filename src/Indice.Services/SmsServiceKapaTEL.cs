@@ -275,7 +275,7 @@ public sealed class KapaTELWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "KapaTEL",
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Timestamp = timestamp,

@@ -637,7 +637,7 @@ public sealed class OmnimessagingWebhookHttpHandler : IWebhookHttpHandler
         webhookEvent = new WebhookEvent {
             Provider = "OmniMessaging",
             EventType = string.IsNullOrWhiteSpace(status) ? "SmsDelivery" : status,
-            Category = GetDeliveryCategory(string.IsNullOrWhiteSpace(status) ? "SmsDelivery" : status),
+            EventKind = GetDeliveryCategory(string.IsNullOrWhiteSpace(status) ? "SmsDelivery" : status),
             MessageId = messageId,
             EventId = rootId ?? messageId,
             Recipient = recipient,

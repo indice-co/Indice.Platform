@@ -212,7 +212,7 @@ public sealed class BrevoWebhookHttpHandler(IOptions<EmailServiceBrevoSettings> 
             yield return new WebhookEvent {
                 Provider = EmailServiceBrevo.ServiceName,
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Timestamp = GetTimestamp(item),

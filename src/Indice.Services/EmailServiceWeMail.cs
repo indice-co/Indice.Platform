@@ -409,7 +409,7 @@ public sealed class WeMailWebhookHttpHandler(IOptions<EmailServiceWeMailSettings
             yield return new WebhookEvent {
                 Provider = EmailServiceWeMail.ServiceName,
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Timestamp = timestamp,

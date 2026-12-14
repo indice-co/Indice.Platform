@@ -162,7 +162,7 @@ public sealed class SendGridWebhookHttpHandler(IOptions<EmailServiceSendGridSett
             yield return new WebhookEvent {
                 Provider = EmailServiceSendGrid.ServiceName,
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Timestamp = timestamp,

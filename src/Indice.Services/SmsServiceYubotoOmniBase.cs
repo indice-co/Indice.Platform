@@ -509,7 +509,7 @@ public sealed class YubotoWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "Yuboto",
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventid,
                 MessageId = messageId,
                 Recipient = recipient,

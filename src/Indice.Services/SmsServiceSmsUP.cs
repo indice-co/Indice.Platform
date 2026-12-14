@@ -249,7 +249,7 @@ public sealed class SmsUpWebhookHttpHandler : IWebhookHttpHandler
             new() {
                 Provider = "SmsUp",
                 EventType = eventType,
-                Category = GetCategory(eventType),
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Recipient = recipient,

@@ -175,12 +175,12 @@ public class CampaignService : ICampaignService
                         .Distinct()
                         .Count(),
                     Delivered = events
-                        .Where(x => x.Category == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created))
+                        .Where(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created))
                         .Select(x => x.MessageId)
                         .Distinct()
                         .Count(),
                     Engaged = events
-                        .Where(x => x.Category == WebhookEventKind.Opened || x.Category == WebhookEventKind.Clicked ||
+                        .Where(x => x.EventKind == WebhookEventKind.Opened || x.EventKind == WebhookEventKind.Clicked ||
                                     (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) ||
                                                             x.Type == nameof(MessageEventType.Read) ||
                                                             x.Type == nameof(MessageEventType.UnRead) ||
@@ -189,11 +189,11 @@ public class CampaignService : ICampaignService
                         .Distinct()
                         .Count(),
                     Acted = events
-                        .Where(x => x.Category == WebhookEventKind.Clicked)
+                        .Where(x => x.EventKind == WebhookEventKind.Clicked)
                         .Select(x => x.ContactId)
                         .Distinct()
                         .Count(),
-                    Clicks = events.Count(x => x.Category == WebhookEventKind.Clicked)
+                    Clicks = events.Count(x => x.EventKind == WebhookEventKind.Clicked)
                 })
                 .SingleOrDefaultAsync();
         }
@@ -212,16 +212,16 @@ public class CampaignService : ICampaignService
                 Messages = g.Count(x => x.Type == sent || (x.Channel == inbox && x.Type == created)),
                 Reached = g.Where(x => x.Type == sent || (x.Channel == inbox && x.Type == created))
                     .Select(x => x.MessageId).Distinct().Count(),
-                Delivered = g.Where(x => x.Category == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created))
+                Delivered = g.Where(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created))
                     .Select(x => x.MessageId).Distinct().Count(),
-                Engaged = g.Where(x => x.Category == WebhookEventKind.Opened || x.Category == WebhookEventKind.Clicked ||
+                Engaged = g.Where(x => x.EventKind == WebhookEventKind.Opened || x.EventKind == WebhookEventKind.Clicked ||
                                        (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) ||
                                                                x.Type == nameof(MessageEventType.Read) ||
                                                                x.Type == nameof(MessageEventType.UnRead) ||
                                                                x.Type == nameof(MessageEventType.Deleted))))
                     .Select(x => x.ContactId).Distinct().Count(),
-                Acted = g.Where(x => x.Category == WebhookEventKind.Clicked).Select(x => x.ContactId).Distinct().Count(),
-                Clicks = g.Count(x => x.Category == WebhookEventKind.Clicked)
+                Acted = g.Where(x => x.EventKind == WebhookEventKind.Clicked).Select(x => x.ContactId).Distinct().Count(),
+                Clicks = g.Count(x => x.EventKind == WebhookEventKind.Clicked)
             });
         var totals = await perCampaign
             .GroupBy(_ => 1)
@@ -267,10 +267,10 @@ public class CampaignService : ICampaignService
                 g.Key.CampaignId,
                 IsSent = g.Any(x => x.Type == sent || (x.Channel == inbox && x.Type == created)),
                 HasSuccessfulSend = g.Any(x => (x.Type == sent || (x.Channel == inbox && x.Type == created)) && x.Success),
-                IsDelivered = g.Any(x => x.Category == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created)),
-                IsOpened = g.Any(x => x.Category == WebhookEventKind.Opened ||
+                IsDelivered = g.Any(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created)),
+                IsOpened = g.Any(x => x.EventKind == WebhookEventKind.Opened ||
                                       (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) || x.Type == nameof(MessageEventType.Read)))),
-                IsClicked = g.Any(x => x.Category == WebhookEventKind.Clicked)
+                IsClicked = g.Any(x => x.EventKind == WebhookEventKind.Clicked)
             });
 
         // Aggregate within each campaign first; the dashboard then sums those per-campaign counts.
@@ -422,7 +422,7 @@ public class CampaignService : ICampaignService
                         .Select(x => new MessageEvent {
                             Channel = x.Channel,
                             Type = x.Type,
-                            Category = x.Category ?? WebhookEventKind.Unknown,
+                            Category = x.EventKind ?? WebhookEventKind.Unknown,
                             CreatedOn = x.CreatedOn,
                             Recipient = contact.RecipientId!,
                             Title = x.Title,
