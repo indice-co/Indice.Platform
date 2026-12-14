@@ -7038,7 +7038,7 @@ export class MessageEvent implements IMessageEvent {
             this.contactId = _data["contactId"];
             this.messageId = _data["messageId"];
             this.type = _data["type"];
-            this.category = _data["category"] ?? WebhookEventKind.Unknown;
+            this.category = _data["eventKind"] ?? WebhookEventKind.Unknown;
             this.channel = _data["channel"];
             this.recipient = _data["recipient"];
             this.success = _data["success"];
@@ -7062,7 +7062,7 @@ export class MessageEvent implements IMessageEvent {
         data["contactId"] = this.contactId;
         data["messageId"] = this.messageId;
         data["type"] = this.type;
-        data["category"] = this.category ?? WebhookEventKind.Unknown;
+        data["eventKind"] = this.category ?? WebhookEventKind.Unknown;
         data["channel"] = this.channel;
         data["recipient"] = this.recipient;
         data["success"] = this.success;
