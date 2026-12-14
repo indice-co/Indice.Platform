@@ -67,7 +67,7 @@ interface ChannelRow {
             <div class="stat-figure text-accent"><svg lucideMousePointerClick class="size-7"></svg></div>
             <div class="stat-title">{{ 'Campaigns.ActedLabel' | translate }}</div>
             <div class="stat-value tabular">{{ (recipient?.acted ?? 0) | number }}</div>
-            <div class="stat-desc">{{ rate(recipient?.acted, recipient?.delivered) | percent: '1.0-1' }} {{ 'Campaigns.OfDeliveredSuffix' | translate }} · {{ (recipient?.clicks ?? 0) | number }} {{ 'Campaigns.ClicksLabel' | translate }}</div>
+            <div class="stat-desc">{{ rate(recipient?.acted, (recipient?.delivered ?? 0) > 0 ? recipient?.delivered : recipient?.reached) | percent: '1.0-1' }} {{ (recipient?.delivered ?? 0) > 0 ? ('Campaigns.OfDeliveredSuffix' | translate) : ('Campaigns.OfReachedSuffix' | translate) }} · {{ (recipient?.clicks ?? 0) | number }} {{ 'Campaigns.ClicksLabel' | translate }}</div>
           </div>
         </div>
 
@@ -181,8 +181,8 @@ export class CampaignReportsComponent implements OnInit {
         opened,
         clicked,
         deliveryRate: delivered === null ? null : (total ? delivered / total : 0),
-        openRate: opened === null ? null : (delivered ? opened / delivered : 0),
-        clickRate: clicked === null ? null : (delivered ? clicked / delivered : 0)
+        openRate: opened === null || !delivered ? null : opened / delivered,
+        clickRate: clicked === null || !delivered ? null : clicked / delivered
       };
     });
   });
