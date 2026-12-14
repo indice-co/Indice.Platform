@@ -174,7 +174,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         Assert.Equal(1, sms.Total);
         Assert.Equal(0, sms.Failures);
         Assert.Equal<int?>(1, sms.Delivered);
-        Assert.Null(sms.Opened);
+        Assert.Equal(0, sms.Opened);
         Assert.Equal<int?>(1, sms.Clicked);
 
         var inbox = Assert.Single(metrics, x => x.Kind == MessageChannelKind.Inbox);
@@ -182,7 +182,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         Assert.Equal(0, inbox.Failures);
         Assert.Equal<int?>(1, inbox.Delivered);
         Assert.Equal<int?>(1, inbox.Opened);
-        Assert.Null(inbox.Clicked);
+        Assert.Equal(0, inbox.Clicked);
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         Assert.Equal(MessageChannelKind.Inbox, inbox.Kind);
         Assert.Equal<int?>(1, inbox.Delivered);
         Assert.Equal<int?>(1, inbox.Opened);
-        Assert.Null(inbox.Clicked);
+        Assert.Equal(0, inbox.Clicked);
     }
 
     [Fact]
