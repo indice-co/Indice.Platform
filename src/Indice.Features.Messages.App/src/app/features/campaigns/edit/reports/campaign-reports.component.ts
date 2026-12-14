@@ -181,8 +181,8 @@ export class CampaignReportsComponent implements OnInit {
         opened,
         clicked,
         deliveryRate: delivered === null ? null : (total ? delivered / total : 0),
-        openRate: opened === null ? null : (delivered ? opened / delivered : 0),
-        clickRate: clicked === null ? null : (delivered ? clicked / delivered : 0)
+        openRate: opened === null || !delivered ? null : opened / delivered,
+        clickRate: clicked === null || !delivered ? null : clicked / delivered
       };
     });
   });
