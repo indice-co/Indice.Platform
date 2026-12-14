@@ -1,5 +1,4 @@
 ﻿using System.Security.Claims;
-using System.Text.Json;
 using Indice.Features.Cases.Core;
 using Indice.Features.Cases.Core.Localization;
 using Indice.Features.Cases.Core.Models;
@@ -26,10 +25,12 @@ internal static class AdminWorkflowInvokerHandlers
         ICaseActionsService caseActionsService,
         IAuthorizationService authorizationService,
         IAdminCaseMessageService caseMessageService,
+        IAdminCaseService adminCaseService,
         CaseSharedResourceService caseSharedResourceService
     ) {
         var bookmarks = await workflowManager.GetActionsByCaseId(caseId) as AvailableActions;
-        var approvalBookmark = bookmarks?.ApprovalBookmarks.FirstOrDefault();
+        // The approval that the workflow gives to the owner of the case is not for the back-office.
+        var approvalBookmark = bookmarks?.ApprovalBookmarks.FirstOrDefault(x => !x.AllowOwner);
         if (approvalBookmark is null) {
             return TypedResults.Problem(detail: "There is no valid approval action for this case.");
         }
@@ -84,10 +85,9 @@ internal static class AdminWorkflowInvokerHandlers
         IAuthorizationService authorizationService,
         CasesMessageDescriber casesMessageDescriber
     ) {
-        request.Data = JsonSerializer.SerializeToNode(request.Data);
-
         var bookmarks = await workflowManager.GetActionsByCaseId(caseId) as AvailableActions;
-        var editBookmark = bookmarks?.EditBookmarks.FirstOrDefault();
+        // The edit that the workflow gives to the owner of the case is not for the back-office.
+        var editBookmark = bookmarks?.EditBookmarks.FirstOrDefault(x => !x.AllowOwner);
         if (editBookmark is null) {
             return TypedResults.Problem(detail: "There is no valid edit action for this case.");
         }
@@ -114,8 +114,10 @@ internal static class AdminWorkflowInvokerHandlers
         IOptions<CasesOptions> casesOptions
     ) {
         var bookmarks = await workflowManager.GetActionsByCaseId(caseId) as AvailableActions;
-        var customBookmark = bookmarks?.CustomActions.FirstOrDefault();
-        if (customBookmark is null) {
+        // The custom actions that the workflow gives to the owner of the case are not for the back-office.
+        var ownerActionRequested = bookmarks?.CustomActions.Any(x => x.AllowOwner && Guid.TryParse(x.Id, out var id) && id == request.Id) == true;
+        var customBookmark = bookmarks?.CustomActions.FirstOrDefault(x => !x.AllowOwner);
+        if (customBookmark is null || ownerActionRequested) {
             return TypedResults.Problem(detail: "There is no valid custom action for this case.");
         }
 
