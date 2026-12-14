@@ -321,7 +321,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
         Assert.Equal(WebhookEventKind.Unknown, legacyUncategorizedEvent.EventKind);
         var json = JsonSerializer.Serialize(legacyUncategorizedEvent, JsonSerializerOptionDefaults.GetDefaultSettings());
         using var document = JsonDocument.Parse(json);
-        Assert.Equal("Unknown", document.RootElement.GetProperty("category").GetString());
+        Assert.Equal("Unknown", document.RootElement.GetProperty("eventKind").GetString());
     }
 
     private CampaignService CreateService() => new(
@@ -340,7 +340,7 @@ public sealed class CampaignEngagementMetricsTests : IAsyncLifetime
 
     private static Task<int> SetLegacyCategoryNullAsync(CampaignsDbContext db, Guid eventId, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE [cmp].[MessageEvent] SET [Category] = NULL WHERE [Id] = {eventId}",
+            $"UPDATE [cmp].[MessageEvent] SET [EventKind] = NULL WHERE [Id] = {eventId}",
             cancellationToken);
 
     private static DbMessageEvent Event(
