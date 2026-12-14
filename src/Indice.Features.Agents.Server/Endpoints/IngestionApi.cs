@@ -20,7 +20,7 @@ internal static class IngestionApi
         var allowedScopes = new[] { options.IngestRequiredScope }.FilterOutNulls().ToArray();
 
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/documents")
-                          .WithName(options.ManageGroupName)
+                          .WithGroupName(options.ManageGroupName)
                           .WithTags("Documents");
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()
                                            .RequireAssertion(context =>  (!string.IsNullOrEmpty(options.IngestRequiredScope) && context.User.HasScope(options.IngestRequiredScope)) || context.User.IsInRole(BasicRoleNames.AgentsAdmin) || context.User.IsAdmin()));
@@ -33,6 +33,7 @@ internal static class IngestionApi
 
         group.MapPost("ingest", IngestionHandlers.DocumentIngest).DisableAntiforgery()
              .WithName(nameof(IngestionHandlers.DocumentIngest))
+             .Accepts<DocumentIngestRequest>(MediaTypeNames.Multipart.FormData)
              .WithSummary("Ingests a document into the knowledge base.")
              .WithDescription("Uploads a single Markdown file and processes it into the knowledge base.")
              .WithExampleRequestBody(JsonNode.Parse("""
