@@ -297,9 +297,9 @@ public class CampaignService : ICampaignService
                     Kind = Enum.Parse<MessageChannelKind>(g.Key),
                     Total = g.Sum(x => x.Total),
                     Failures = g.Sum(x => x.Failures),
-                    Delivered = delivered > 0 ? delivered : null,
-                    Opened = opened > 0 ? opened : null,
-                    Clicked = clicked > 0 ? clicked : null
+                    Delivered = delivered,
+                    Opened = opened,
+                    Clicked = clicked
                 };
             })
             .ToList();
