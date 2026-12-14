@@ -20,7 +20,7 @@ internal static class IngestionApi
         var allowedScopes = new[] { options.IngestRequiredScope }.FilterOutNulls().ToArray();
 
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/documents")
-                          .WithName(options.GroupName)
+                          .WithName(options.ManageGroupName)
                           .WithTags("Documents");
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()
                                            .RequireAssertion(context =>  (!string.IsNullOrEmpty(options.IngestRequiredScope) && context.User.HasScope(options.IngestRequiredScope)) || context.User.IsInRole(BasicRoleNames.AgentsAdmin) || context.User.IsAdmin()));
