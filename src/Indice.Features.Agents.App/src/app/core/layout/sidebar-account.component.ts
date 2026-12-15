@@ -22,7 +22,7 @@ import { injectSignedIn } from '../auth/auth-state';
       <button
         type="button"
         tabindex="0"
-        class="flex w-full items-center gap-3 rounded-field px-3 py-2 text-left transition hover:bg-base-200"
+        class="flex w-full items-center gap-3 rounded-field px-3 py-2 text-left transition hover:bg-base-content/5"
         [class.justify-center]="collapsed()"
         [attr.aria-label]="collapsed() ? displayName() + ' — account menu' : null"
         [title]="displayName()"
@@ -47,7 +47,7 @@ import { injectSignedIn } from '../auth/auth-state';
       </button>
       <ul
         tabindex="0"
-        class="dropdown-content menu z-50 mb-2 w-full rounded-box border border-base-300 bg-base-100 p-1 text-base-content shadow-lg"
+        class="dropdown-content menu z-50 mb-2 w-full min-w-40 rounded-box border border-base-300 bg-base-100 p-1 text-base-content shadow-lg"
       >
         @if (signedIn()) {
           <li>

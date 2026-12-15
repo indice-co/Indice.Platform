@@ -15,7 +15,7 @@ internal static class MyProfileApi
     public static RouteGroupBuilder MapMyProfile(this IEndpointRouteBuilder routes) {
         var options = routes.ServiceProvider.GetRequiredService<IOptions<AgentsServerOptions>>().Value;
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/my/profile")
-                          .WithName(options.GroupName)
+                          .WithGroupName(options.GroupName)
                           .WithTags("MyProfile");
 
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser());

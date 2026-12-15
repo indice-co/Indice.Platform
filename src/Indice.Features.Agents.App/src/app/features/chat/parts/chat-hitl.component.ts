@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { LucideArrowUp } from '@lucide/angular';
 
 import { HitlRequest } from './part-contracts';
 
@@ -16,29 +17,35 @@ import { HitlRequest } from './part-contracts';
  */
 @Component({
   selector: 'app-chat-hitl',
+  imports: [LucideArrowUp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (request(); as ask) {
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="flex w-full max-w-sm items-center gap-2 rounded-[min(2rem,calc(var(--radius-box)*2))]
+                  border border-base-300 bg-base-100 p-1 ps-4 transition-[border-color,box-shadow]
+                  focus-within:border-primary/55 focus-within:ring-3 focus-within:ring-primary/10">
+        <label class="flex min-w-0 flex-1">
+          <span class="sr-only">{{ ask.text || 'Your answer' }}</span>
           <input
             type="text"
-            class="input input-sm w-full max-w-xs border-base-300 bg-base-100 text-[0.95rem]"
+            class="h-9 min-w-0 flex-1 bg-transparent text-base text-base-content outline-none disabled:text-base-content/60"
             [value]="answer()"
             [disabled]="locked()"
-            [attr.aria-label]="ask.text || 'Your answer'"
             (input)="onInput($event)"
-            (keydown.enter)="submit()"
+            (keydown)="onKeydown($event)"
           />
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            [disabled]="locked() || !canSubmit()"
-            (click)="submit()"
-          >
-            Send
-          </button>
-        </div>
+        </label>
+        <button
+          type="button"
+          class="btn btn-circle btn-primary size-9 shrink-0 shadow-none pointer-coarse:size-11
+                 disabled:bg-base-200 disabled:text-base-content/35"
+          aria-label="Send answer"
+          title="Send answer"
+          [disabled]="locked() || !canSubmit()"
+          (click)="submit()"
+        >
+          <svg lucideArrowUp class="size-5" aria-hidden="true"></svg>
+        </button>
       </div>
     }
   `,
@@ -62,6 +69,13 @@ export class ChatHitlComponent {
 
   protected onInput(event: Event): void {
     this.answer.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      this.submit();
+    }
   }
 
   protected submit(): void {

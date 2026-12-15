@@ -19,7 +19,7 @@ internal static class MyChatsApi
         var allowedScopes = new[] { options.ChatRequiredScope }.FilterOutNulls().ToArray();
 
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/my/chats")
-                          .WithName(options.GroupName)
+                          .WithGroupName(options.GroupName)
                           .WithTags("Chats");
 
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()

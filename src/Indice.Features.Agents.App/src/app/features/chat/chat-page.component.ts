@@ -8,7 +8,7 @@ import { AuthGuestService } from '../../core/auth/auth-guest.service';
 import { ChatStreamFrame, ChatStreamService } from '../../core/services/chat-stream.service';
 import { EmbedBridgeService } from '../../core/embed/embed-bridge.service';
 import { EMBED_MODE } from '../../core/embed/embed-mode';
-import { assistantName } from '../../core/models/brand';
+import { assistantName, brandLogo, hideWelcomeLogo } from '../../core/models/brand';
 import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { JsonPointerPatch } from '../../core/services/json-pointer-patch';
@@ -33,6 +33,8 @@ import { HITL_REQUEST_MEDIA_TYPE, hitlResponseParts, parseHitlRequest, textParts
 export class ChatPageComponent {
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
+  protected readonly logo = brandLogo;
+  protected readonly hideWelcomeLogo = hideWelcomeLogo;
 
   private readonly dex = inject(DexApiService);
   private readonly streamSvc = inject(ChatStreamService);
