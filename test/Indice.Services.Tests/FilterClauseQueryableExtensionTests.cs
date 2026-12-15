@@ -118,7 +118,7 @@ public class DummyDbContext : DbContext
     }
 
     public async Task<bool> SeedAsync() {
-        if (!await Database.EnsureCreatedAsync()) {
+        if (!await Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken)) {
             return false;
         }
         Dummies.AddRange(

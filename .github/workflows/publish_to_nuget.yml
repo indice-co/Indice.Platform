@@ -27,7 +27,12 @@ jobs:
 
     - name: Checkout Repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    
+
+    # Boot LocalDB in the background while restore/build run, so the first SQL tests don't time out on a cold instance.
+    - name: Start LocalDB
+      shell: pwsh
+      run: Start-Process -FilePath sqllocaldb -ArgumentList 'start', 'MSSQLLocalDB' -WindowStyle Hidden
+
     #Setup .NET Core
     - name: Setup .NET
       uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
@@ -68,6 +73,10 @@ jobs:
       run: dotnet build Indice.Platform.slnf --no-restore --configuration Release
      
     # TEST 
+    - name: Wait for LocalDB
+      shell: powershell
+      run: ./.github/scripts/wait-localdb.ps1
+
     - name: Test with dotnet
       run: dotnet test --no-build --configuration Release --report-trx --results-directory "${{ github.workspace }}/TestResults"
     

@@ -76,7 +76,7 @@ public class AdminReportServiceTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var dbContext = ServiceProvider.GetRequiredService<CasesDbContext>();
-        await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
 
         var submitted = new DbCheckpointType { Id = Guid.NewGuid(), CaseTypeId = _caseType.Id, Code = "Submitted", Status = CaseStatus.Submitted };
         dbContext.CaseTypes.Add(_caseType);

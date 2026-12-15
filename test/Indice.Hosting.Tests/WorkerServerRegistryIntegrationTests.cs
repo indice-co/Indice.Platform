@@ -163,7 +163,7 @@ public class WorkerServerRegistryIntegrationTests : IAsyncLifetime
     }
 
     public async ValueTask InitializeAsync() {
-        await UseContext(db => db.Database.EnsureCreatedAsync());
+        await UseContext(db => db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken));
     }
 
     public async ValueTask DisposeAsync() {

@@ -344,7 +344,7 @@ public class AdminCaseServiceTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var dbContext = ServiceProvider.GetRequiredService<CasesDbContext>(); 
-        if (await dbContext.Database.EnsureCreatedAsync() || !dbContext.Cases.Any()) {
+        if (await dbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken) || !dbContext.Cases.Any()) {
             // seed here.
             await dbContext.SeedAsync();
         }
