@@ -35,6 +35,7 @@ const dexStub = {
 
 describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
+  let desktop: MediaQueryList;
 
   beforeEach(async () => {
     localStorage.removeItem('dex.rail.collapsed');
@@ -49,6 +50,8 @@ describe('ShellComponent', () => {
         { provide: DexApiService, useValue: dexStub },
       ],
     }).compileComponents();
+    desktop = window.matchMedia('(min-width: 0px)');
+    spyOn(window, 'matchMedia').and.callThrough().withArgs('(min-width: 64rem)').and.returnValue(desktop);
     fixture = TestBed.createComponent(ShellComponent);
     await fixture.whenStable();
   });
@@ -82,6 +85,25 @@ describe('ShellComponent', () => {
     expect(rail.classList.contains('w-16')).withContext('now the icon rail').toBe(true);
     expect(rail.classList.contains('w-72')).toBe(false);
     expect(localStorage.getItem('dex.rail.collapsed')).toBe('true');
+  });
+
+  it('opens search in the tablet overlay without changing desktop preferences', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const rail = el.querySelector('app-sidebar')!;
+    const drawer = el.querySelector('[role="dialog"]')!;
+    const matches = spyOnProperty(desktop, 'matches', 'get').and.returnValue(false);
+    desktop.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    rail.querySelector<HTMLButtonElement>('[aria-label="Search conversations"]')!.click();
+    await fixture.whenStable();
+    expect(drawer.hasAttribute('inert')).toBeFalse();
+    expect(document.activeElement).toBe(drawer.querySelector('input[type=search]'));
+    expect(localStorage.getItem('dex.rail.collapsed')).toBeNull();
+    matches.and.returnValue(true);
+    desktop.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(drawer.hasAttribute('inert')).toBeTrue();
+    expect(rail.querySelector('input[type=search]')).toBeTruthy();
   });
 
   it('burger opens the mobile drawer and the backdrop closes it', async () => {
@@ -214,11 +236,11 @@ describe('ShellComponent (guest)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No conversations yet.');
   });
 
-  it('shows the guest CTA bar atop the main column and the Log in button starts sign-in', () => {
+  it('offers sign-in without a guest banner', () => {
     const el = fixture.nativeElement as HTMLElement;
     const main = el.querySelector('header')!.parentElement!;
     const strip = main.querySelector('header')!.nextElementSibling!;
-    expect(strip.textContent).toContain("You're chatting as a guest.");
+    expect(strip.textContent).not.toContain("You're chatting as a guest.");
     expect(strip.nextElementSibling?.tagName).withContext('sits right above the page').toBe('MAIN');
 
     const buttons = Array.from(strip.querySelectorAll('button'));
@@ -226,20 +248,21 @@ describe('ShellComponent (guest)', () => {
       .withContext('sign up removed')
       .toBeFalse();
 
-    buttons.find((b) => b.textContent?.trim() === 'Log in')!.click();
+    buttons.find((b) => b.textContent?.trim() === 'Sign in')!.click();
     expect(signinRedirect).toHaveBeenCalledWith(jasmine.objectContaining({ location: '/' }));
   });
 
-  it('renders a "G" guest account with Log in instead of Profile / Sign out', () => {
+  it('renders a "G" guest account with Sign in instead of Profile / Sign out', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const account = el.querySelector('.md\\:block app-sidebar-account')!;
+    const account = el.querySelector('[role="dialog"] app-sidebar-account')!;
+    expect(el.querySelector('.md\\:block app-sidebar-account')?.textContent).toContain('Sign in');
     expect(account.querySelector('img[userpicture], img')).withContext('no picture lookup').toBeNull();
     expect(account.querySelector('[aria-hidden="true"]')!.textContent!.trim()).toBe('G');
     expect(account.textContent).toContain('Guest');
     expect(account.textContent).toContain('Not signed in');
     expect(account.querySelector('a[href="/profile"]')).toBeNull();
     expect(account.textContent).not.toContain('Sign out');
-    expect(account.textContent).toContain('Log in');
+    expect(account.textContent).toContain('Sign in');
     expect(account.textContent).not.toContain('Sign up');
   });
 });
@@ -313,6 +336,6 @@ describe('ShellComponent (theme switches)', () => {
     const header = el.querySelector('header')!;
     expect(header.classList.contains('md:hidden')).toBeFalse();
     expect(header.querySelector('button[aria-label="New chat"]')).toBeTruthy();
-    expect(el.textContent).withContext('the account is a separate switch').toContain("You're chatting as a guest");
+    expect(header.textContent).withContext('the account is a separate switch').toContain('Sign in');
   });
 });

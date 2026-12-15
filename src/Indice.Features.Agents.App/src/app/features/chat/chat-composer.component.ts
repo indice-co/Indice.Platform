@@ -158,7 +158,7 @@ const ICON_PATHS: Record<string, string> = {
           @if (streaming()) {
             <button
               type="button"
-              class="btn btn-circle btn-ghost size-11 text-error hover:bg-error/10"
+              class="btn btn-circle btn-neutral size-11 shadow-none"
               (click)="stop.emit()"
               aria-label="Stop generating"
               title="Stop"
@@ -168,7 +168,7 @@ const ICON_PATHS: Record<string, string> = {
           } @else {
             <button
               type="button"
-              class="btn btn-circle btn-primary size-11 shadow-sm disabled:bg-base-200 disabled:text-base-content/35"
+              class="btn btn-circle btn-primary size-11 shadow-none disabled:bg-base-200 disabled:text-base-content/35"
               [disabled]="!canSend()"
               (click)="emitSend()"
               aria-label="Send message"

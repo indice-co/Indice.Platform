@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  computed,
   inject,
   signal,
   viewChild,
@@ -15,20 +16,18 @@ import { filter } from 'rxjs';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
 import { injectSignedIn } from '../auth/auth-state';
-import { assistantName, brandLogo, hideAccount, hideSidebar } from '../models/brand';
+import { assistantName, hideAccount, hideSidebar } from '../models/brand';
 import { ConversationsStore } from '../services/conversations.store';
-import { AppSidebarComponent } from './app-sidebar.component';
+import { AppSidebarComponent, RailAction } from './app-sidebar.component';
 
 /** Where the desktop rail remembers whether it was left collapsed. */
 const COLLAPSED_KEY = 'dex.rail.collapsed';
 
 /**
  * App shell, shared by guests and signed-in users: a conversation rail on the left over a routed
- * page. The rail frames every route, collapses to an icon strip from `md` up, and slides in as a
- * drawer below it. While nobody is signed in, a slim bar atop the main column — the message
- * centered, a Log in button at the right — invites the visitor to sign in.
+ * page. Tablets use the compact rail to open the same drawer as phones. Desktop remembers its width.
  *
- * A theme can drop parts of it: `--hide-account: true` removes the account anchor, the guest bar and every sign-in
+ * A theme can drop parts of it: `--hide-account: true` removes the account anchor and every sign-in
  * button; `--hide-sidebar: true` removes the rail (and its drawer), leaving the top bar at every width.
  */
 @Component({
@@ -49,7 +48,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
           [class.lg:w-80]="!collapsed()"
           [attr.inert]="drawerOpen() ? '' : null"
         >
-          <app-sidebar
+          <app-sidebar #railSidebar
             [sessions]="store.sessions()"
             [activeId]="store.activeId()"
             [loading]="store.loading()"
@@ -58,7 +57,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             (select)="openConversation($event)"
             (removed)="removeConversation($event)"
             (create)="newChat()"
-            (toggle)="toggleCollapsed()"
+            (toggle)="toggleCollapsed($event)"
             (dismissError)="store.clearError()"
           />
         </div>
@@ -76,7 +75,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
               #burger
               type="button"
                 class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
-              (click)="drawerOpen.set(true)"
+              (click)="openDrawer(burger)"
               aria-label="Open conversations"
               [attr.aria-expanded]="drawerOpen()"
             >
@@ -91,17 +90,16 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             </button>
           }
 
-          <a routerLink="/" class="flex min-w-0 items-center gap-2">
-            <img [src]="logo()" [alt]="assistantName" class="size-7 shrink-0 rounded-full" />
-              <span class="truncate text-base font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
+          <a routerLink="/" class="min-w-0 truncate text-base font-semibold tracking-tight text-base-content first:ps-1">
+            {{ assistantName }}
           </a>
 
           <div class="ml-auto flex shrink-0 items-center gap-2">
-            <!-- md and up, a guest has the bar below to sign in. -->
             @if (signedIn() === false && !hideAccount()) {
               <button
                 type="button"
-                  class="btn btn-primary h-11 rounded-[calc(var(--radius-selector)*1.25)] px-5 md:hidden"
+                class="btn btn-primary h-11 rounded-[calc(var(--radius-selector)*1.25)] px-5 shadow-none"
+                [class.md:hidden]="!hideSidebar()"
                 (click)="signIn()"
               >
                 Sign in
@@ -128,22 +126,11 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
           </div>
         </header>
 
-        <!-- Guest CTA: a slim bar atop the main column — the message centered, the Log in button at
-             the right — only while nobody is signed in. Hidden (not rendered) until the OIDC user is
-             known, so a signed-in user never sees it flash. -->
-        @if (signedIn() === false && !hideAccount()) {
-          <div
-            class="hidden h-12 shrink-0 grid-cols-3 items-center border-b border-base-300
-                   bg-base-100 px-4 sm:px-6 md:grid"
-          >
-            <span
-              class="col-start-2 hidden justify-self-center text-sm text-base-content/60 sm:inline"
-            >
-              You're chatting as a guest.
-            </span>
+        @if (signedIn() === false && !hideAccount() && !hideSidebar()) {
+          <div class="hidden h-14 shrink-0 items-center justify-end px-5 md:flex">
             <button
               type="button"
-                class="btn btn-primary btn-sm col-start-3 justify-self-end rounded-selector px-4"
+              class="btn btn-primary btn-sm rounded-selector px-4 shadow-none"
               (click)="signIn()"
             >
               Sign in
@@ -156,11 +143,11 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
         </main>
       </div>
 
-      <!-- Mobile drawer -->
+      <!-- Shared phone and tablet drawer -->
       @if (!hideSidebar()) {
         @if (drawerOpen()) {
           <div
-            class="fixed inset-0 z-40 bg-black/40 md:hidden"
+            class="fixed inset-0 z-40 bg-black/40 lg:hidden"
             (click)="closeDrawer()"
             aria-hidden="true"
           ></div>
@@ -173,7 +160,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
       <div
         #drawer
         class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-base-300 shadow-xl
-               transition-transform duration-200 md:hidden"
+               transition-transform duration-200 lg:hidden"
         [class.-translate-x-full]="!drawerOpen()"
         [attr.inert]="drawerOpen() ? null : ''"
         [attr.aria-modal]="drawerOpen() ? 'true' : null"
@@ -181,12 +168,13 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
         role="dialog"
         aria-label="Conversations"
       >
-        <app-sidebar
+        <app-sidebar #drawerSidebar
           [sessions]="store.sessions()"
           [activeId]="store.activeId()"
           [loading]="store.loading()"
           [error]="store.error()"
           [collapsed]="false"
+          (toggle)="closeDrawer()"
           (select)="openConversation($event)"
           (removed)="removeConversation($event)"
           (create)="newChat()"
@@ -199,8 +187,6 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
   `,
 })
 export class ShellComponent {
-  /** Brand mark of the active theme. */
-  protected readonly logo = brandLogo;
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
   /** The theme's `--hide-account` switch. */
@@ -218,17 +204,29 @@ export class ShellComponent {
   /** `false` for guests and anonymous visitors; `undefined` until the OIDC user has been read. */
   protected readonly signedIn = injectSignedIn();
   /** Desktop icon-rail state, remembered across reloads. */
-  protected readonly collapsed = signal(readCollapsed());
+  private readonly desktopCollapsed = signal(readCollapsed());
+  private readonly desktop = window.matchMedia('(min-width: 64rem)');
+  private readonly wide = signal(this.desktop.matches);
+  protected readonly collapsed = computed(() => !this.wide() || this.desktopCollapsed());
+  private readonly railSidebar = viewChild<AppSidebarComponent>('railSidebar');
+  private readonly drawerSidebar = viewChild<AppSidebarComponent>('drawerSidebar');
+  private readonly pendingAction = signal<RailAction>('toggle');
   /** Whether the mobile off-canvas rail is showing. */
   protected readonly drawerOpen = signal(false);
 
   // Absent while the theme hides the rail.
   private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');
-  private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
+  private returnFocus: HTMLElement | null = null;
   /** Guards the restore so the first render doesn't yank focus to the burger. */
   private drawerWasOpen = false;
 
   constructor() {
+    const resize = () => {
+      this.wide.set(this.desktop.matches);
+      this.closeDrawer();
+    };
+    this.desktop.addEventListener('change', resize);
+    this.destroyRef.onDestroy(() => this.desktop.removeEventListener('change', resize));
     // afterRender, not effect: the `inert` attribute must be off the drawer before we focus into
     // it — focusing inside a still-inert subtree is a no-op.
     afterRenderEffect(() => {
@@ -236,12 +234,18 @@ export class ShellComponent {
         this.drawerOpen.set(false);
       }
       const open = this.drawerOpen();
-      if (open) {
+      if (open && !this.drawerWasOpen) {
         this.drawer()?.nativeElement.focus();
-      } else if (this.drawerWasOpen) {
-        this.burger()?.nativeElement.focus();
+      } else if (!open && this.drawerWasOpen) {
+        this.returnFocus?.focus();
+        this.returnFocus = null;
       }
       this.drawerWasOpen = open;
+      const action = this.pendingAction();
+      if (action !== 'toggle') {
+        (open ? this.drawerSidebar() : this.railSidebar())?.focusAction(action);
+        this.pendingAction.set('toggle');
+      }
     });
 
     // Anonymous visitors have nothing to list — and no credential to list it with. The chat page
@@ -262,9 +266,19 @@ export class ShellComponent {
     this.auth.signinRedirect({ location: this.router.url });
   }
 
-  protected toggleCollapsed(): void {
+  protected openDrawer(trigger: HTMLElement | null): void {
+    this.returnFocus = trigger;
+    this.drawerOpen.set(true);
+  }
+
+  protected toggleCollapsed(action: RailAction): void {
+    this.pendingAction.set(action);
+    if (!this.wide()) {
+      this.openDrawer(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      return;
+    }
     const next = !this.collapsed();
-    this.collapsed.set(next);
+    this.desktopCollapsed.set(next);
     try {
       localStorage.setItem(COLLAPSED_KEY, String(next));
     } catch {
@@ -273,6 +287,7 @@ export class ShellComponent {
   }
 
   protected closeDrawer(): void {
+    this.pendingAction.set('toggle');
     this.drawerOpen.set(false);
   }
 

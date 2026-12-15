@@ -3,20 +3,20 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { ICitation } from '../../core/services/dex-api.service';
 
 /**
- * Meta row under an assistant answer: a collapsible "N sources" arrow toggle with room for
- * projected actions (e.g. like buttons) on the same row; the citation chips expand below it.
+ * Feedback and sources sit beneath the answer, with usage at the far end. Sources expand below.
  */
 @Component({
   selector: 'app-chat-citations',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mt-1">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <ng-content select="[feedback]" />
         @if (citations().length > 0) {
           <button
             type="button"
-            class="inline-flex items-center gap-1 font-mono text-[0.7rem] text-base-content/50
-                   transition hover:text-base-content/80"
+            class="inline-flex min-h-8 max-w-full flex-wrap items-center gap-1 rounded-field text-xs font-medium
+                   text-base-content/70 transition hover:text-base-content pointer-coarse:min-h-11"
             (click)="expanded.set(!expanded())"
             [attr.aria-expanded]="expanded()"
             aria-label="Toggle sources"
@@ -36,33 +36,30 @@ import { ICitation } from '../../core/services/dex-api.service';
             }
           </button>
         }
-        <div class="ml-auto">
-          <ng-content />
-        </div>
+        <ng-content />
       </div>
       @if (expanded()) {
-        <div class="mt-1.5 flex flex-wrap gap-1.5">
-          @for (citation of citations(); track citation.chunkId) {
-            <span
-              class="inline-flex max-w-full items-center gap-1.5 rounded-selector
-                     border border-base-300 bg-base-100 py-1 pl-2 pr-2.5 font-mono
-                     text-[0.7rem] text-base-content/70"
-              [title]="citation.title || citation.headingPath || ''"
-            >
-              <span class="footnote text-accent">{{ citation.number }}.</span>
-              <span class="truncate">
-                {{ citation.headingPath || citation.title || 'Source' }}
+        <ul aria-label="Sources" class="mt-2 divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
+          @for (source of sources(); track $index) {
+            <li class="relative flex items-start gap-2.5 px-3 py-2.5 text-start has-[a]:hover:bg-base-200">
+              <span class="inline-grid min-h-5 min-w-5 shrink-0 place-items-center rounded-full bg-base-200 px-1 text-xs font-medium whitespace-nowrap tabular-nums text-base-content/75">
+                {{ source.number }}
               </span>
-              @if (citation.sourceUrl) {
-                <a
-                  [href]="citation.sourceUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="shrink-0 text-base-content/40 transition hover:text-accent"
-                  [attr.aria-label]="'Open source ' + citation.number"
-                  title="Open source"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" class="size-3" aria-hidden="true">
+              <div class="min-w-0 flex-1 text-sm font-medium text-base-content [overflow-wrap:anywhere]">
+                @if (source.url) {
+                  <a [href]="source.url" target="_blank" rel="noopener noreferrer"
+                     class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset">
+                    <span class="sr-only">Open source {{ source.number }}: </span>{{ source.heading }}
+                  </a>
+                } @else {
+                  {{ source.heading }}
+                }
+                @if (source.context) {
+                  <p class="mt-0.5 text-xs font-normal text-base-content/65">{{ source.context }}</p>
+                }
+              </div>
+              @if (source.url) {
+                  <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-4 shrink-0 text-base-content/60" aria-hidden="true">
                     <path
                       d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"
                       stroke="currentColor"
@@ -71,17 +68,28 @@ import { ICitation } from '../../core/services/dex-api.service';
                       stroke-linejoin="round"
                     />
                   </svg>
-                </a>
               }
-            </span>
+            </li>
           }
-        </div>
+        </ul>
       }
     </div>
   `,
 })
 export class ChatCitationsComponent {
   readonly citations = input<ICitation[]>([]);
+
+  protected readonly sources = computed(() => this.citations().map((citation, index) => {
+    const path = citation.headingPath?.split(/\s+>\s+/).map(segment => segment.trim()).filter(Boolean) ?? [];
+    const heading = path.pop() || citation.title?.trim() || 'Source';
+    const context = path.join(' › ') || citation.title?.trim();
+    return {
+      number: citation.number ?? index + 1,
+      heading,
+      context: context === heading ? undefined : context,
+      url: citation.sourceUrl,
+    };
+  }));
 
   /** Favicons of the distinct source origins, for the collapsed row; citations without a parseable URL are skipped. */
   protected readonly sourceFavicons = computed(() => {
@@ -114,6 +122,6 @@ export class ChatCitationsComponent {
     }
   }
 
-  /** Collapsed by default; the chips render only on demand. */
+  /** Collapsed by default; the list renders only on demand. */
   protected readonly expanded = signal(false);
 }

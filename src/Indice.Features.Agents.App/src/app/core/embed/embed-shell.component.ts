@@ -11,7 +11,7 @@ import { RouterOutlet } from '@angular/router';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
 import { AppSidebarComponent } from '../layout/app-sidebar.component';
-import { assistantName, brandLogo, hideSidebar } from '../models/brand';
+import { assistantName, hideSidebar } from '../models/brand';
 import { ConversationsStore } from '../services/conversations.store';
 import { EmbedBridgeService } from './embed-bridge.service';
 
@@ -50,9 +50,8 @@ import { EmbedBridgeService } from './embed-bridge.service';
           </button>
         }
 
-        <span class="flex min-w-0 items-center gap-2">
-          <img [src]="logo()" alt="" class="size-7 shrink-0 rounded-full" />
-          <span class="truncate text-base font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
+        <span class="min-w-0 truncate text-base font-semibold tracking-tight text-base-content first:ps-2">
+          {{ assistantName }}
         </span>
 
           <div class="ml-auto flex shrink-0 items-center">
@@ -110,6 +109,7 @@ import { EmbedBridgeService } from './embed-bridge.service';
             [error]="store.error()"
             [collapsed]="false"
             [embed]="true"
+            (toggle)="closeDrawer()"
             (select)="store.select($event)"
             (removed)="store.remove($event)"
             (create)="store.startNew()"
@@ -122,8 +122,6 @@ import { EmbedBridgeService } from './embed-bridge.service';
   `,
 })
 export class EmbedShellComponent {
-  /** Brand mark of the active theme. */
-  protected readonly logo = brandLogo;
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
   /** The theme's `--hide-sidebar` switch. */

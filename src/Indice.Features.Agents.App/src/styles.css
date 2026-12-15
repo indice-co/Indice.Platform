@@ -9,24 +9,27 @@
   themes: light --default;
 }
 
-/* ── Dex theme — Indice red on white: white surfaces, ink text, Dex-logo red primary ── */
+/* Dex is graphite with one accent (iris), used for the logo visor and small highlights rather than everyday actions. */
 @plugin 'daisyui/theme' {
   name: 'dex';
   color-scheme: light;
 
-  --color-base-100: oklch(100% 0 0);
-  --color-base-200: oklch(97.2% 0.002 270);
-  --color-base-300: oklch(92% 0.004 270);
-  --color-base-content: oklch(24% 0.012 270);
-
-  --color-primary: oklch(58.5% 0.214 27);
-  --color-primary-content: oklch(99% 0 0);
-  --color-secondary: oklch(30% 0.012 270);
-  --color-secondary-content: oklch(98% 0 0);
-  --color-accent: oklch(52% 0.2 26);
-  --color-accent-content: oklch(98% 0 0);
-  --color-neutral: oklch(26% 0.012 270);
-  --color-neutral-content: oklch(97% 0 0);
+  --color-base-100: #ffffff;
+  --color-base-200: #fafafb;
+  --color-base-300: #e5e5e7;
+  --color-base-content: #202124;
+  --color-primary: #29292d;
+  --color-primary-content: #ffffff;
+  --color-secondary: #666970;
+  --color-secondary-content: #ffffff;
+  --color-accent: #6d4aff;
+  --color-accent-content: #ffffff;
+  --color-neutral: #29292d;
+  --color-neutral-content: #ffffff;
+  --sidebar-bg: #f5f5f6;
+  --user-message-bg: #efeff1;
+  --user-message-content: var(--color-base-content);
+  --app-logo: dex-logo.svg;
 
   /* Semantic colours double as foreground (text-error, text-warning, and the tinted callout surfaces), so each one is
      dark enough to hold ~5:1 on white rather than being a bright fill. Chroma is pulled in to sit with the cool
@@ -64,9 +67,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle dotted "graph paper" atmosphere for the conversation canvas. */
 .dex-canvas {
   background-color: var(--color-base-200);
+}
+
+:where(html:not([data-theme='dex'])) .dex-canvas {
   background-image: radial-gradient(
     color-mix(in oklch, var(--color-base-content) 6%, transparent) 1px,
     transparent 1px
