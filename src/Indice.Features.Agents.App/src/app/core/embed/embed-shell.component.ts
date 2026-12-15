@@ -32,14 +32,14 @@ import { EmbedBridgeService } from './embed-bridge.service';
     <div class="flex h-dvh flex-col bg-base-200">
       <!-- The full UI's mobile bar, plus the widget's close button. -->
       <header
-        class="flex h-14 shrink-0 items-center gap-3 border-b border-base-300 bg-base-100 px-3"
+          class="flex h-14 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-2"
         [attr.inert]="drawerOpen() ? '' : null"
       >
         @if (!hideSidebar()) {
           <button
             #burger
             type="button"
-            class="btn btn-ghost btn-sm btn-circle text-base-content/70"
+              class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
             (click)="drawerOpen.set(true)"
             aria-label="Open conversations"
             [attr.aria-expanded]="drawerOpen()"
@@ -55,10 +55,10 @@ import { EmbedBridgeService } from './embed-bridge.service';
           <span class="truncate text-base font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
         </span>
 
-        <div class="ml-auto flex shrink-0 items-center gap-1.5">
+          <div class="ml-auto flex shrink-0 items-center">
           <button
             type="button"
-            class="btn btn-primary btn-sm btn-circle shadow-sm"
+              class="btn btn-ghost btn-circle size-11 text-base-content/75"
             (click)="newChat()"
             aria-label="New chat"
             title="New chat"
@@ -70,7 +70,7 @@ import { EmbedBridgeService } from './embed-bridge.service';
           @if (bridge.framed) {
             <button
               type="button"
-              class="btn btn-ghost btn-sm btn-circle text-base-content/60"
+                class="btn btn-ghost btn-circle size-11 text-base-content/75"
               (click)="bridge.close()"
               aria-label="Close chat"
               title="Close"

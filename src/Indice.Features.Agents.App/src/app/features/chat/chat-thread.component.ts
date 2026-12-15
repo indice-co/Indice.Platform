@@ -23,7 +23,7 @@ import { isTextPart } from './parts/part-contracts';
   imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent],
   template: `
     <div #scroller class="dex-scroll dex-canvas h-full overflow-y-auto">
-      <div class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <div class="mx-auto w-full max-w-3xl px-4 py-5 [overflow-wrap:anywhere] @lg:px-6 @lg:py-8">
         @if (busy()) {
           <div class="flex h-64 items-center justify-center">
             <span class="loading loading-ring loading-lg text-primary/60"></span>
@@ -40,7 +40,7 @@ import { isTextPart } from './parts/part-contracts';
               @if (turn.message.role === 'User') {
                 <div class="dex-rise flex justify-end">
                   <div
-                    class="max-w-[85%] whitespace-pre-wrap break-words rounded-box rounded-br-sm
+                      class="min-w-0 max-w-[90%] whitespace-pre-wrap rounded-[calc(var(--radius-box)*1.375)] @lg:max-w-[85%]
                            bg-primary px-4 py-2.5 text-[0.95rem] leading-relaxed text-primary-content
                            shadow-sm"
                   >

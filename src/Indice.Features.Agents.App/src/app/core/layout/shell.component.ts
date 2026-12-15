@@ -39,7 +39,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
     '(document:keydown.escape)': 'onEscape()',
   },
   template: `
-    <div class="flex h-screen bg-base-200">
+    <div class="flex h-dvh bg-base-200">
       <!-- Desktop rail. Inert behind an open drawer, so "modal" is true and Tab can't reach it. -->
       @if (!hideSidebar()) {
         <div
@@ -75,7 +75,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             <button
               #burger
               type="button"
-              class="btn btn-ghost btn-sm btn-circle text-base-content/70"
+                class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
               (click)="drawerOpen.set(true)"
               aria-label="Open conversations"
               [attr.aria-expanded]="drawerOpen()"
@@ -93,7 +93,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
 
           <a routerLink="/" class="flex min-w-0 items-center gap-2">
             <img [src]="logo()" [alt]="assistantName" class="size-7 shrink-0 rounded-full" />
-            <span class="text-base font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
+              <span class="truncate text-base font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
           </a>
 
           <div class="ml-auto flex shrink-0 items-center gap-2">
@@ -101,7 +101,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             @if (signedIn() === false && !hideAccount()) {
               <button
                 type="button"
-                class="btn btn-primary btn-sm rounded-full shadow-sm md:hidden"
+                  class="btn btn-primary h-11 rounded-[calc(var(--radius-selector)*1.25)] px-5 md:hidden"
                 (click)="signIn()"
               >
                 Sign in
@@ -111,7 +111,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             @if (signedIn() !== false || hideAccount() || hideSidebar()) {
               <button
                 type="button"
-                class="btn btn-primary btn-sm btn-circle shadow-sm"
+                  class="btn btn-ghost btn-circle size-11 text-base-content/75"
                 (click)="newChat()"
                 aria-label="New chat"
               >
@@ -143,7 +143,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             </span>
             <button
               type="button"
-              class="btn btn-primary btn-sm col-start-3 justify-self-end rounded-full"
+                class="btn btn-primary btn-sm col-start-3 justify-self-end rounded-selector px-4"
               (click)="signIn()"
             >
               Sign in

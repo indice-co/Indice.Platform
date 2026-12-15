@@ -2,6 +2,14 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.6.
 
+## Chat appearance
+
+At a chat width of 42rem or more the composer places actions beside the input. Narrower layouts keep the full-width input above the controls. The composer uses twice the theme box radius (up to 2rem) so a single line forms a capsule in Dex without over-rounding longer messages.
+
+The composer, prompts and mode picker inherit the active daisyUI theme's colours and `--radius-box`, `--radius-field` and `--radius-selector`. Set `--hide-welcome-logo: true;` in the theme's `[data-theme]` rule to omit the welcome mark without hiding the header logo (for example, when the canvas already has a watermark).
+
+The floating panel lives outside the chat iframe. Set `--agents-widget-radius` on the embedding page to override its default `20px` corners. Full-screen panels have square corners.
+
 ## Development server
 
 To start a local development server, run:

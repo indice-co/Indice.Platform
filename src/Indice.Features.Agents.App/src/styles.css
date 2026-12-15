@@ -324,6 +324,8 @@ body {
 
 /* Tables */
 .markdown table {
+  display: block;
+  overflow-x: auto;
   border-collapse: collapse;
   margin-bottom: 0.4em;
   margin-top: 0.2em;

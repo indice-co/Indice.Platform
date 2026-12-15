@@ -99,7 +99,7 @@
     '.launcher .close,.launcher[aria-expanded="true"] .face{display:none}' +
     '.launcher[aria-expanded="true"] .close{display:block}' +
     '.panel{bottom:88px;width:min(400px,calc(100vw - 40px));height:min(640px,calc(100vh - 108px));' +
-    'border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 16px 48px rgba(15,23,42,.24);' +
+    'border-radius:var(--agents-widget-radius,20px);overflow:hidden;background:#fff;box-shadow:0 12px 40px rgba(15,23,42,.18);' +
     'transform-origin:bottom ' + side + ';opacity:0;transform:translateY(12px) scale(.98);visibility:hidden;' +
     'transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}' +
     '.panel.open{opacity:1;transform:none;visibility:visible;transition:opacity .18s ease,transform .18s ease}' +

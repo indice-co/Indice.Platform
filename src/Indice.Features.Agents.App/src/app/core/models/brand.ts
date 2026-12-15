@@ -9,6 +9,8 @@ const theme = signal(settings.theme);
 const readFlag = (name: string) => parseCssFlag(getComputedStyle(root).getPropertyValue(name));
 const accountHidden = signal(readFlag('--hide-account'));
 const sidebarHidden = signal(readFlag('--hide-sidebar'));
+const welcomeLogoHidden = signal(readFlag('--hide-welcome-logo'));
+export const hideWelcomeLogo = welcomeLogoHidden.asReadonly();
 
 /** The active daisyUI theme — `<html data-theme>`, set by the host (`AgentsUIOptions.Theme`) and followed when it changes at runtime. */
 export const brandTheme = theme.asReadonly();
@@ -35,5 +37,6 @@ new MutationObserver(() => {
   theme.set(readTheme());
   accountHidden.set(readFlag('--hide-account'));
   sidebarHidden.set(readFlag('--hide-sidebar'));
+  welcomeLogoHidden.set(readFlag('--hide-welcome-logo'));
   syncFavicon();
 }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
