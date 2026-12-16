@@ -51,6 +51,8 @@ The user does not have to know which agent to talk to.
 - **Two-stage decision** — a fast model decides first; a stronger one takes over when it is unsure.
 - **Continuity** — follow-ups stay with the agent that is already handling the conversation.
 - **Out of scope** — when no agent fits, the user gets a polite explanation.
+- **Knows what it knows** — the router judges what is in scope by the categories of the knowledge base (what each covers,
+  described from the documents), so a question about an ingested subject reaches the knowledge agent with no setting to maintain.
 - **Topic grounding** — a chat opened about a specific record goes straight to the agent that handles it.
 
 ### 📚 Knowledge & grounded answers
@@ -65,11 +67,15 @@ The knowledge agent answers from the documents you ingest, and shows where each 
   (`?category=Acme` or the widget's `data-category`) scopes retrieval to that branch. This is a caller-controlled retrieval
   filter, not an authorization or tenant-isolation boundary: callers can change or omit the category, and an empty scope searches
   the whole knowledge base. Deployments requiring tenant isolation must enforce each caller's authorized category server-side.
+- **Category catalog** — every category path gets a short description and keywords, generated from its documents in the
+  background after each ingestion and curated (and locked) next to ingestion. The router, the intent check and the purpose answer
+  read it, and retrieval searches the categories closest to the question first, so one large category does not crowd the others
+  out of the results; no document gives more than a few of them.
 - **Conversation starters** — a new chat offers your curated suggestions for its branch first (managed next to ingestion, per
   category and language, plus general ones shown everywhere), then questions from the FAQs of its branch, in the user's language,
-  and "what can you help me with?" is answered from an outline of the documents there. The same outline tells the assistant which
-  questions are on topic.
-- **Ingestion** — add your documents to the knowledge base; private ones are shown only to signed-in users.
+  and "what can you help me with?" is answered from an outline of the documents there, plus what the other agents and the tools
+  do, with a starter for each agent that has one. The same outline tells the assistant which questions are on topic.
+- **Ingestion** — add your documents to the knowledge base; private ones are searched and shown only to signed-in users (not to anonymous users or guests).
 
 ### 🙋 Human in the loop
 
@@ -186,12 +192,16 @@ flowchart LR
     I -- "about the assistant" --> P["Who I am, what I do"]
     I -- "out of scope" --> O["Polite refusal"]
     I -- "in scope" --> RW["Rewrite<br/>standalone queries"]
-    RW --> RT["Retrieve<br/>vector search · filters"]
+    RW --> RT["Retrieve<br/>closest categories · vector search · filters"]
     RT --> RR["Rerank"]
     RR --> C["Compose<br/>answer · citations"]
 ```
 
 Rewriting and reranking are switches: turn them off for speed, keep them on for multi-turn accuracy.
+
+Ingesting or clearing documents raises a platform event; a dedicated background worker then describes the categories that
+changed (one fast-model call each, skipped when their content did not change) and embeds them, and sweeps the whole catalog
+periodically for documents written by other means.
 
 ### 🙋 Pause, ask, resume
 
@@ -315,9 +325,9 @@ Everything that can be a setting is a setting. Code is for agents, tools and the
 | `AgentsServerOptions.GuestToken` (configure in `AddAgents`) | guest token authority/token endpoint, client ID, client secret and scopes; not automatically bound from `General` |
 | `Dex:AzureOpenAI` | endpoint, key, deployments per role, embedding dimensions |
 | `Dex:Models` | temperature and output limits per role |
-| `Dex:Retrieval` / `Dex:Pipeline` | candidates, results, query expansion, minimum score; rerank, rewrite and strict-grounding switches |
+| `Dex:Retrieval` / `Dex:Pipeline` | candidates, results, query expansion, minimum score, chunks per document, category-first search (`CategoryRouting`); rerank, rewrite and strict-grounding switches |
 | `Dex:Session` | history window, auto titles, per-conversation and per-user limits and their messages |
-| `Dex:Ingestion` / `Dex:Taxonomy` / `Dex:Discovery` | chunk sizes, embedding batch size; allowed languages; conversation starters, outline size, cache duration (in the host's `HybridCache`) |
+| `Dex:Ingestion` / `Dex:Taxonomy` / `Dex:Discovery` | chunk sizes, embedding batch size; allowed languages; conversation starters, outline size, cache duration (in the host's `HybridCache`), categories shown to the router, category catalog worker (`CategoryRefresh`) |
 | `Dex:Routing` / `Dex:SystemOne` | default agent; decision model switch and confidence threshold |
 | `Dex:UI` | theme, assistant name |
 | `Prompts/*.txt` · `Cards/*.hbs` | prompt templates per step, agent identity, card templates per record type |
@@ -340,6 +350,8 @@ ICustomerDataResolver          map a tool's record payload, per record type
 ICustomerDataCardRenderer      how a record becomes a card
 IChallengeValidator            how an ownership answer is checked
 ILlmReranker                   your own reranking
+IAgentDomainsProvider (keyed)  run-time domains of your agent for the router
+ICategoryDescriber             how a knowledge category is described
 IUsageGuardService             your own limits and quotas
 AgentMessageLocalizer          override or translate system messages
 ```

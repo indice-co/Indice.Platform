@@ -17,7 +17,7 @@ namespace Indice.Features.Agents.Core.Workflows.Steps;
 
 /// <summary>
 /// Composes the final grounded answer from the reranked candidates. Instructs the model to ground only
-/// in the provided context and cite chunk IDs in <c>[#chunkId]</c> form. Projects the candidates into
+/// in the provided context and cite the numbered candidates as footnotes (<c>&lt;sup&gt;[1]&lt;/sup&gt;</c>). Projects the candidates into
 /// <see cref="Models.Citation"/> records on the Output payload.
 /// </summary>
 public sealed class AnswerComposer : Executor<RerankOutput, GroundedAnswerOutput>

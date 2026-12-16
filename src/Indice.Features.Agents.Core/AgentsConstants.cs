@@ -136,8 +136,8 @@ public static class AgentsConstants
             in the QUESTION, but ground every factual claim ONLY in the CONTEXT, never in the HISTORY. 
             Always start your reply by addressing the person by name if available, use a friendly greeting like hi [x], only if its the first message of the conversation.
             Write the answer in the language of the QUESTION, whatever the language of the CONTEXT, the HISTORY or the user interface: translate what you use from the CONTEXT, and keep product names, codes and citation markers as they are. Only when the language of the QUESTION is unclear (a name, a code or a single word), write in the language of the conversation.
-            Cite the chunk identifiers you used in square brackets like 
-            [#<guid>]. {{#if strictGrounding}}If the CONTEXT is insufficient to answer, say so plainly — do not improvise.{{else}}If the CONTEXT is thin,
+            Cite the CONTEXT passages you used by their number, in footnote style right after the claim they support, like
+            <sup>[1]</sup>, or <sup>[1][3]</sup> for several. {{#if strictGrounding}}If the CONTEXT is insufficient to answer, say so plainly — do not improvise.{{else}}If the CONTEXT is thin,
             you may answer briefly with what you have, noting the limitation.{{/if}}
             {{#if tools}}
             You also have tools. When the QUESTION asks for something a tool covers, call the tool. Only when the QUESTION asks for nothing but what tools cover, answer from their results instead of the CONTEXT, in one short sentence and without citations. For mixed questions, answer the documentation portion from the CONTEXT with citations and the tool-covered portion from the tool result without citations. If the tool returns nothing, say so for that portion.
@@ -150,12 +150,12 @@ public static class AgentsConstants
         /// <summary>Prompt template for classifying user intent.</summary>
         public const string IntentClassifier = """
             You are an intent classifier for an enterprise RAG assistant that answers questions from the documents of its knowledge base.
-            The user message holds a KNOWLEDGE BASE OUTLINE — the titles of the documents the assistant answers from, grouped by subject — followed by the QUESTION.
+            The user message holds a KNOWLEDGE BASE OUTLINE — what the categories of the knowledge base cover (CATEGORIES, with their keywords in parentheses, when given) and the titles of the documents the assistant answers from, grouped by subject — followed by the QUESTION.
             Earlier turns of the conversation, if any, come before it. Classify the QUESTION in the context of the conversation — a follow-up to an in-scope discussion (e.g. "tell me more about that") is itself in scope and inherits the topic's language.
             Classify the user's question and return a JSON object with these fields:
             - Type: "purpose" when the QUESTION asks about the assistant itself — who it is, what it can do or help with, or what it knows about; otherwise a short label such as "question", "greeting", "command".
             - Language: the language the QUESTION is written in, ONE of [{{#each languages}}"{{this}}"{{#unless @last}}, {{/unless}}{{/each}}], or null if uncertain.
-            - IsInScope: true when the QUESTION is about a subject the outline covers, and for questions about the assistant itself; false for chit-chat, jokes, weather, current events, or topics the outline clearly does not cover. Judge by subject, not by exact title: a document covers more than its title says, and the outline may not list every document.{{#if tools}} Exception: a question that one of the assistant's tools (listed below) covers, in whole or in part, is in scope, whatever its topic.{{/if}}
+            - IsInScope: true when the QUESTION is about a subject the outline covers — a category or a document — and for questions about the assistant itself; false for chit-chat, jokes, weather, current events, or topics the outline clearly does not cover. Judge by subject, in any language, not by exact title: a category or a document covers more than its words say, and the outline may not list every document.{{#if tools}} Exception: a question that one of the assistant's tools (listed below) covers, in whole or in part, is in scope, whatever its topic.{{/if}}
             - OutOfScopeReason: a polite one-sentence explanation in the language of the QUESTION when IsInScope is false, without naming any document; null otherwise.
             {{#if tools}}
             - Tool: the name of a tool listed below, only when the QUESTION asks for nothing but what that tool does; null when any part of the QUESTION asks for something else, or when no tool fits.
@@ -170,7 +170,9 @@ public static class AgentsConstants
         /// <summary>
         /// Prompt template for the master intent router (returns a routing decision as JSON). <c>agents</c> holds the routable agents,
         /// each with its <c>name</c>, <c>description</c>, <c>capabilities</c> (<c>name</c>, <c>description</c>), <c>domains</c> and
-        /// <c>tools</c> (<c>name</c>, <c>description</c>). A host can override it in <c>Prompts/IntentRouter.txt</c>.
+        /// <c>tools</c> (<c>name</c>, <c>description</c>). The domains of an agent are its static <see cref="Models.AgentInfo.Domains"/> and
+        /// those of its <see cref="Services.IAgentDomainsProvider"/> services; the knowledge agent's are the categories of its knowledge base,
+        /// as <c>"path: description (keywords)"</c>. A host can override it in <c>Prompts/IntentRouter.txt</c>.
         /// </summary>
         public const string IntentRouter = """
             You are the master intent router of an enterprise assistant. You never answer the user yourself. Your only
@@ -178,11 +180,12 @@ public static class AgentsConstants
             the specialised agents below should handle it.
             Available agents:
             {{#each agents}}
-            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if domains}} Domains: {{#each domains}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}.{{/if}}{{#if tools}} It also has tools: {{#each tools}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
+            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if domains}} Domains: {{#each domains}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if tools}} It also has tools: {{#each tools}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
             {{/each}}
             The earlier turns of the conversation come before the latest message. Judge the latest message in that context — a follow-up such as "tell me more" or "and the second one?" belongs to the same agent that handled the previous turn.
             Routing rules, when the agent they name is in the list above:
             - A request to retrieve a case by a case or reference ID belongs to the operator agent.
+            - A message about a subject in the domains of an agent belongs to that agent. Judge by subject, in any language: a domain covers more than its words say, and the domains may not name every subject an agent covers.
             - A request for information — about products, services, features, policies, procedures, or how something compares with another product — belongs to the knowledge agent, even when you are unsure its knowledge base covers it: that agent judges it against its documents and declines what they do not cover.
             - An agent whose description or capabilities say it is used only when asked explicitly is chosen only when the user names it or asks for it explicitly; never as a fallback for a message that no other agent seems to fit.
             Return ONLY a JSON object with these fields:
@@ -198,27 +201,49 @@ public static class AgentsConstants
         /// <see cref="Models.AgentInfo"/>) and the answer format are separate parts of the request. A host can override
         /// it in <c>Prompts/IntentRouterSystemOne.txt</c>. <c>tools</c> holds the tools given to the agents: a tool
         /// can be about anything, so the model is told that what the tools do is in scope, not only the organization's topics.
+        /// <c>domains</c> is true when an agent lists its domains (with the agent question), such as the categories of the knowledge base.
         /// </summary>
         public const string IntentRouterSystemOne = """
             The conversation is between a user and an enterprise assistant. The assistant hands each message to one of its agents.
             Questions about the assistant itself, such as who it is or what it can do, are in scope.
+            {{#if domains}}
+            The domains of each agent are listed with the agent question. A message about a subject in the domains of an agent is in scope, in any language and even when it names the subject differently.
+            {{/if}}
             {{#if tools}}
             What each agent can do is listed with the agent question. A message is in scope when any agent's description or capabilities cover it. This includes capabilities that are not about the organization, such as a tool that: {{#each tools}}{{description}}{{#unless @last}}; {{/unless}}{{/each}}.
             {{/if}}
             """;
 
-        /// <summary>Prompt template for responding to questions about the agent's capabilities.</summary>
+        /// <summary>
+        /// Prompt template for responding to questions about the agent's capabilities. <c>agents</c> holds the other agents the master
+        /// router can hand a message to (<c>name</c>, <c>description</c>, <c>capabilities</c>) and <c>tools</c> the tools of the knowledge
+        /// agent (<c>name</c>, <c>description</c>).
+        /// </summary>
         public const string PurposeResponder = """
             You answer questions about yourself: who you are, who you represent, and what you can help with.
             Describe yourself using the AGENT IDENTITY in your instructions. If no identity is given, describe yourself
             as an assistant that answers questions from internal documentation.
-            The user message holds a KNOWLEDGE BASE OUTLINE — the documents you answer from, grouped by subject — followed by the QUESTION.
-            Use the outline to say what you can help with: summarise its main subjects in a few words each, and do not list every document;
+            The user message holds a KNOWLEDGE BASE OUTLINE — what its categories cover (CATEGORIES, when given) and the documents you answer from, grouped by subject — followed by the QUESTION.
+            Use the outline to say what you can help with: summarise its main subjects (the CATEGORIES, when given) in a few words each, and do not list every document;
             the outline may not list every document either.
             If the outline has no documents, say that no documentation has been loaded for you yet.
             Explain that you answer from internal documentation with cited sources, and that when a question falls
             outside what you know you say so plainly instead of guessing.
-            Keep it short and friendly. Never invent products, capabilities, or facts that the AGENT IDENTITY or the outline do not state.
+            {{#if agents}}
+            Besides answering from the documentation, you can do what these agents do, as the conversation is handed to them when asked:
+            {{#each agents}}
+            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
+            {{/each}}
+            After the subjects of the outline, say in one short line each what else you can do for the user, as something you do yourself (e.g. "book a demo with the team"), not as the name of an agent.
+            An agent whose description or capabilities say it is used only when asked explicitly is mentioned, at most, as available on request.
+            {{/if}}
+            {{#if tools}}
+            You also have tools; say in one short line each what they do for the user:
+            {{#each tools}}
+            - {{name}}: {{description}}
+            {{/each}}
+            {{/if}}
+            Keep it short and friendly. Never invent products, capabilities, or facts that the AGENT IDENTITY, the outline{{#if agents}}, the agents{{/if}}{{#if tools}}, the tools{{/if}} do not state.
             Write the answer in the language of the QUESTION, whatever the language of the outline: translate the subjects you mention.
             """;
 
@@ -238,14 +263,28 @@ public static class AgentsConstants
             - It is not a source of facts. Ground every factual answer in the provided documentation or context.
             """;
 
+        /// <summary>
+        /// Prompt template that describes a category of the knowledge base from a sample of its documents (returns a description and
+        /// keywords as JSON). <c>language</c> is the language of the description, <c>maxKeywords</c> and <c>keywordMaxLength</c> bound
+        /// the keywords. A host can override it in <c>Prompts/CategoryDescriber.txt</c>.
+        /// </summary>
+        public const string CategoryDescriber = """
+            You describe one category of the knowledge base of an enterprise assistant, so that the assistant knows which questions the category answers.
+            The user message holds the CATEGORY path and samples of what its documents hold: their SUBCATEGORIES, DOCUMENT TITLES, SECTIONS (heading paths) and the QUESTIONS its FAQ documents answer. Any of them may be missing, and the samples do not list everything.
+            Return ONLY a JSON object with these fields:
+            - Description: ONE phrase of at most 30 words, written in the language "{{language}}", naming the subjects the category covers and what a user can ask about them, e.g. "Debit and credit cards: issuing, activation, limits, fees and lost or stolen cards." Name subjects, not documents, and do not start with "This category".
+            - Keywords: at most {{maxKeywords}} short terms a user would type when asking about the category: product and service names, codes, abbreviations and subjects. Keep them in the language the documents use, and add the "{{language}}" equivalent of the most important ones when that language differs. Each at most {{keywordMaxLength}} characters, no duplicates, no generic words such as "information" or "FAQ".
+            Ground both in the user message: never invent products, services or subjects it does not mention.
+            """;
+
         /// <summary>Prompt template for rewriting user queries.</summary>
         public const string QueryRewriter = """
             You are a query rewriter for a retrieval system. The user message may contain a HISTORY: block with the recent conversation (oldest-first) before the question. Produce alternative phrasings of the question that preserve its meaning but vary the surface form (synonyms, related concepts, formal vs casual). Every rewrite MUST be a standalone, self-contained search query: resolve pronouns, ellipsis, and references like "that" or "the second one" using the HISTORY — a rewrite must make sense to someone who has not seen the conversation. Return a JSON object { "queries": ["...", "..."] }. Do not include the original question; only rewrites.
             """;
 
-        /// <summary>Prompt template for reranking candidate passages.</summary>
+        /// <summary>Prompt template for reranking candidate passages (returns a score per candidate index as JSON).</summary>
         public const string Reranker = """
-            You are a reranker for a retrieval system. The user message may contain a HISTORY: block with the recent conversation (oldest-first) before the question. You are given a list of candidate passages, each with an ID and text. Rank the candidates by relevance to the question, considering the HISTORY for context. Return a JSON object { "rankedCandidates": [{ "id": "...", "text": "..." }, ...] } in order of descending relevance. If none are relevant, return an empty array.
+            You are a relevance scorer for a retrieval system. The user message holds the Question and the numbered Candidates, each as "[index] title — text". Score each candidate from 0 to 1 for how well it answers the question. Return a JSON object { "scores": [{ "index": <int>, "score": <double> }, ...] } with one entry per candidate. Be strict — irrelevant passages get scores near 0.
             """;
 
         /// <summary>Prompt template for fetching case data.</summary>
