@@ -77,6 +77,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New `KnowledgeAccess.CanReadPrivate(ClaimsPrincipal?)` holds the rule. The user is the one of `AgentsClaimsPrincipalSelector`
   (`AddAgents` sets it to the user of the request).
 
+### Changed the answer to questions about the assistant to tell what the other agents and the tools do.
+- The instructions of the `PurposeResponder` list the other agents the master router can hand a message to (from the
+  `AgentInfoRegistry`, with their capabilities) and the tools of the `knowledge` agent, and the default prompt says what they do,
+  one short line each, after the subjects of the knowledge base. Previously it knew only the identity and the outline, and its
+  prompt ruled out any other capability, so "How can you help me?" left out, e.g., booking a demo or the weather.
+- New `AgentInfo.Starters` (`AgentStarter(Text, Language)`): the answer offers one starter per other agent that has any (in the
+  language asked, otherwise of no language, otherwise the first one), after the starters of the knowledge base and within
+  `Dex:Discovery:MaxSuggestions`. `AgentInfoRegistry.GetStarters(language, exceptAgent)` picks them.
+- With `DebugMode`, the demo parts after the answer start in a paragraph of their own.
+
+> **Action required: hosts that override the `PurposeResponder` prompt should update their copy.** Add the `{{#if agents}}` and
+> `{{#if tools}}` sections of the default prompt, and name the agents and the tools in its last rule ("Never invent products,
+> capabilities, or facts that the AGENT IDENTITY, the outline, the agents, the tools do not state").
+
+### Fixed the default `AnswerComposer` and `Reranker` prompts to ask for what their steps read.
+- `AnswerComposer` asked for citations as `[#<guid>]`, which it never turned into citations: it reads footnotes. It now asks for
+  `<sup>[1]</sup>` (or `<sup>[1][3]</sup>`) by the number of the CONTEXT passage.
+- `Reranker` asked for `{ "rankedCandidates": [{ "id", "text" }] }` and mentioned a HISTORY it is not sent; `LlmListwiseReranker`
+  reads `{ "scores": [{ "index", "score" }] }`, which it now asks for.
+- Hosts that override either prompt keep their copies; check that they ask for the same formats.
+
 ### Breaking: new table `dex.KnowledgeCategory` and new constructor arguments.
 > **Action required: create the table before deploying this version.** The router, the outline and the retriever read it, so they
 > fail until it exists. `EnsureCreated` does not add tables to an existing database: add a migration for `AgentsDbContext` in the
@@ -117,6 +138,8 @@ GO
   returns the user) searches the public documents only.
 - The `IntentClassifier` step takes an optional `AgentsClaimsPrincipalSelector`, `IAgentDomainsProvider` takes an
   `AgentDomainsContext` (category scope, message, user), and `ICategoryCatalogService.MatchAsync` an `includePrivate` argument.
+- `AgentInfo` has the new optional last parameter `Starters`: source compatible, but assemblies built against 8.68 that call its
+  constructor must be rebuilt.
 
 ## [8.68.0]
 ### Added grounding a conversation to a knowledge base category.

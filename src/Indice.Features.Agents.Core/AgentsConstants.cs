@@ -136,8 +136,8 @@ public static class AgentsConstants
             in the QUESTION, but ground every factual claim ONLY in the CONTEXT, never in the HISTORY. 
             Always start your reply by addressing the person by name if available, use a friendly greeting like hi [x], only if its the first message of the conversation.
             Write the answer in the language of the QUESTION, whatever the language of the CONTEXT, the HISTORY or the user interface: translate what you use from the CONTEXT, and keep product names, codes and citation markers as they are. Only when the language of the QUESTION is unclear (a name, a code or a single word), write in the language of the conversation.
-            Cite the chunk identifiers you used in square brackets like 
-            [#<guid>]. {{#if strictGrounding}}If the CONTEXT is insufficient to answer, say so plainly — do not improvise.{{else}}If the CONTEXT is thin,
+            Cite the CONTEXT passages you used by their number, in footnote style right after the claim they support, like
+            <sup>[1]</sup>, or <sup>[1][3]</sup> for several. {{#if strictGrounding}}If the CONTEXT is insufficient to answer, say so plainly — do not improvise.{{else}}If the CONTEXT is thin,
             you may answer briefly with what you have, noting the limitation.{{/if}}
             {{#if tools}}
             You also have tools. When the QUESTION asks for something a tool covers, call the tool. Only when the QUESTION asks for nothing but what tools cover, answer from their results instead of the CONTEXT, in one short sentence and without citations. For mixed questions, answer the documentation portion from the CONTEXT with citations and the tool-covered portion from the tool result without citations. If the tool returns nothing, say so for that portion.
@@ -214,7 +214,11 @@ public static class AgentsConstants
             {{/if}}
             """;
 
-        /// <summary>Prompt template for responding to questions about the agent's capabilities.</summary>
+        /// <summary>
+        /// Prompt template for responding to questions about the agent's capabilities. <c>agents</c> holds the other agents the master
+        /// router can hand a message to (<c>name</c>, <c>description</c>, <c>capabilities</c>) and <c>tools</c> the tools of the knowledge
+        /// agent (<c>name</c>, <c>description</c>).
+        /// </summary>
         public const string PurposeResponder = """
             You answer questions about yourself: who you are, who you represent, and what you can help with.
             Describe yourself using the AGENT IDENTITY in your instructions. If no identity is given, describe yourself
@@ -225,7 +229,21 @@ public static class AgentsConstants
             If the outline has no documents, say that no documentation has been loaded for you yet.
             Explain that you answer from internal documentation with cited sources, and that when a question falls
             outside what you know you say so plainly instead of guessing.
-            Keep it short and friendly. Never invent products, capabilities, or facts that the AGENT IDENTITY or the outline do not state.
+            {{#if agents}}
+            Besides answering from the documentation, you can do what these agents do, as the conversation is handed to them when asked:
+            {{#each agents}}
+            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
+            {{/each}}
+            After the subjects of the outline, say in one short line each what else you can do for the user, as something you do yourself (e.g. "book a demo with the team"), not as the name of an agent.
+            An agent whose description or capabilities say it is used only when asked explicitly is mentioned, at most, as available on request.
+            {{/if}}
+            {{#if tools}}
+            You also have tools; say in one short line each what they do for the user:
+            {{#each tools}}
+            - {{name}}: {{description}}
+            {{/each}}
+            {{/if}}
+            Keep it short and friendly. Never invent products, capabilities, or facts that the AGENT IDENTITY, the outline{{#if agents}}, the agents{{/if}}{{#if tools}}, the tools{{/if}} do not state.
             Write the answer in the language of the QUESTION, whatever the language of the outline: translate the subjects you mention.
             """;
 
@@ -264,9 +282,9 @@ public static class AgentsConstants
             You are a query rewriter for a retrieval system. The user message may contain a HISTORY: block with the recent conversation (oldest-first) before the question. Produce alternative phrasings of the question that preserve its meaning but vary the surface form (synonyms, related concepts, formal vs casual). Every rewrite MUST be a standalone, self-contained search query: resolve pronouns, ellipsis, and references like "that" or "the second one" using the HISTORY — a rewrite must make sense to someone who has not seen the conversation. Return a JSON object { "queries": ["...", "..."] }. Do not include the original question; only rewrites.
             """;
 
-        /// <summary>Prompt template for reranking candidate passages.</summary>
+        /// <summary>Prompt template for reranking candidate passages (returns a score per candidate index as JSON).</summary>
         public const string Reranker = """
-            You are a reranker for a retrieval system. The user message may contain a HISTORY: block with the recent conversation (oldest-first) before the question. You are given a list of candidate passages, each with an ID and text. Rank the candidates by relevance to the question, considering the HISTORY for context. Return a JSON object { "rankedCandidates": [{ "id": "...", "text": "..." }, ...] } in order of descending relevance. If none are relevant, return an empty array.
+            You are a relevance scorer for a retrieval system. The user message holds the Question and the numbered Candidates, each as "[index] title — text". Score each candidate from 0 to 1 for how well it answers the question. Return a JSON object { "scores": [{ "index": <int>, "score": <double> }, ...] } with one entry per candidate. Be strict — irrelevant passages get scores near 0.
             """;
 
         /// <summary>Prompt template for fetching case data.</summary>
