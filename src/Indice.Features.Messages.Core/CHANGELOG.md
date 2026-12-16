@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+### Added
+- Added nullable `EventKind` to `MessageEvent` to store provider-independent event classifications (`Unknown`, `Sent`, `Delivered`, `Opened`, `Clicked`), defaulting to `Unknown`.
+- Added `IX_MessageEvent_CampaignId_EventKind` with included columns to optimize campaign event analytics.
+- Added migration support for both Azure SQL and PostgreSQL.
+
+Azure SQL:
+```sql
+ALTER TABLE [cmp].[MessageEvent]
+ADD [EventKind] TINYINT NULL
+    CONSTRAINT [DF_MessageEvent_EventKind] DEFAULT (0) WITH VALUES;
+
+CREATE INDEX [IX_MessageEvent_CampaignId_EventKind]
+ON [cmp].[MessageEvent] ([CampaignId], [EventKind])
+INCLUDE ([Channel], [MessageId], [ContactId], [Orphan]);
+```
+
+PostgreSQL:
+```sql
+ALTER TABLE "cmp"."MessageEvent"
+ADD COLUMN "EventKind" SMALLINT DEFAULT 0;
+
+CREATE INDEX "IX_MessageEvent_CampaignId_EventKind"
+ON "cmp"."MessageEvent" ("CampaignId", "EventKind")
+INCLUDE ("Channel", "MessageId", "ContactId", "Orphan");
+```
+
 ## [8.65.0]
 ### Added provider webhook events
 Delivery events reported by the sms and email providers (delivered, opened, bounced etc.) are now stored as message events.
