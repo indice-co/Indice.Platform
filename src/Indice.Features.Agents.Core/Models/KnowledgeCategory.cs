@@ -18,9 +18,6 @@ public class KnowledgeCategory
     /// <summary>The maximum length of each of the <see cref="Keywords"/>.</summary>
     public const int KeywordMaxLength = TextSizePresets.S64;
 
-    /// <summary>The maximum length of the stored <see cref="Keywords"/> (a JSON array).</summary>
-    public const int KeywordsMaxLength = TextSizePresets.L1024;
-
     /// <summary>The id of the category.</summary>
     public Guid Id { get; set; }
 

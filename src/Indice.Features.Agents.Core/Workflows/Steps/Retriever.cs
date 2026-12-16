@@ -48,8 +48,9 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
         var retrieval = _options.Retrieval;
         var topK = retrieval.NumberOfCandidates;
         var maxPerDocument = retrieval.MaxChunksPerDocument;
-        // Over-fetched while the cap is on, so that capping does not starve the candidates.
+        // Capped by the search itself; over-fetched still, for the chunks the lists share and the searches that do not apply the cap.
         var fetch = maxPerDocument > 0 ? topK * 2 : topK;
+        var scopeFilters = WithScope(filters, filters.CategoryScope, maxPerDocument);
 
         var relevantAnswers = new Dictionary<Guid, RetrievedChunk>();
         foreach (var query in queryRewriteOutput.RewrittenQueries) {
@@ -58,15 +59,14 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
             var categories = await SelectCategoriesAsync(vector, query, filters, cancellationToken);
             var lists = new List<IReadOnlyList<RetrievedChunk>>();
             if (categories.Count == 0) {
-                lists.Add(await _documentsService.SearchAsync(vector, filters, fetch, retrieval.MinScore, cancellationToken));
+                lists.Add(await _documentsService.SearchAsync(vector, scopeFilters, fetch, retrieval.MinScore, cancellationToken));
             } else {
                 foreach (var category in categories) {
-                    var categoryFilters = new RetrievalFilters { Language = filters.Language, CategoryScope = category, IncludePrivate = filters.IncludePrivate };
-                    lists.Add(await _documentsService.SearchAsync(vector, categoryFilters, fetch, retrieval.MinScore, cancellationToken));
+                    lists.Add(await _documentsService.SearchAsync(vector, WithScope(filters, category, maxPerDocument), fetch, retrieval.MinScore, cancellationToken));
                 }
                 var globalCandidates = retrieval.CategoryRouting.GlobalCandidates;
                 if (globalCandidates > 0) {
-                    lists.Add(await _documentsService.SearchAsync(vector, filters, globalCandidates, retrieval.MinScore, cancellationToken));
+                    lists.Add(await _documentsService.SearchAsync(vector, scopeFilters, globalCandidates, retrieval.MinScore, cancellationToken));
                 }
             }
             var hits = Interleave(lists, topK, maxPerDocument);
@@ -82,6 +82,14 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
             candidates
         );
     }
+
+    /// <summary>The <paramref name="filters"/> scoped to <paramref name="categoryScope"/>, capping the chunks of a document at <paramref name="maxPerDocument"/>.</summary>
+    private static RetrievalFilters WithScope(RetrievalFilters filters, string? categoryScope, int maxPerDocument) => new() {
+        Language = filters.Language,
+        CategoryScope = categoryScope,
+        IncludePrivate = filters.IncludePrivate,
+        MaxChunksPerDocument = maxPerDocument,
+    };
 
     /// <summary>The categories to search for a query; none (search the whole scope) when category routing is off, nothing matches, or matching fails.</summary>
     private async Task<IReadOnlyList<string>> SelectCategoriesAsync(ReadOnlyMemory<float> vector, string query, RetrievalFilters filters, CancellationToken cancellationToken) {

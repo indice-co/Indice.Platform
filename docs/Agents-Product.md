@@ -73,8 +73,8 @@ The knowledge agent answers from the documents you ingest, and shows where each 
   out of the results; no document gives more than a few of them.
 - **Conversation starters** — a new chat offers your curated suggestions for its branch first (managed next to ingestion, per
   category and language, plus general ones shown everywhere), then questions from the FAQs of its branch, in the user's language,
-  and "what can you help me with?" is answered from an outline of the documents there. The same outline tells the assistant which
-  questions are on topic.
+  and "what can you help me with?" is answered from an outline of the documents there, plus what the other agents and the tools
+  do, with a starter for each agent that has one. The same outline tells the assistant which questions are on topic.
 - **Ingestion** — add your documents to the knowledge base; private ones are searched and shown only to signed-in users (not to anonymous users or guests).
 
 ### 🙋 Human in the loop

@@ -18,6 +18,8 @@ public class CategoryCatalogService : ICategoryCatalogService
     private const int MaxMatchCandidates = 200;
     /// <summary>The maximum number of categories <see cref="GetSummariesAsync"/> lists.</summary>
     private const int MaxSummaries = 1000;
+    /// <summary>The attempts of a save that another one of the same categories (see <see cref="DbKnowledgeCategory.UpdatedAt"/>) got ahead of.</summary>
+    private const int MaxConcurrencyAttempts = 3;
 
     private readonly AgentsDbContext _db;
     private readonly ICategoryDescriber _describer;
@@ -26,6 +28,7 @@ public class CategoryCatalogService : ICategoryCatalogService
     private readonly AgentsOptions.CategoryRefreshOptions _refresh;
     private readonly ILogger<CategoryCatalogService> _logger;
     private readonly string _embeddingModel;
+    private readonly double _keywordBoost;
 
     /// <summary>Creates a new <see cref="CategoryCatalogService"/>.</summary>
     public CategoryCatalogService(AgentsDbContext db, ICategoryDescriber describer, IEmbeddingGenerator<string, Embedding<float>> embedder,
@@ -37,15 +40,28 @@ public class CategoryCatalogService : ICategoryCatalogService
         ArgumentNullException.ThrowIfNull(options);
         _refresh = options.Value.Discovery.CategoryRefresh;
         _embeddingModel = options.Value.AzureOpenAI.Deployments.Embedding ?? string.Empty;
+        _keywordBoost = options.Value.Retrieval.CategoryRouting.KeywordBoost;
         _logger = logger ?? NullLogger<CategoryCatalogService>.Instance;
     }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<string>> SyncAsync(IReadOnlyCollection<string>? categories, CancellationToken cancellationToken = default) {
-        var counts = await CountDocumentsAsync(cancellationToken);
+        for (var attempt = 1; ; attempt++) {
+            try {
+                return await SyncOnceAsync(categories, cancellationToken);
+            } catch (DbUpdateConcurrencyException) when (attempt < MaxConcurrencyAttempts) {
+                // A refresh or a curation saved one of the categories meanwhile; synchronize again from what is stored now.
+                DetachCategories();
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> SyncOnceAsync(IReadOnlyCollection<string>? categories, CancellationToken cancellationToken) {
+        Dictionary<string, DocumentCounts> counts;
         HashSet<string> targets;
         List<DbKnowledgeCategory> rows;
         if (categories is null) {
+            counts = await CountDocumentsAsync([null], cancellationToken);
             rows = await _db.KnowledgeCategories.ToListAsync(cancellationToken);
             targets = new(counts.Keys, StringComparer.OrdinalIgnoreCase);
             targets.UnionWith(rows.Select(row => row.Path));
@@ -54,6 +70,8 @@ public class CategoryCatalogService : ICategoryCatalogService
             if (targets.Count == 0) {
                 return [];
             }
+            // Only the branches of the categories named are recounted: their top level paths hold every path of their chains.
+            counts = await CountDocumentsAsync(targets.Where(path => CategoryPath.GetDepth(path) == 1), cancellationToken);
             var paths = targets.ToList();
             rows = await _db.KnowledgeCategories.Where(row => paths.Contains(row.Path)).ToListAsync(cancellationToken);
         }
@@ -91,10 +109,18 @@ public class CategoryCatalogService : ICategoryCatalogService
                 _db.Add(row);
                 changed = true;
             }
-            // The documents of the categories named changed; the others are stale when their counts or embedding model are not current.
-            var isStale = row.IsStale || categories is not null || row.Embedding is null || row.EmbeddingModel != _embeddingModel
-                || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public;
-            if (row.IsStale != isStale || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public) {
+            // Generated from private documents only, which the public must not learn of: withheld until generated from the public ones.
+            var withheld = !row.IsLocked && row.PublicDocumentCount == 0 && count.Public > 0 && (row.Description is not null || row.Keywords is { Count: > 0 });
+            if (withheld) {
+                row.Description = null;
+                row.Keywords = null;
+                row.SourceHash = null;
+            }
+            // The documents of the categories named changed; the others are stale when their counts or embedding model are not current, or
+            // when a document was ingested after the row was last updated, by a write that published no event (or whose event was lost).
+            var isStale = row.IsStale || withheld || categories is not null || row.Embedding is null || row.EmbeddingModel != _embeddingModel
+                || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public || count.LastIngestedAt > row.UpdatedAt;
+            if (withheld || row.IsStale != isStale || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public) {
                 row.IsStale = isStale;
                 row.DocumentCount = count.Total;
                 row.PublicDocumentCount = count.Public;
@@ -135,6 +161,11 @@ public class CategoryCatalogService : ICategoryCatalogService
                 } else {
                     report.Skipped++;
                 }
+            } catch (DbUpdateConcurrencyException) {
+                // Curated, synchronized or regenerated elsewhere while this was generated: what was saved meanwhile wins (stale ones are hinted again).
+                report.Skipped++;
+                _logger.LogDebug("The knowledge category {CategoryId} changed while it was regenerated; the regenerated values are discarded.", id);
+                DetachCategories();
             } catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested) {
                 report.Failed++;
                 _logger.LogWarning(exception, "Failed to regenerate the knowledge category {CategoryId}; it stays stale.", id);
@@ -158,6 +189,8 @@ public class CategoryCatalogService : ICategoryCatalogService
         if (!force && row.SourceHash == hash && row.Embedding is not null && row.EmbeddingModel == _embeddingModel) {
             if (row.IsStale) {
                 row.IsStale = false;
+                // Checked now, so that the documents ingested before are not taken for changes a synchronization missed.
+                row.UpdatedAt = DateTimeOffset.UtcNow;
                 await _db.SaveChangesAsync(cancellationToken);
             }
             return false;
@@ -228,12 +261,24 @@ public class CategoryCatalogService : ICategoryCatalogService
         if (isLocked && description is null) {
             throw new BusinessException("A locked category needs a description.", "CATEGORY_DESCRIPTION_REQUIRED");
         }
+        var normalizedKeywords = KnowledgeCategory.NormalizeKeywords(keywords);
+        for (var attempt = 1; ; attempt++) {
+            try {
+                return await UpdateOnceAsync(id, description, normalizedKeywords, isLocked, cancellationToken);
+            } catch (DbUpdateConcurrencyException) when (attempt < MaxConcurrencyAttempts) {
+                // Synchronized or regenerated meanwhile; curate what is stored now.
+                DetachCategories();
+            }
+        }
+    }
+
+    private async Task<KnowledgeCategory?> UpdateOnceAsync(Guid id, string? description, List<string> keywords, bool isLocked, CancellationToken cancellationToken) {
         var row = await _db.KnowledgeCategories.FirstOrDefaultAsync(row => row.Id == id, cancellationToken);
         if (row is null) {
             return null;
         }
         row.Description = description;
-        row.Keywords = KnowledgeCategory.NormalizeKeywords(keywords);
+        row.Keywords = [.. keywords];
         row.IsLocked = isLocked;
         row.UpdatedAt = DateTimeOffset.UtcNow;
         // Regenerated by the next refresh unless embedded now.
@@ -297,38 +342,65 @@ public class CategoryCatalogService : ICategoryCatalogService
         if (!includePrivate) {
             categories = categories.Where(row => row.PublicDocumentCount > 0);
         }
-        var rows = await categories
-            .Where(row => row.DocumentCount > 0 && row.Embedding != null && row.EmbeddingModel == _embeddingModel)
+        var embedded = categories.Where(row => row.DocumentCount > 0 && row.Embedding != null && row.EmbeddingModel == _embeddingModel);
+        var rows = await embedded
             .Select(row => new { row.Path, row.Depth, row.Description, row.Keywords, Distance = EF.Functions.VectorDistance("cosine", row.Embedding!.Value, sqlVector) })
             .OrderBy(row => row.Distance)
             .Take(MaxMatchCandidates)
             .ToListAsync(cancellationToken);
+        if (rows.Count == MaxMatchCandidates && !string.IsNullOrWhiteSpace(text)) {
+            // Beyond the most similar ones, the categories that the text names a keyword of are candidates too.
+            var considered = rows.Select(row => row.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var named = (await embedded.Where(row => row.Keywords != null).Select(row => new { row.Path, row.Keywords }).ToListAsync(cancellationToken))
+                .Where(row => !considered.Contains(row.Path) && KnowledgeCategory.NamesAnyKeyword(text, row.Keywords))
+                .Select(row => row.Path)
+                .ToList();
+            if (named.Count > 0) {
+                rows.AddRange(await embedded
+                    .Where(row => named.Contains(row.Path))
+                    .Select(row => new { row.Path, row.Depth, row.Description, row.Keywords, Distance = EF.Functions.VectorDistance("cosine", row.Embedding!.Value, sqlVector) })
+                    .ToListAsync(cancellationToken));
+            }
+        }
+        // Ranked as retrieval selects them (see Retriever.SelectCategories), so that the take keeps the ones it would select.
         return [.. rows
             .Select(row => new CategoryMatch(row.Path, row.Depth, row.Description, row.Keywords ?? [], 1 - row.Distance, KnowledgeCategory.NamesAnyKeyword(text, row.Keywords)))
-            .OrderByDescending(match => match.NamesKeyword)
-            .ThenByDescending(match => match.Similarity)
+            .OrderByDescending(match => match.GetScore(_keywordBoost))
             .Take(take)];
     }
 
     /// <summary>
-    /// The number of documents, and of public documents, at or under every category path, case-insensitively like the category filter.
+    /// The number of documents, and of public documents, and when the last one was ingested, at or under every category path within
+    /// <paramref name="roots"/> (<c>null</c> for every one), case-insensitively like the category filter.
     /// </summary>
-    private async Task<Dictionary<string, (int Total, int Public)>> CountDocumentsAsync(CancellationToken cancellationToken) {
-        var groups = await _db.Set<DbDocument>()
-            .AsNoTracking()
-            .Where(document => document.Category != null)
-            .GroupBy(document => document.Category!)
-            .Select(group => new { Category = group.Key, Total = group.Count(), Public = group.Count(document => !document.IsPrivate) })
-            .ToListAsync(cancellationToken);
-        var counts = new Dictionary<string, (int Total, int Public)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var group in groups) {
-            foreach (var path in CategoryPath.GetChain(group.Category)) {
-                counts.TryGetValue(path, out var count);
-                counts[path] = (count.Total + group.Total, count.Public + group.Public);
+    private async Task<Dictionary<string, DocumentCounts>> CountDocumentsAsync(IEnumerable<string?> roots, CancellationToken cancellationToken) {
+        var counts = new Dictionary<string, DocumentCounts>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots) {
+            var groups = await _db.Set<DbDocument>()
+                .AsNoTracking()
+                .Where(document => document.Category != null)
+                .WithinCategory(root)
+                .GroupBy(document => document.Category!)
+                .Select(group => new { Category = group.Key, Total = group.Count(), Public = group.Count(document => !document.IsPrivate), LastIngestedAt = group.Max(document => document.IngestedAt) })
+                .ToListAsync(cancellationToken);
+            foreach (var group in groups) {
+                foreach (var path in CategoryPath.GetChain(group.Category)) {
+                    counts.TryGetValue(path, out var count);
+                    counts[path] = new(count.Total + group.Total, count.Public + group.Public, group.LastIngestedAt > count.LastIngestedAt ? group.LastIngestedAt : count.LastIngestedAt);
+                }
             }
         }
         return counts;
     }
+
+    /// <summary>Stops tracking the categories, so that they are read again as stored.</summary>
+    private void DetachCategories() {
+        foreach (var entry in _db.ChangeTracker.Entries<DbKnowledgeCategory>().ToList()) {
+            entry.State = EntityState.Detached;
+        }
+    }
+
+    private readonly record struct DocumentCounts(int Total, int Public, DateTimeOffset LastIngestedAt);
 
     /// <summary>
     /// A stable sample of what the documents of <paramref name="row"/> hold, ordered by content hash so that it spreads over them; of its

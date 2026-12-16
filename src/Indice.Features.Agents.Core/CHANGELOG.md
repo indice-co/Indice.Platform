@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - an embedding of its path, description, keywords and subcategories, in the vector column type of the chunks;
   - the number of documents at or under it (`DocumentCount`, `PublicDocumentCount`).
 - A category with public documents is described from its public documents only, so its description can be shown to every user.
+  When a category described from private documents only gains a public one, its description and keywords are cleared until it
+  is described again.
 - The catalog stays current by itself:
   - `DocumentsService` publishes the new platform event `KnowledgeDocumentsChangedEvent` after it ingests, replaces or clears
     documents (with the category of the document and, when it moved, its previous one);
@@ -23,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the dedicated hosted service `CategoryRefreshHostedService` (registered by `AddIngestionFeature`) regenerates them in batches
     (`BatchSize` 100, `BatchTimeout` 10 seconds), deepest first so that a parent is described from current subcategories. It also
     synchronizes the whole catalog when the host starts and every `SweepInterval` (15 minutes, `00:00:00` turns the sweep off),
-    which picks up documents written without the event (e.g. by the ingestion CLI). `Enabled: false` turns it off.
+    on a fixed schedule that the hints do not postpone. The sweep picks up documents written without the event (e.g. by the
+    ingestion CLI): a category is stale when its counts changed or a document under it was ingested after it was last updated.
+    `Enabled: false` turns it off. A synchronization recounts only the top-level branches of the categories of the event.
   - A category whose sampled content did not change is not described again (`SourceHash`), so ingesting the same documents again
     costs no model calls. A category with no documents left is removed, unless it is locked.
 - Curation, on the documents (ingestion) endpoint group, with its authorization:
@@ -37,19 +41,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     this version to describe an existing knowledge base without waiting for the startup run.
 - New `ICategoryCatalogService` (`CategoryCatalogService`), `ICategoryDescriber` (`LlmCategoryDescriber`, prompt
   `AgentsConstants.PromptDefaults.CategoryDescriber`, `Prompts/CategoryDescriber.txt` overrides it) and the `KnowledgeCategory` model.
-- In a farm, every instance runs the worker; two instances may describe the same category at once, and the last one wins.
+- In a farm, every instance runs the worker; two instances may describe the same category at once. `UpdatedAt` is the concurrency
+  token of a row: the first one to save wins and the other discards what it generated, so a regeneration never overwrites a
+  curation (or a lock) saved while it was generating.
 
 ### Changed the master intent router to judge what is in scope by the categories of the knowledge base.
 - The domains of the `knowledge` agent are now its categories: the router prompt lists them relative to the conversation's
   category (`Faq/Cards: Debit and credit cards, issuing, limits and fees (cards, debit card, κάρτες)`), so a question about a
   subject of the knowledge base is no longer taken as out of scope because no setting named it. Previously the domains were the
   static `Dex:Taxonomy:Categories`, removed in 8.68.0, which left the router with no hint of what the documents cover.
-- At most `Dex:Discovery:MaxRouterCategories` (default 30) are listed; with more, half are the ones closest to the message and the
-  rest the broadest ones.
+- At most `Dex:Discovery:MaxRouterCategories` (default 30) are listed; with more, half are the ones closest to the message (even
+  beyond the categories the summaries list) and the rest the broadest ones. The closest are ranked by similarity plus
+  `KeywordBoost`, and a category whose keyword the message names is matched even when it is not among the most similar.
 - New `IAgentDomainsProvider`, registered keyed by agent name, for the domains of an agent that are known only at run time;
   `KnowledgeDomainsProvider` is the one of the `knowledge` agent. The static `AgentInfo.Domains` are still listed first.
 - When the system-one router confidently says out of scope but a domains provider covers the message (a category keyword named in
-  it, or a category at least `Dex:Discovery:CategoryMatchMinScore` similar, default 0.35), the decision goes to the reasoning model.
+  it, or a category at least `Dex:Discovery:CategoryMatchMinScore` similar, default 0.35, any of the candidates and not only the
+  best ranked one), the decision goes to the reasoning model.
 - The prompts of the router (`IntentRouter`, `IntentRouterSystemOne`) say that a message about a subject in the domains of an agent
   belongs to that agent, in any language; domains are joined with `; `, since a category domain holds commas.
 - The `KNOWLEDGE BASE OUTLINE` of the intent classifier and the purpose responder starts with the `CATEGORIES:` that have a
@@ -66,7 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the query) one by one, plus `GlobalCandidates` (3) from the whole scope, then takes their results in turns. A category with many
   similar documents no longer crowds the documents of the others out of the top results. A nested category is preferred to its
   ancestor. When no category matches, it searches the whole scope as before. `Enabled: false` turns it off.
-- No document gives more than `Dex:Retrieval:MaxChunksPerDocument` (default 3, `0` turns it off) of the results.
+- No document gives more than `Dex:Retrieval:MaxChunksPerDocument` (default 3, `0` turns it off) of the results. The cap is applied
+  by the search itself (new `RetrievalFilters.MaxChunksPerDocument`) before the top-K is taken, so a long document no longer
+  leaves fewer candidates than asked for. `DocumentsService` caps a pool of the closest chunk ids, widened while capping leaves
+  too few, which keeps the speed of the uncapped search. A custom `IDocumentsService` that ignores the filter is still capped by
+  the retriever.
 
 ### Changed private documents to be searched and shown only to signed-in users that are not guests.
 - Anonymous users and guests (`idp: guest` or `amr: urn:indice:guest`) get answers from the public documents only: retrieval,
@@ -110,7 +122,7 @@ CREATE TABLE [dex].[KnowledgeCategory] (
     [ParentPath] NVARCHAR(256) NULL,
     [Depth] INT NOT NULL,
     [Description] NVARCHAR(512) NULL,
-    [Keywords] NVARCHAR(1024) NULL,
+    [Keywords] NVARCHAR(MAX) NULL,
     [IsLocked] BIT NOT NULL,
     [DocumentCount] INT NOT NULL,
     [PublicDocumentCount] INT NOT NULL,

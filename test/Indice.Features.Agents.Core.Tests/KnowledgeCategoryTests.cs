@@ -17,17 +17,22 @@ namespace Indice.Features.Agents.Core.Tests;
 
 public class KnowledgeCategoryTests : IDisposable
 {
-    private readonly AgentsDbContext _db = new(new DbContextOptionsBuilder<AgentsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly string _databaseName = Guid.NewGuid().ToString();
+    private readonly AgentsDbContext _db;
     private readonly AgentsOptions _options = new() { AzureOpenAI = new AgentsOptions.AzureOpenAIOptions { Deployments = new() { Embedding = "test-embedding" } } };
     private readonly StubDescriber _describer = new();
     private readonly StubEmbedder _embedder = new();
     private readonly CategoryCatalogService _catalog;
 
     public KnowledgeCategoryTests() {
+        _db = NewContext();
         _catalog = new CategoryCatalogService(_db, _describer, _embedder, TestDiscoveryCache.Create(_options), Options.Create(_options));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>Another context on the same database, as another request or instance of a farm has.</summary>
+    private AgentsDbContext NewContext() => new(new DbContextOptionsBuilder<AgentsDbContext>().UseInMemoryDatabase(_databaseName).Options);
 
     public void Dispose() => _db.Dispose();
 
@@ -133,6 +138,76 @@ public class KnowledgeCategoryTests : IDisposable
         Assert.Equal(2, counts["Acme"]);
         Assert.Equal(1, counts["Acme/Loans"]);
         Assert.Equal(1, counts["Acme/Cards"]);
+    }
+
+    [Fact]
+    public async Task SyncAsync_OfAPrivateCategoryThatGainsAPublicDocument_WithholdsWhatWasGeneratedFromThePrivateOnes() {
+        await AddDocumentAsync("Acme/Internal", isPrivate: true);
+        await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+
+        await AddDocumentAsync("Acme/Internal", isPrivate: false);
+        var stale = await _catalog.SyncAsync(null, Token);
+
+        var row = await _db.KnowledgeCategories.SingleAsync(row => row.Path == "Acme/Internal", Token);
+        Assert.Null(row.Description);
+        Assert.Null(row.Keywords);
+        Assert.True(row.IsStale);
+        Assert.Contains("Acme/Internal", stale);
+        Assert.Empty((await _catalog.GetSummariesAsync("Acme", includePrivate: false, Token)).Items);
+    }
+
+    [Fact]
+    public async Task SyncAsync_OfADocumentIngestedWithoutAnEvent_MarksItsCategoryStaleOnce() {
+        var document = await AddDocumentAsync("Acme", isPrivate: false);
+        await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+        Assert.Empty(await _catalog.SyncAsync(null, Token));
+
+        // Re-ingested with the same counts, by a write that published no event.
+        document.IngestedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(Token);
+        var stale = await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+
+        Assert.Equal(["Acme"], stale);
+        Assert.Empty(await _catalog.SyncAsync(null, Token));
+    }
+
+    [Fact]
+    public async Task SyncAsync_OfACategory_RecountsItsBranchOnly() {
+        await AddDocumentAsync("Acme/Faq", isPrivate: false);
+        await AddDocumentAsync("Other", isPrivate: false);
+        await _catalog.SyncAsync(null, Token);
+
+        await AddDocumentAsync("Other", isPrivate: false);
+        var stale = await _catalog.SyncAsync(["Acme/Faq"], Token);
+
+        Assert.Equal(["Acme", "Acme/Faq"], stale);
+        Assert.Equal(1, await _db.KnowledgeCategories.Where(row => row.Path == "Other").Select(row => row.DocumentCount).SingleAsync(Token));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_OfACategoryCuratedWhileItIsGenerated_KeepsTheCuration() {
+        await AddDocumentAsync("Acme", isPrivate: false);
+        await _catalog.SyncAsync(null, Token);
+        _describer.OnDescribe = () => {
+            using var other = NewContext();
+            var curated = other.KnowledgeCategories.Single(row => row.Path == "Acme");
+            curated.Description = "Curated.";
+            curated.IsLocked = true;
+            curated.UpdatedAt = curated.UpdatedAt.AddSeconds(1);
+            other.SaveChanges();
+        };
+
+        var report = await _catalog.RefreshAsync(cancellationToken: Token);
+
+        Assert.Equal(0, report.Refreshed);
+        Assert.Equal(1, report.Skipped);
+        using var check = NewContext();
+        var row = await check.KnowledgeCategories.SingleAsync(Token);
+        Assert.Equal("Curated.", row.Description);
+        Assert.True(row.IsLocked);
     }
 
     [Fact]
@@ -310,6 +385,33 @@ public class KnowledgeCategoryTests : IDisposable
     }
 
     [Fact]
+    public async Task DomainsProvider_ListsTheDescribedMatchesThatTheSummariesMiss() {
+        foreach (var path in new[] { "A", "B", "C" }) {
+            await AddDocumentAsync(path, isPrivate: false);
+        }
+        await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+        var catalog = new FixedMatchCatalog(_catalog, [
+            new CategoryMatch("D/Bare", 2, null, [], 0.9, false),
+            new CategoryMatch("C/Unlisted", 2, "Beyond the summaries.", ["unlisted"], 0.8, false),
+        ]);
+        _options.Discovery.MaxRouterCategories = 2;
+        var provider = new KnowledgeDomainsProvider(catalog, _embedder, Options.Create(_options));
+
+        var domains = await provider.GetDomainsAsync(new AgentDomainsContext(null, "Tell me about the unlisted", SignedIn()), Token);
+
+        Assert.Equal(["A: About A (a)", "C/Unlisted: Beyond the summaries (unlisted)"], domains);
+    }
+
+    [Fact]
+    public async Task DomainsProvider_CoversAMessageThatALowerRankedCategoryNamesByKeyword() {
+        var catalog = new FixedMatchCatalog(_catalog, [Match("Acme", 0.2), Match("Acme/Cards", 0.1, namesKeyword: true)]);
+        var provider = new KnowledgeDomainsProvider(catalog, _embedder, Options.Create(_options));
+
+        Assert.True(await provider.CoversAsync(new AgentDomainsContext(null, "My card", null), Token));
+    }
+
+    [Fact]
     public async Task DomainsProvider_ListsTheCategoriesOfPrivateDocumentsOnly_ToSignedInUsers() {
         await AddDocumentAsync("Acme/Public", isPrivate: false);
         await AddDocumentAsync("Acme/Internal", isPrivate: true);
@@ -386,7 +488,7 @@ public class KnowledgeCategoryTests : IDisposable
         table = table[..(table.IndexOf(");", StringComparison.Ordinal) + 2)];
 
         Assert.Contains("[Embedding] vector(1536) NULL", table);
-        Assert.Contains("[Keywords] nvarchar(1024) NULL", table);
+        Assert.Contains("[Keywords] nvarchar(max) NULL", table);
         Assert.Contains("[Path] nvarchar(256) NOT NULL", table);
         Assert.Contains("CREATE UNIQUE INDEX [IX_KnowledgeCategory_Path] ON [dex].[KnowledgeCategory] ([Path]);", script);
     }
@@ -417,10 +519,12 @@ public class KnowledgeCategoryTests : IDisposable
     {
         public int Calls { get; private set; }
         public List<CategoryProfile> Profiles { get; } = [];
+        public Action? OnDescribe { get; set; }
 
         public Task<CategoryDescription> DescribeAsync(CategoryProfile profile, CancellationToken cancellationToken = default) {
             Calls++;
             Profiles.Add(profile);
+            OnDescribe?.Invoke();
             return Task.FromResult(new CategoryDescription($"About {profile.Path}.", [profile.Path.Split('/')[0].ToLowerInvariant()]));
         }
     }

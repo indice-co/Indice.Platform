@@ -48,6 +48,6 @@ public class DbKnowledgeCategory
     /// <summary>The embedding model <see cref="Embedding"/> was generated with.</summary>
     public string? EmbeddingModel { get; set; }
 
-    /// <summary>When the row was last updated.</summary>
+    /// <summary>When the row was last updated; the concurrency token of the row.</summary>
     public DateTimeOffset UpdatedAt { get; set; }
 }

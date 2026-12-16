@@ -17,9 +17,12 @@ public class DbKnowledgeCategoryMap : IEntityTypeConfiguration<DbKnowledgeCatego
         builder.Property(x => x.ParentPath).HasMaxLength(CategoryPath.MaxLength);
         builder.HasIndex(x => x.ParentPath);
         builder.Property(x => x.Description).HasMaxLength(KnowledgeCategory.DescriptionMaxLength);
-        builder.PrimitiveCollection(x => x.Keywords).HasMaxLength(KnowledgeCategory.KeywordsMaxLength);
+        // Unbounded: the JSON escaping of the keywords (quotes, backslashes, non-ASCII letters) has no fixed upper length.
+        builder.PrimitiveCollection(x => x.Keywords);
         builder.Property(x => x.SourceHash).HasMaxLength(TextSizePresets.S64).IsFixedLength();
         builder.Property(x => x.EmbeddingModel).HasMaxLength(TextSizePresets.M128);
         builder.Property(x => x.Embedding).HasColumnType($"vector({AgentsOptions.EmbeddingDimensionsDefault})");
+        // So that a regeneration never saves over what was curated or synchronized while it was generating.
+        builder.Property(x => x.UpdatedAt).IsConcurrencyToken();
     }
 }

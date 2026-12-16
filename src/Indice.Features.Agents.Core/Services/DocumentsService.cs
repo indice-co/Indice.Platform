@@ -13,6 +13,8 @@ namespace Indice.Features.Agents.Core.Services;
 /// <inheritdoc/>
 public class DocumentsService : IDocumentsService
 {
+    // The widest pool of ids capped per document, in multiples of the K asked for (pools of 2, 8 and 32 K).
+    private const int MaxPoolFactor = 32;
     private readonly AgentsDbContext _db;
     private readonly ISourceLinkGenerator _sourceLinkGenerator;
     private readonly KnowledgeDiscoveryCache _discoveryCache;
@@ -140,12 +142,44 @@ public class DocumentsService : IDocumentsService
         // Distinct() is a no-op on {Id, Distance} (Id is the PK) but it stops EF from pushing the projection
         // through the subquery, so Distance is materialized once as a column instead of VECTOR_DISTANCE
         // (and the Embedding column) being re-evaluated in the outer query.
-        var ranked = candidates
-            .Select(c => new { c.Id, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
-            .Where(x => x.Distance <= maxDistance)
+        var scored = candidates
+            .Select(c => new { c.Id, c.DocumentId, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
+            .Where(x => x.Distance <= maxDistance);
+        var ranked = scored
             .OrderBy(x => x.Distance)
             .Take(topK)
+            .Select(x => new { x.Id, x.Distance })
             .Distinct();
+        if (filters.MaxChunksPerDocument > 0) {
+            // The closest ids of a pool, capped per document here: ROW_NUMBER() OVER (PARTITION BY DocumentId) gives up the top-N sort of the
+            // vector distance and is several times slower. The pool widens while capping leaves fewer than K and there were more to pool.
+            var maxPerDocument = filters.MaxChunksPerDocument;
+            var ids = new List<Guid>(topK);
+            for (var pool = topK * 2; ; pool *= 4) {
+                var pooled = await scored.OrderBy(x => x.Distance).Take(pool).Select(x => new { x.Id, x.DocumentId }).ToListAsync(cancellationToken);
+                var perDocument = new Dictionary<Guid, int>();
+                ids.Clear();
+                foreach (var row in pooled) {
+                    var count = perDocument.GetValueOrDefault(row.DocumentId);
+                    if (count >= maxPerDocument) {
+                        continue;
+                    }
+                    perDocument[row.DocumentId] = count + 1;
+                    ids.Add(row.Id);
+                    if (ids.Count == topK) {
+                        break;
+                    }
+                }
+                if (ids.Count >= topK || pooled.Count < pool || pool >= topK * MaxPoolFactor) {
+                    break;
+                }
+            }
+            // The distance of the K survivors only, evaluated again.
+            ranked = _db.Set<DbChunk>()
+                .Where(c => ids.Contains(c.Id))
+                .Select(c => new { c.Id, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
+                .Distinct();
+        }
 
         // Stage 2: join the K survivors back to chunk/document/blob metadata.
         var rows = await ranked

@@ -18,4 +18,10 @@ public class RetrievalFilters
     /// them (<see cref="Services.KnowledgeAccess.CanReadPrivate"/>), never for anonymous callers or guests.
     /// </summary>
     public bool IncludePrivate { get; init; }
+
+    /// <summary>
+    /// At most this many chunks of a document among the candidates, the closest ones; <c>0</c> (the default) for no cap. Applied before the
+    /// top-K is taken, so that one long document does not fill it and leave fewer candidates than asked for.
+    /// </summary>
+    public int MaxChunksPerDocument { get; init; }
 }

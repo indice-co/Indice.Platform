@@ -47,11 +47,18 @@ public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
             return summaries.Select(summary => Format(summary, categoryScope)).ToList();
         }
         var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // The matches the summaries miss, as they list a bounded number of categories.
+        var unlisted = new List<KnowledgeCategorySummary>();
         if (!string.IsNullOrWhiteSpace(message)) {
             var vector = await EmbedAsync(message, cancellationToken);
             var matches = await _catalog.MatchAsync(vector, message, categoryScope, includeScope: true, includePrivate, take: max, cancellationToken);
+            var listed = summaries.Select(summary => summary.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
             // Half of the budget at most, so that the broad subjects still tell the router what else is covered.
-            selected.UnionWith(matches.Take(Math.Max(max / 2, 1)).Select(match => match.Path));
+            foreach (var match in matches.Where(match => !string.IsNullOrWhiteSpace(match.Description)).Take(Math.Max(max / 2, 1))) {
+                if (selected.Add(match.Path) && !listed.Contains(match.Path)) {
+                    unlisted.Add(new KnowledgeCategorySummary(match.Path, match.Depth, match.Description!, match.Keywords, DocumentCount: 0));
+                }
+            }
         }
         foreach (var summary in summaries.OrderBy(summary => summary.Depth).ThenBy(summary => summary.Path, StringComparer.Ordinal)) {
             if (selected.Count >= max) {
@@ -59,7 +66,11 @@ public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
             }
             selected.Add(summary.Path);
         }
-        return summaries.Where(summary => selected.Contains(summary.Path)).Select(summary => Format(summary, categoryScope)).ToList();
+        return summaries.Where(summary => selected.Contains(summary.Path))
+            .Concat(unlisted)
+            .OrderBy(summary => summary.Path, StringComparer.OrdinalIgnoreCase)
+            .Select(summary => Format(summary, categoryScope))
+            .ToList();
     }
 
     /// <inheritdoc/>
@@ -75,12 +86,14 @@ public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
         }
         var vector = await EmbedAsync(message, cancellationToken);
         var includePrivate = KnowledgeAccess.CanReadPrivate(context.User);
-        var best = (await _catalog.MatchAsync(vector, message, context.CategoryScope, includeScope: true, includePrivate, take: 1, cancellationToken)).FirstOrDefault();
-        if (best is null) {
+        // Every candidate, as the best ranked one may score on similarity while another names a keyword.
+        var matches = await _catalog.MatchAsync(vector, message, context.CategoryScope, includeScope: true, includePrivate, take: int.MaxValue, cancellationToken);
+        if (matches.Count == 0) {
             return false;
         }
+        var best = matches[0];
         _logger.LogDebug("The closest knowledge category to the message is {Category} (similarity {Similarity:F3}, keyword {NamesKeyword}).", best.Path, best.Similarity, best.NamesKeyword);
-        return best.NamesKeyword || best.Similarity >= _options.CategoryMatchMinScore;
+        return matches.Any(match => match.NamesKeyword || match.Similarity >= _options.CategoryMatchMinScore);
     }
 
     /// <summary>A category as the router shows it: its path relative to <paramref name="categoryScope"/>, its description and its keywords.</summary>

@@ -9,9 +9,13 @@ namespace Indice.Features.Agents.Core.Services;
 /// Regenerates the stale categories of the knowledge base in the background (see <see cref="ICategoryCatalogService.RefreshAsync"/>):
 /// at startup, after synchronizing the catalog with the documents (which fills it on a deployment that predates it); on the hints of
 /// <see cref="CategoryRefreshQueue"/>, collected for up to <see cref="AgentsOptions.CategoryRefreshOptions.BatchTimeout"/> so that a bulk
-/// ingest is regenerated once; and every <see cref="AgentsOptions.CategoryRefreshOptions.SweepInterval"/>.
+/// ingest is regenerated once; and every <see cref="AgentsOptions.CategoryRefreshOptions.SweepInterval"/>, after synchronizing the catalog
+/// again, on a fixed schedule that the hints do not postpone.
 /// </summary>
-/// <remarks>Every instance of a farm runs one; two of them may regenerate the same category at the same time, the last one winning.</remarks>
+/// <remarks>
+/// Every instance of a farm runs one; two of them may regenerate the same category at the same time, the first one to save winning (the
+/// other discards what it generated, see <see cref="Data.DbKnowledgeCategory.UpdatedAt"/>).
+/// </remarks>
 public sealed class CategoryRefreshHostedService : BackgroundService
 {
     private readonly CategoryRefreshQueue _queue;
@@ -37,18 +41,24 @@ public sealed class CategoryRefreshHostedService : BackgroundService
         await RunAsync(paths: null, sync: true, stoppingToken);
         var reader = _queue.Reader;
         var batchSize = Math.Max(_options.BatchSize, 1);
+        var sweepInterval = _options.SweepInterval;
+        // A fixed schedule, so that a steady stream of hints never postpones the sweep.
+        var nextSweep = DateTimeOffset.UtcNow + sweepInterval;
         while (!stoppingToken.IsCancellationRequested) {
-            var hinted = await WaitAsync(reader.WaitToReadAsync, _options.SweepInterval, stoppingToken);
-            if (stoppingToken.IsCancellationRequested) {
-                break;
-            }
-            if (hinted is false) {
-                // The queue is completed; nothing more will be hinted.
-                break;
-            }
-            if (hinted is null) {
-                await RunAsync(paths: null, sync: false, stoppingToken);
+            var untilSweep = sweepInterval > TimeSpan.Zero ? nextSweep - DateTimeOffset.UtcNow : Timeout.InfiniteTimeSpan;
+            if (sweepInterval > TimeSpan.Zero && untilSweep <= TimeSpan.Zero) {
+                // Synchronized too, catching up on the changes whose event failed or was never published.
+                await RunAsync(paths: null, sync: true, stoppingToken);
+                nextSweep = DateTimeOffset.UtcNow + sweepInterval;
                 continue;
+            }
+            switch (await WaitAsync(reader.WaitToReadAsync, untilSweep, stoppingToken)) {
+                case false:
+                    // The queue is completed; nothing more will be hinted.
+                    return;
+                case null:
+                    // The sweep is due, or the host is stopping.
+                    continue;
             }
             var batch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var deadline = DateTimeOffset.UtcNow + _options.BatchTimeout;
@@ -98,6 +108,7 @@ public sealed class CategoryRefreshHostedService : BackgroundService
                 _logger.LogInformation("Regenerated {Refreshed} knowledge categories ({Skipped} unchanged, {Failed} failed).", report.Refreshed, report.Skipped, report.Failed);
             }
         } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+            // The host is stopping; what was not regenerated stays stale for the next start.
         } catch (Exception exception) {
             _logger.LogWarning(exception, "Failed to regenerate the knowledge categories; they stay stale until the next attempt.");
         }

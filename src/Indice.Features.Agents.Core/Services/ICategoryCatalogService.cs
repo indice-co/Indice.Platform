@@ -19,7 +19,8 @@ public interface ICategoryCatalogService
 {
     /// <summary>
     /// Synchronizes the catalog with the documents: adds the missing category paths (and their ancestors), recounts their documents, marks
-    /// the changed ones stale and removes the ones left without documents, unless they are curated.
+    /// the changed ones stale (a document ingested since a category was last updated included) and removes the ones left without documents,
+    /// unless they are curated. Only the top-level branches of <paramref name="categories"/> are recounted.
     /// </summary>
     /// <param name="categories">The category paths whose documents changed (their ancestors follow); <c>null</c> for every category.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -63,7 +64,10 @@ public interface ICategoryCatalogService
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<KnowledgeCategorySummaries> GetSummariesAsync(string? categoryScope, bool includePrivate, CancellationToken cancellationToken = default);
 
-    /// <summary>The embedded categories that have documents, most similar to <paramref name="queryVector"/> first.</summary>
+    /// <summary>
+    /// The embedded categories that have documents, the best first by similarity to <paramref name="queryVector"/> plus the keyword boost
+    /// (<see cref="CategoryMatch.GetScore"/>); the categories whose keywords <paramref name="text"/> names are matched even beyond the most similar.
+    /// </summary>
     /// <param name="queryVector">The embedding of the question.</param>
     /// <param name="text">The question, matched against the keywords of the categories (see <see cref="CategoryMatch.NamesKeyword"/>).</param>
     /// <param name="categoryScope">Keeps the categories nested under this path; all of them when <c>null</c>.</param>
