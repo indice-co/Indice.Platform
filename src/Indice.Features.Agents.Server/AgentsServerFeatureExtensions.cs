@@ -42,14 +42,16 @@ public static class AgentsServerFeatureExtensions
         if (options.AllowAnonymousChatCreation) {
             services.AddHttpClient<IGuestTokenService, GuestTokenService>();
         }
-        var pathPrefix = options.PathPrefix.Value?.TrimEnd('/');
-        services.AddTranslationGraph(translations => {
-            translations.DefaultTranslationsBaseName = "Agents.Ui.TranslationApi";
-            translations.DefaultTranslationsLocation = typeof(AgentsServerFeatureExtensions).Assembly.GetName().Name!;
-            translations.DefaultEndpointRoutePattern = pathPrefix + "/agents-i18n.{lang:culture}.json";
-            translations.AvailableLanguagesRoutePattern = pathPrefix + "/languages";
-            translations.ConfigureCachePolicy = policy => policy.Expire(TimeSpan.FromHours(24)).SetAuthorized().SetAutoTag();
-        });
+        if (options.MapTranslations) {
+            var pathPrefix = options.PathPrefix.Value?.TrimEnd('/');
+            services.AddTranslationGraph(translations => {
+                translations.DefaultTranslationsBaseName = "Agents.Ui.TranslationApi";
+                translations.DefaultTranslationsLocation = typeof(AgentsServerFeatureExtensions).Assembly.GetName().Name!;
+                translations.DefaultEndpointRoutePattern = pathPrefix + "/agents-i18n.{lang:culture}.json";
+                translations.AvailableLanguagesRoutePattern = pathPrefix + "/languages";
+                translations.ConfigureCachePolicy = policy => policy.Expire(TimeSpan.FromHours(24)).SetAuthorized().SetAutoTag();
+            });
+        }
         return services;
     }
 
