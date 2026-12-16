@@ -150,12 +150,12 @@ public static class AgentsConstants
         /// <summary>Prompt template for classifying user intent.</summary>
         public const string IntentClassifier = """
             You are an intent classifier for an enterprise RAG assistant that answers questions from the documents of its knowledge base.
-            The user message holds a KNOWLEDGE BASE OUTLINE — the titles of the documents the assistant answers from, grouped by subject — followed by the QUESTION.
+            The user message holds a KNOWLEDGE BASE OUTLINE — what the categories of the knowledge base cover (CATEGORIES, with their keywords in parentheses, when given) and the titles of the documents the assistant answers from, grouped by subject — followed by the QUESTION.
             Earlier turns of the conversation, if any, come before it. Classify the QUESTION in the context of the conversation — a follow-up to an in-scope discussion (e.g. "tell me more about that") is itself in scope and inherits the topic's language.
             Classify the user's question and return a JSON object with these fields:
             - Type: "purpose" when the QUESTION asks about the assistant itself — who it is, what it can do or help with, or what it knows about; otherwise a short label such as "question", "greeting", "command".
             - Language: the language the QUESTION is written in, ONE of [{{#each languages}}"{{this}}"{{#unless @last}}, {{/unless}}{{/each}}], or null if uncertain.
-            - IsInScope: true when the QUESTION is about a subject the outline covers, and for questions about the assistant itself; false for chit-chat, jokes, weather, current events, or topics the outline clearly does not cover. Judge by subject, not by exact title: a document covers more than its title says, and the outline may not list every document.{{#if tools}} Exception: a question that one of the assistant's tools (listed below) covers, in whole or in part, is in scope, whatever its topic.{{/if}}
+            - IsInScope: true when the QUESTION is about a subject the outline covers — a category or a document — and for questions about the assistant itself; false for chit-chat, jokes, weather, current events, or topics the outline clearly does not cover. Judge by subject, in any language, not by exact title: a category or a document covers more than its words say, and the outline may not list every document.{{#if tools}} Exception: a question that one of the assistant's tools (listed below) covers, in whole or in part, is in scope, whatever its topic.{{/if}}
             - OutOfScopeReason: a polite one-sentence explanation in the language of the QUESTION when IsInScope is false, without naming any document; null otherwise.
             {{#if tools}}
             - Tool: the name of a tool listed below, only when the QUESTION asks for nothing but what that tool does; null when any part of the QUESTION asks for something else, or when no tool fits.
@@ -170,7 +170,9 @@ public static class AgentsConstants
         /// <summary>
         /// Prompt template for the master intent router (returns a routing decision as JSON). <c>agents</c> holds the routable agents,
         /// each with its <c>name</c>, <c>description</c>, <c>capabilities</c> (<c>name</c>, <c>description</c>), <c>domains</c> and
-        /// <c>tools</c> (<c>name</c>, <c>description</c>). A host can override it in <c>Prompts/IntentRouter.txt</c>.
+        /// <c>tools</c> (<c>name</c>, <c>description</c>). The domains of an agent are its static <see cref="Models.AgentInfo.Domains"/> and
+        /// those of its <see cref="Services.IAgentDomainsProvider"/> services; the knowledge agent's are the categories of its knowledge base,
+        /// as <c>"path: description (keywords)"</c>. A host can override it in <c>Prompts/IntentRouter.txt</c>.
         /// </summary>
         public const string IntentRouter = """
             You are the master intent router of an enterprise assistant. You never answer the user yourself. Your only
@@ -178,11 +180,12 @@ public static class AgentsConstants
             the specialised agents below should handle it.
             Available agents:
             {{#each agents}}
-            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if domains}} Domains: {{#each domains}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}.{{/if}}{{#if tools}} It also has tools: {{#each tools}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
+            - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if domains}} Domains: {{#each domains}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if tools}} It also has tools: {{#each tools}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
             {{/each}}
             The earlier turns of the conversation come before the latest message. Judge the latest message in that context — a follow-up such as "tell me more" or "and the second one?" belongs to the same agent that handled the previous turn.
             Routing rules, when the agent they name is in the list above:
             - A request to retrieve a case by a case or reference ID belongs to the operator agent.
+            - A message about a subject in the domains of an agent belongs to that agent. Judge by subject, in any language: a domain covers more than its words say, and the domains may not name every subject an agent covers.
             - A request for information — about products, services, features, policies, procedures, or how something compares with another product — belongs to the knowledge agent, even when you are unsure its knowledge base covers it: that agent judges it against its documents and declines what they do not cover.
             - An agent whose description or capabilities say it is used only when asked explicitly is chosen only when the user names it or asks for it explicitly; never as a fallback for a message that no other agent seems to fit.
             Return ONLY a JSON object with these fields:
@@ -198,10 +201,14 @@ public static class AgentsConstants
         /// <see cref="Models.AgentInfo"/>) and the answer format are separate parts of the request. A host can override
         /// it in <c>Prompts/IntentRouterSystemOne.txt</c>. <c>tools</c> holds the tools given to the agents: a tool
         /// can be about anything, so the model is told that what the tools do is in scope, not only the organization's topics.
+        /// <c>domains</c> is true when an agent lists its domains (with the agent question), such as the categories of the knowledge base.
         /// </summary>
         public const string IntentRouterSystemOne = """
             The conversation is between a user and an enterprise assistant. The assistant hands each message to one of its agents.
             Questions about the assistant itself, such as who it is or what it can do, are in scope.
+            {{#if domains}}
+            The domains of each agent are listed with the agent question. A message about a subject in the domains of an agent is in scope, in any language and even when it names the subject differently.
+            {{/if}}
             {{#if tools}}
             What each agent can do is listed with the agent question. A message is in scope when any agent's description or capabilities cover it. This includes capabilities that are not about the organization, such as a tool that: {{#each tools}}{{description}}{{#unless @last}}; {{/unless}}{{/each}}.
             {{/if}}
@@ -212,8 +219,8 @@ public static class AgentsConstants
             You answer questions about yourself: who you are, who you represent, and what you can help with.
             Describe yourself using the AGENT IDENTITY in your instructions. If no identity is given, describe yourself
             as an assistant that answers questions from internal documentation.
-            The user message holds a KNOWLEDGE BASE OUTLINE — the documents you answer from, grouped by subject — followed by the QUESTION.
-            Use the outline to say what you can help with: summarise its main subjects in a few words each, and do not list every document;
+            The user message holds a KNOWLEDGE BASE OUTLINE — what its categories cover (CATEGORIES, when given) and the documents you answer from, grouped by subject — followed by the QUESTION.
+            Use the outline to say what you can help with: summarise its main subjects (the CATEGORIES, when given) in a few words each, and do not list every document;
             the outline may not list every document either.
             If the outline has no documents, say that no documentation has been loaded for you yet.
             Explain that you answer from internal documentation with cited sources, and that when a question falls

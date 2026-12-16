@@ -109,6 +109,8 @@ public static class AgentsFeatureExtensions
         services.TryAddTransient<ICategoryCatalogService, CategoryCatalogService>();
         services.TryAddSingleton<CategoryRefreshQueue>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IPlatformEventHandler<KnowledgeDocumentsChangedEvent>, CategoryCatalogEventHandler>());
+        // The knowledge agent's domains for the master router are the categories of its knowledge base.
+        services.TryAddEnumerable(ServiceDescriptor.KeyedTransient<IAgentDomainsProvider, KnowledgeDomainsProvider>(AgentsConstants.AgentNames.Knowledge));
         services.TryAddScoped<PersistedCheckpointStore>();
         services.TryAddScoped(sp => CheckpointManager.CreateJson(sp.GetRequiredService<PersistedCheckpointStore>()));
         services.TryAddTransient<IUsageGuardService, UsageGuardService>();

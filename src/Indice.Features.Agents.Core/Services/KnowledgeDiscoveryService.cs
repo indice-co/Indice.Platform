@@ -55,10 +55,34 @@ public class KnowledgeDiscoveryService : IKnowledgeDiscoveryService
                 // One more than listed tells whether there are more.
                 .Take(maxDocuments + 1)
                 .ToListAsync(token);
+            var categories = await QueryOutlineCategoriesAsync(scope, includePrivate, token);
             return new KnowledgeOutline(
                 [.. documents.Take(maxDocuments).Select(d => new KnowledgeTopic(CategoryPath.GetRelative(d.Category, scope), d.Title))],
-                HasMore: documents.Count > maxDocuments);
+                HasMore: documents.Count > maxDocuments,
+                Categories: categories.Count > 0 ? categories : null);
         }, cancellationToken);
+    }
+
+    /// <summary>The described categories within <paramref name="scope"/>, the broadest first when there are more than listed, ordered by path.</summary>
+    private async Task<IReadOnlyList<KnowledgeCategoryTopic>> QueryOutlineCategoriesAsync(string? scope, bool includePrivate, CancellationToken cancellationToken) {
+        var maxCategories = _options.MaxRouterCategories;
+        if (maxCategories <= 0) {
+            return [];
+        }
+        var query = _db.KnowledgeCategories.AsNoTracking().WithinCategory(scope).Where(c => c.DocumentCount > 0 && c.Description != null);
+        if (!includePrivate) {
+            query = query.Where(c => c.PublicDocumentCount > 0);
+        }
+        var categories = await query
+            .OrderBy(c => c.Depth)
+            .ThenBy(c => c.Path)
+            .Select(c => new { c.Path, c.Description, c.Keywords })
+            .Take(maxCategories)
+            .ToListAsync(cancellationToken);
+        return categories
+            .OrderBy(c => c.Path, StringComparer.Ordinal)
+            .Select(c => new KnowledgeCategoryTopic(CategoryPath.GetRelative(c.Path, scope), c.Description!, c.Keywords ?? []))
+            .ToList();
     }
 
     /// <summary>
