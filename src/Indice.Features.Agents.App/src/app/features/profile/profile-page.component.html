@@ -165,7 +165,7 @@
           </button>
         } @else if (lastSeen(); as ls) {
           <span class="font-mono text-[0.62rem] text-base-content/45">
-            {{ 'profile.lastSeen' | translate: { date: (ls | date: 'MMM d · HH:mm' : undefined : locale()) } }}
+            {{ 'profile.lastSeen' | translate: { date: (ls | localizedDate: locale() : 'dateTime') } }}
           </span>
         }
       </div>
@@ -230,7 +230,7 @@
               {{ 'profile.memberSince' | translate }}
             </p>
             <p class="mt-2 text-xl font-semibold tracking-tight text-base-content">
-              {{ memberSince() ? (memberSince() | date: 'MMM y' : undefined : locale()) : '—' }}
+              {{ memberSince() ? (memberSince() | localizedDate: locale() : 'monthYear') : '—' }}
             </p>
           </div>
         </div>
@@ -257,7 +257,7 @@
                         {{ c.title || ('sidebar.untitled' | translate) }}
                       </span>
                       <span class="mt-0.5 block font-mono text-[0.66rem] text-base-content/45">
-                        {{ c.lastActivityAt | date: 'MMM d · HH:mm' : undefined : locale() }}
+                        {{ c.lastActivityAt | localizedDate: locale() : 'dateTime' }}
                       </span>
                     </span>
                     <span class="shrink-0 font-mono text-[0.66rem] text-base-content/45">

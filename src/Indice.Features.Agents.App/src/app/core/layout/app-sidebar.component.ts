@@ -9,7 +9,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -17,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { assistantName, hideAccount } from '../models/brand';
 import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
+import { LocalizedDatePipe } from '../services/localized-date.pipe';
 import { PoweredByComponent } from './powered-by.component';
 import { SidebarAccountComponent } from './sidebar-account.component';
 
@@ -32,7 +32,7 @@ export type RailAction = 'toggle' | 'search' | 'history';
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
+  imports: [LocalizedDatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
     LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen, TranslatePipe],
   template: `
     <aside class="flex h-full w-full flex-col bg-[var(--sidebar-bg,var(--color-base-100))]">
@@ -140,7 +140,7 @@ export type RailAction = 'toggle' | 'search' | 'history';
                     <button type="button" class="min-w-0 flex-1 text-start" [attr.aria-current]="s.id === activeId() ? 'page' : null">
                       <p class="truncate text-sm font-medium text-base-content">{{ s.title || ('sidebar.untitled' | translate) }}</p>
                       <p class="mt-0.5 truncate font-mono text-[0.68rem] text-base-content/45">
-                        {{ s.lastActivityAt | date: 'MMM d · HH:mm' : undefined : locale() }}
+                        {{ s.lastActivityAt | localizedDate: locale() : 'dateTime' }}
                       </p>
                     </button>
                     <!-- Always visible on touch; hover/focus-revealed from md up. -->
@@ -206,7 +206,7 @@ export type RailAction = 'toggle' | 'search' | 'history';
 export class AppSidebarComponent {
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
-  /** The UI language, for the dates. */
+  /** The UI language, used to format dates. */
   protected readonly locale = inject(AppLanguagesService).current;
 
   /** The caller's conversations, most-recently-active first. */

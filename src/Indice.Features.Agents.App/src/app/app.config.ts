@@ -6,8 +6,6 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { registerLocaleData } from '@angular/common';
-import localeEl from '@angular/common/locales/el';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { AUTH_SETTINGS, IndiceAuthModule } from '@indice/ng-auth';
@@ -21,9 +19,6 @@ import { settings } from './core/models/settings';
 import { acceptLanguageInterceptor } from './core/services/accept-language.interceptor';
 import { AppLanguagesService, DEFAULT_LANGUAGE } from './core/services/app-languages.service';
 import { DEX_API_BASE_URL } from './core/services/dex-api.service';
-
-// Locale data for the `date` pipe, which follows the UI language.
-registerLocaleData(localeEl);
 
 export const appConfig: ApplicationConfig = {
   providers: [

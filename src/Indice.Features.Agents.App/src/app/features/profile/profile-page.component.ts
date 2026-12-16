@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService, ImgUserPictureDirective } from '@indice/ng-auth';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,6 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { initialsOf } from '../../core/models/initials';
 import { AppLanguagesService } from '../../core/services/app-languages.service';
 import { DexApiService, Profile } from '../../core/services/dex-api.service';
+import { LocalizedDatePipe } from '../../core/services/localized-date.pipe';
 import {
   UsageStats,
   formatCount,
@@ -27,14 +27,14 @@ import {
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, ImgUserPictureDirective, TranslatePipe],
+  imports: [LocalizedDatePipe, RouterLink, ImgUserPictureDirective, TranslatePipe],
   templateUrl: './profile-page.component.html',
 })
 export class ProfilePageComponent {
   private readonly auth = inject(AuthService);
   private readonly dex = inject(DexApiService);
   private readonly destroyRef = inject(DestroyRef);
-  /** The UI language, for the dates. */
+  /** The UI language, used to format dates. */
   protected readonly locale = inject(AppLanguagesService).current;
 
   // ── Identity (read once from the OIDC user) ───────────────────────────────

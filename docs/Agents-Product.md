@@ -324,7 +324,13 @@ Everything that can be a setting is a setting. Code is for agents, tools and the
 
 The configuration section and database keep the `Dex` codename; the libraries are named Agents.
 
-**UI translations** work the same way as in the Cases app. The chat SPA uses ngx-translate and loads its strings from `{PathPrefix}/agents-i18n.{lang}.json`. That endpoint builds a translation graph from the embedded `Resources/Agents.Ui.TranslationApi[.{lang}].resx` files. The language dropdown lists `{PathPrefix}/languages`, which returns the host's `RequestLocalizationOptions` supported cultures. The picked language is stored in the browser, sent as `Accept-Language`, and falls back to the profile's language. Both endpoints are mapped by `MapAgents` unless `AgentsServerOptions.MapTranslations` is `false`. The host must use `ResourcesPath = "Resources"` for the resx files to resolve. To add a language, add an `Agents.Ui.TranslationApi.{lang}.resx` and the culture to the host's supported cultures.
+**UI translations** work the same way as in the Cases app. The chat SPA uses ngx-translate and loads its strings from `{PathPrefix}/agents-i18n.{lang}.json`. That endpoint builds a translation graph from the embedded `Resources/Agents.Ui.TranslationApi[.{lang}].resx` files. The language dropdown lists `{PathPrefix}/languages`, which returns the host's `RequestLocalizationOptions` supported cultures. The picked language is stored in the browser, sent as `Accept-Language`, and falls back to the profile's language. Both endpoints are mapped by `MapAgents` unless `AgentsServerOptions.MapTranslations` is `false`. The host must use `ResourcesPath = "Resources"` for the resx files to resolve.
+
+To add a UI language:
+
+1. Add `Resources/Agents.Ui.TranslationApi.{lang}.resx` with translations for the UI keys, and add the culture to the host's `RequestLocalizationOptions` supported cultures.
+2. Dates in the sidebar and profile use the browser's `Intl.DateTimeFormat` for the selected language; no Angular locale registration or frontend change is required. If the browser does not support a locale, dates fall back to English and a warning is logged. Other uses of Angular's `DatePipe` still need their locale data registered separately.
+3. Rebuild/redeploy the server resources and host. Rebuild and redeploy the Angular app and Agents UI package if their code changes. Verify language selection and localized dates in the sidebar and profile, including after reload.
 
 ```text
 AgentInfo + keyed Workflow     your own agents

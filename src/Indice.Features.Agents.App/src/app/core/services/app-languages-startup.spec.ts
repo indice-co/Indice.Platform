@@ -60,6 +60,20 @@ describe('UI translation startup', () => {
     expect(TestBed.inject(AppLanguagesService).current()).toBe('el');
   });
 
+  it('activates a saved additional language at startup', async () => {
+    localStorage.setItem('dex.lang', 'de');
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    http.expectOne('https://dex.test/api/languages').flush([{ lang: 'de', nativeName: 'Deutsch', englishName: 'German' }]);
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({});
+    http.expectOne('https://dex.test/api/agents-i18n.de.json').flush({ chat: { hero: 'Hallo' } });
+    await status.donePromise;
+
+    const service = TestBed.inject(AppLanguagesService);
+    expect(service.current()).toBe('de');
+    expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Hallo');
+  });
+
   it('waits for a profile language requested while the initial language is loading', async () => {
     const status = TestBed.inject(ApplicationInitStatus);
     http = TestBed.inject(HttpTestingController);
@@ -75,6 +89,53 @@ describe('UI translation startup', () => {
 
     expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Greek greeting');
     expect(TestBed.inject(AppLanguagesService).current()).toBe('el');
+  });
+
+  it('applies an early profile locale when host languages arrive after startup', async () => {
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    user$.next({ profile: { locale: 'de' } });
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({ chat: { hero: 'Hello' } });
+    await status.donePromise;
+
+    http.expectOne('https://dex.test/api/languages').flush([{ lang: 'de', nativeName: 'Deutsch', englishName: 'German' }]);
+    http.expectOne('https://dex.test/api/agents-i18n.de.json').flush({ chat: { hero: 'Hallo' } });
+    expect(TestBed.inject(AppLanguagesService).current()).toBe('de');
+    expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Hallo');
+  });
+
+  it('waits for the early profile language if the host responds during startup', async () => {
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    user$.next({ profile: { locale: 'de' } });
+    http.expectOne('https://dex.test/api/languages').flush([{ lang: 'de', nativeName: 'Deutsch', englishName: 'German' }]);
+    const german = http.expectOne('https://dex.test/api/agents-i18n.de.json');
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({ chat: { hero: 'Hello' } });
+    expect(status.done).toBeFalse();
+    german.flush({ chat: { hero: 'Hallo' } });
+    await status.donePromise;
+    expect(TestBed.inject(AppLanguagesService).current()).toBe('de');
+    expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Hallo');
+  });
+
+  it('does not replace a pending explicit language request with an early profile locale', async () => {
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    user$.next({ profile: { locale: 'de' } });
+    const service = TestBed.inject(AppLanguagesService);
+    service.setSelected('fr');
+    const french = http.expectOne('https://dex.test/api/agents-i18n.fr.json');
+    http.expectOne('https://dex.test/api/languages').flush([
+      { lang: 'de', nativeName: 'Deutsch', englishName: 'German' },
+      { lang: 'fr', nativeName: 'Français', englishName: 'French' },
+    ]);
+    http.expectNone('https://dex.test/api/agents-i18n.de.json');
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({});
+    french.flush({ chat: { hero: 'Bonjour' } });
+    await status.donePromise;
+    expect(service.current()).toBe('fr');
+    expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Bonjour');
+    expect(localStorage.getItem('dex.lang')).toBe('fr');
   });
 
   it('fails startup if the translation request fails instead of rendering keys', async () => {

@@ -85,6 +85,56 @@ describe('AppLanguagesService', () => {
     expect(service.current()).toBe('en');
   });
 
+  it('waits for the host languages before applying an early profile locale', () => {
+    const service = create();
+    user$.next({ profile: { locale: 'de' } });
+    expect(service.current()).toBe('en');
+    http.expectOne('https://dex.test/api/languages').flush([
+      { lang: 'de', nativeName: 'Deutsch', englishName: 'German' },
+    ]);
+    expect(service.current()).toBe('de');
+    expect(TestBed.inject(TranslateService).getCurrentLang()).toBe('de');
+    expect(document.documentElement.lang).toBe('de');
+    expect(localStorage.getItem('dex.lang')).toBeNull();
+  });
+
+  it('validates early profile locales against fallback languages if the endpoint fails', () => {
+    const service = create();
+    user$.next({ profile: { locale: 'el' } });
+    http.expectOne('https://dex.test/api/languages').flush(null, { status: 500, statusText: 'Error' });
+    expect(service.current()).toBe('el');
+  });
+
+  it('does not apply an unsupported early profile locale', () => {
+    const service = create();
+    user$.next({ profile: { locale: 'de' } });
+    http.expectOne('https://dex.test/api/languages').flush([
+      { lang: 'fr', nativeName: 'Français', englishName: 'French' },
+    ]);
+    expect(service.current()).toBe('en');
+  });
+
+  it('does not override a choice made before a delayed profile or language response', () => {
+    const service = create();
+    service.setSelected('fr');
+    user$.next({ profile: { locale: 'de' } });
+    http.expectOne('https://dex.test/api/languages').flush([
+      { lang: 'de', nativeName: 'Deutsch', englishName: 'German' },
+      { lang: 'fr', nativeName: 'Français', englishName: 'French' },
+    ]);
+    expect(service.current()).toBe('fr');
+    expect(localStorage.getItem('dex.lang')).toBe('fr');
+  });
+
+  it('does not override a choice made after languages load but before the profile arrives', () => {
+    const service = create();
+    http.expectOne('https://dex.test/api/languages').flush([]);
+    service.setSelected('en');
+    user$.next({ profile: { locale: 'el' } });
+    expect(service.current()).toBe('en');
+    expect(localStorage.getItem('dex.lang')).toBe('en');
+  });
+
   it('switches language and remembers the pick', () => {
     const service = create();
     http.expectOne('https://dex.test/api/languages').flush([]);
@@ -94,5 +144,19 @@ describe('AppLanguagesService', () => {
     expect(service.selected()).toBe('EL');
     expect(TestBed.inject(TranslateService).getCurrentLang()).toBe('el');
     expect(localStorage.getItem('dex.lang')).toBe('el');
+  });
+
+  it('activates and remembers additional host-supported languages', () => {
+    const service = create();
+    http.expectOne('https://dex.test/api/languages').flush([
+      { lang: 'fr', nativeName: 'Français', englishName: 'French' },
+      { lang: 'de', nativeName: 'Deutsch', englishName: 'German' },
+    ]);
+    for (const language of ['fr', 'de']) {
+      service.setSelected(language);
+      expect(service.current()).toBe(language);
+      expect(document.documentElement.lang).toBe(language);
+      expect(localStorage.getItem('dex.lang')).toBe(language);
+    }
   });
 });

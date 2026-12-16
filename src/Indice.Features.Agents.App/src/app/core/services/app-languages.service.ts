@@ -3,7 +3,7 @@ import { HttpBackend, HttpClient } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@indice/ng-auth';
 import { User } from 'oidc-client-ts';
-import { BehaviorSubject, catchError, filter, forkJoin, map, of, switchMap, take } from 'rxjs';
+import { BehaviorSubject, ReplaySubject, catchError, filter, forkJoin, map, of, switchMap, take } from 'rxjs';
 
 import { EMBED_MODE } from '../embed/embed-mode';
 import { DEX_API_BASE_URL } from './dex-api.service';
@@ -47,11 +47,13 @@ export class AppLanguagesService {
   // A bare HttpClient over HttpBackend so the languages call bypasses the auth / accept-language interceptors.
   private readonly http = new HttpClient(inject(HttpBackend));
   private readonly requestedLanguage = new BehaviorSubject(DEFAULT_LANGUAGE);
+  private readonly languagesReady = new ReplaySubject<void>(1);
   private requestVersion = 0;
+  private explicitlySelected = false;
 
   readonly languages = signal<AppLanguage[]>(FALLBACK_LANGUAGES);
   readonly selected = signal(DEFAULT_LANGUAGE.toUpperCase());
-  /** The current language in lower case (`en`, `el`), e.g. for the `date` pipe locale. */
+  /** The current translation and request language in lower case. */
   readonly current = computed(() => this.selected().toLowerCase());
 
   constructor() {
@@ -63,11 +65,11 @@ export class AppLanguagesService {
         .pipe(
           filter((user): user is User => !!user?.profile?.locale),
           take(1),
+          switchMap((user) => this.languagesReady.pipe(take(1), map(() => user))),
         )
         .subscribe((user) => {
           const locale = user.profile.locale!.toUpperCase();
-          // An unsupported profile locale must not override the default.
-          if (this.languages().some((l) => l.code === locale)) {
+          if (!this.explicitlySelected && this.languages().some((l) => l.code === locale)) {
             this.apply(locale);
           }
         });
@@ -84,6 +86,7 @@ export class AppLanguagesService {
 
   /** Switch the UI language; a widget with an explicit default leaves the full-page preference unchanged. */
   setSelected(lang: string): void {
+    this.explicitlySelected = true;
     this.apply(lang, !this.widgetLanguage);
   }
 
@@ -122,6 +125,8 @@ export class AppLanguagesService {
           this.languages.set(languages);
           this.translate.addLangs(languages.map((l) => l.code.toLowerCase()));
         }
+        this.languagesReady.next();
+        this.languagesReady.complete();
       });
   }
 }

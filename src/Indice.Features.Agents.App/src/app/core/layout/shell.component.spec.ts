@@ -1,5 +1,3 @@
-import { registerLocaleData } from '@angular/common';
-import localeEl from '@angular/common/locales/el';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -9,8 +7,6 @@ import { of } from 'rxjs';
 import { ShellComponent } from './shell.component';
 import { ConversationListItem, DexApiService } from '../services/dex-api.service';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
-
-registerLocaleData(localeEl);
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
