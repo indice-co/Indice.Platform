@@ -3,8 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService, ImgUserPictureDirective } from '@indice/ng-auth';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { initialsOf } from '../../core/models/initials';
+import { AppLanguagesService } from '../../core/services/app-languages.service';
 import { DexApiService, Profile } from '../../core/services/dex-api.service';
 import {
   UsageStats,
@@ -25,16 +27,19 @@ import {
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, ImgUserPictureDirective],
+  imports: [DatePipe, RouterLink, ImgUserPictureDirective, TranslatePipe],
   templateUrl: './profile-page.component.html',
 })
 export class ProfilePageComponent {
   private readonly auth = inject(AuthService);
   private readonly dex = inject(DexApiService);
   private readonly destroyRef = inject(DestroyRef);
+  /** The UI language, for the dates. */
+  protected readonly locale = inject(AppLanguagesService).current;
 
   // ── Identity (read once from the OIDC user) ───────────────────────────────
-  protected readonly displayName = this.auth.getDisplayName() || 'You';
+  /** Empty when the token carries no name; the template falls back to a translated "You". */
+  protected readonly displayName = this.auth.getDisplayName() || '';
   protected readonly fullName = this.auth.getFullName();
   protected readonly userName = this.auth.getUserName();
   protected readonly email = this.auth.getEmail();
@@ -44,7 +49,7 @@ export class ProfilePageComponent {
   protected readonly roles = rolesFromClaims(
     this.auth.getUserProfile() as Record<string, unknown> | undefined,
   );
-  protected readonly initials = initialsOf(this.displayName);
+  protected readonly initials = initialsOf(this.displayName || 'You');
 
   // ── App profile + preferences (GET /api/my/profile) ───────────────────────
   protected readonly profile = signal<Profile | null>(null);

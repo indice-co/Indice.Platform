@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { AppSidebarComponent } from './app-sidebar.component';
 import { ConversationListItem } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -38,6 +39,7 @@ describe('AppSidebarComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
       ],

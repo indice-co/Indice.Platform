@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ChatComposerComponent } from './chat-composer.component';
 import { AgentInfo } from '../../core/services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SPARKLES = 'M12 3c.5 3.8 2.7 6 6.5 6.5-3.8.5-6 2.7-6.5 6.5-.5-3.8-2.7-6-6.5-6.5C9.3 9 11.5 6.8 12 3z';
 const BOOK = 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z';
@@ -40,7 +41,7 @@ describe('ChatComposerComponent flow picker', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatComposerComponent],
-      providers: [provideZonelessChangeDetection()],
+      providers: [provideZonelessChangeDetection(), provideTranslateTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(ChatComposerComponent);
   });

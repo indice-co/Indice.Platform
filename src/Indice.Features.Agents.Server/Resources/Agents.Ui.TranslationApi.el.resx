@@ -1,0 +1,477 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="account.guest" xml:space="preserve">
+    <value>Επισκέπτης</value>
+  </data>
+  <data name="account.menu" xml:space="preserve">
+    <value>{{name}} — μενού λογαριασμού</value>
+  </data>
+  <data name="account.notSignedIn" xml:space="preserve">
+    <value>Δεν έχετε συνδεθεί</value>
+  </data>
+  <data name="account.profile" xml:space="preserve">
+    <value>Προφίλ</value>
+  </data>
+  <data name="account.signOut" xml:space="preserve">
+    <value>Αποσύνδεση</value>
+  </data>
+  <data name="account.you" xml:space="preserve">
+    <value>Εσείς</value>
+  </data>
+  <data name="auth.continueAsGuest" xml:space="preserve">
+    <value>Συνέχεια ως επισκέπτης</value>
+  </data>
+  <data name="auth.signIn" xml:space="preserve">
+    <value>Σύνδεση</value>
+  </data>
+  <data name="auth.signInAgain" xml:space="preserve">
+    <value>Συνδεθείτε ξανά για να συνεχίσετε τη συνομιλία σας με {{name}}.</value>
+  </data>
+  <data name="auth.signedOut" xml:space="preserve">
+    <value>Έχετε αποσυνδεθεί</value>
+  </data>
+  <data name="auth.signingIn" xml:space="preserve">
+    <value>Γίνεται σύνδεση…</value>
+  </data>
+  <data name="chat.copyright" xml:space="preserve">
+    <value>© {{year}} Indice. Με επιφύλαξη παντός δικαιώματος.</value>
+  </data>
+  <data name="chat.disclaimer" xml:space="preserve">
+    <value>Το Dex της Indice είναι τεχνητή νοημοσύνη και μπορεί να κάνει λάθη.</value>
+  </data>
+  <data name="chat.hero" xml:space="preserve">
+    <value>Πώς μπορώ να βοηθήσω;</value>
+  </data>
+  <data name="chat.suggestedQuestions" xml:space="preserve">
+    <value>Προτεινόμενες ερωτήσεις</value>
+  </data>
+  <data name="chat.working" xml:space="preserve">
+    <value>Επεξεργασία…</value>
+  </data>
+  <data name="citations.countMany" xml:space="preserve">
+    <value>{{count}} πηγές</value>
+  </data>
+  <data name="citations.countOne" xml:space="preserve">
+    <value>{{count}} πηγή</value>
+  </data>
+  <data name="citations.open" xml:space="preserve">
+    <value>Άνοιγμα πηγής</value>
+  </data>
+  <data name="citations.openNumbered" xml:space="preserve">
+    <value>Άνοιγμα πηγής {{number}}</value>
+  </data>
+  <data name="citations.source" xml:space="preserve">
+    <value>Πηγή</value>
+  </data>
+  <data name="citations.sources" xml:space="preserve">
+    <value>Πηγές</value>
+  </data>
+  <data name="citations.toggle" xml:space="preserve">
+    <value>Εμφάνιση ή απόκρυψη πηγών</value>
+  </data>
+  <data name="common.cancel" xml:space="preserve">
+    <value>Ακύρωση</value>
+  </data>
+  <data name="common.close" xml:space="preserve">
+    <value>Κλείσιμο</value>
+  </data>
+  <data name="common.delete" xml:space="preserve">
+    <value>Διαγραφή</value>
+  </data>
+  <data name="common.dismiss" xml:space="preserve">
+    <value>Απόρριψη</value>
+  </data>
+  <data name="common.poweredBy" xml:space="preserve">
+    <value>Με την υποστήριξη της</value>
+  </data>
+  <data name="common.retry" xml:space="preserve">
+    <value>Επανάληψη</value>
+  </data>
+  <data name="composer.chooseMode" xml:space="preserve">
+    <value>Επιλέξτε λειτουργία</value>
+  </data>
+  <data name="composer.closeModes" xml:space="preserve">
+    <value>Κλείσιμο επιλογής λειτουργίας</value>
+  </data>
+  <data name="composer.hint" xml:space="preserve">
+    <value>Enter για αποστολή · Shift + Enter για νέα γραμμή</value>
+  </data>
+  <data name="composer.messageLabel" xml:space="preserve">
+    <value>Μήνυμα προς {{name}}</value>
+  </data>
+  <data name="composer.mode" xml:space="preserve">
+    <value>Λειτουργία</value>
+  </data>
+  <data name="composer.placeholder" xml:space="preserve">
+    <value>Ρωτήστε το {{name}} ό,τι θέλετε…</value>
+  </data>
+  <data name="composer.readOnlyHint" xml:space="preserve">
+    <value>Αυτή η συνομιλία είναι μόνο για ανάγνωση και δεν μπορεί να συνεχιστεί</value>
+  </data>
+  <data name="composer.readOnlyPlaceholder" xml:space="preserve">
+    <value>Αυτή η συνομιλία είναι μόνο για ανάγνωση</value>
+  </data>
+  <data name="composer.selectMode" xml:space="preserve">
+    <value>Επιλογή λειτουργίας</value>
+  </data>
+  <data name="composer.send" xml:space="preserve">
+    <value>Αποστολή</value>
+  </data>
+  <data name="composer.sendMessage" xml:space="preserve">
+    <value>Αποστολή μηνύματος</value>
+  </data>
+  <data name="composer.stop" xml:space="preserve">
+    <value>Διακοπή</value>
+  </data>
+  <data name="composer.stopGenerating" xml:space="preserve">
+    <value>Διακοπή δημιουργίας</value>
+  </data>
+  <data name="embed.closeChat" xml:space="preserve">
+    <value>Κλείσιμο συνομιλίας</value>
+  </data>
+  <data name="errors.answerFailed" xml:space="preserve">
+    <value>Ο βοηθός δεν μπόρεσε να ολοκληρώσει την απάντηση.</value>
+  </data>
+  <data name="errors.connectionClosed" xml:space="preserve">
+    <value>Η σύνδεση έκλεισε πριν ξεκινήσει η συνομιλία.</value>
+  </data>
+  <data name="errors.deleteFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η διαγραφή της συνομιλίας.</value>
+  </data>
+  <data name="errors.feedbackFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η αποθήκευση των σχολίων σας.</value>
+  </data>
+  <data name="errors.guestExpired" xml:space="preserve">
+    <value>Η συνεδρία επισκέπτη έληξε. Ξεκινήστε νέα συνομιλία για να συνεχίσετε.</value>
+  </data>
+  <data name="errors.loadConversationFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η φόρτωση αυτής της συνομιλίας.</value>
+  </data>
+  <data name="errors.requestFailed" xml:space="preserve">
+    <value>Το αίτημα απέτυχε.</value>
+  </data>
+  <data name="errors.sessionNotFound" xml:space="preserve">
+    <value>Η συνεδρία δεν βρέθηκε.</value>
+  </data>
+  <data name="errors.startFailed" xml:space="preserve">
+    <value>Ο βοηθός δεν μπόρεσε να ξεκινήσει τη συνομιλία.</value>
+  </data>
+  <data name="errors.streamFailed" xml:space="preserve">
+    <value>Το αίτημα ροής απέτυχε.</value>
+  </data>
+  <data name="errors.unauthorized" xml:space="preserve">
+    <value>Δεν έχετε εξουσιοδότηση.</value>
+  </data>
+  <data name="hitl.chooseOperation" xml:space="preserve">
+    <value>Επιλέξτε ενέργεια</value>
+  </data>
+  <data name="hitl.otpChecking" xml:space="preserve">
+    <value>Έλεγχος κωδικού…</value>
+  </data>
+  <data name="hitl.otpHint" xml:space="preserve">
+    <value>Εισαγάγετε τον κωδικό {{length}} ψηφίων — αποστέλλεται αυτόματα.</value>
+  </data>
+  <data name="hitl.otpLabel" xml:space="preserve">
+    <value>Εισαγάγετε τον κωδικό {{length}} ψηφίων</value>
+  </data>
+  <data name="hitl.pay" xml:space="preserve">
+    <value>Πληρωμή</value>
+  </data>
+  <data name="hitl.paymentMethod" xml:space="preserve">
+    <value>Επιλέξτε τρόπο πληρωμής</value>
+  </data>
+  <data name="hitl.paymentScan" xml:space="preserve">
+    <value>Σαρώστε τον κωδικό με το iPhone σας για να πληρώσετε με {{method}}</value>
+  </data>
+  <data name="hitl.sendAnswer" xml:space="preserve">
+    <value>Αποστολή απάντησης</value>
+  </data>
+  <data name="hitl.sending" xml:space="preserve">
+    <value>Αποστολή…</value>
+  </data>
+  <data name="hitl.yourAnswer" xml:space="preserve">
+    <value>Η απάντησή σας</value>
+  </data>
+  <data name="nav.language" xml:space="preserve">
+    <value>Γλώσσα</value>
+  </data>
+  <data name="profile.admin" xml:space="preserve">
+    <value>Διαχειριστής</value>
+  </data>
+  <data name="profile.answerLanguage" xml:space="preserve">
+    <value>Γλώσσα απαντήσεων</value>
+  </data>
+  <data name="profile.conversations" xml:space="preserve">
+    <value>Συνομιλίες</value>
+  </data>
+  <data name="profile.emailVerified" xml:space="preserve">
+    <value>Επαληθευμένο email</value>
+  </data>
+  <data name="profile.eyebrow" xml:space="preserve">
+    <value>Λογαριασμός</value>
+  </data>
+  <data name="profile.languages.el" xml:space="preserve">
+    <value>Ελληνικά</value>
+  </data>
+  <data name="profile.languages.en" xml:space="preserve">
+    <value>Αγγλικά</value>
+  </data>
+  <data name="profile.lastSeen" xml:space="preserve">
+    <value>τελευταία δραστηριότητα {{date}}</value>
+  </data>
+  <data name="profile.memberSince" xml:space="preserve">
+    <value>Μέλος από</value>
+  </data>
+  <data name="profile.noRoles" xml:space="preserve">
+    <value>Δεν έχουν ανατεθεί ρόλοι</value>
+  </data>
+  <data name="profile.notSet" xml:space="preserve">
+    <value>Δεν έχει οριστεί</value>
+  </data>
+  <data name="profile.openChat" xml:space="preserve">
+    <value>Άνοιγμα συνομιλίας →</value>
+  </data>
+  <data name="profile.preferences" xml:space="preserve">
+    <value>Προτιμήσεις</value>
+  </data>
+  <data name="profile.reasoning7d" xml:space="preserve">
+    <value>Συλλογισμός · 7η</value>
+  </data>
+  <data name="profile.recent" xml:space="preserve">
+    <value>Πρόσφατες συνομιλίες</value>
+  </data>
+  <data name="profile.responseStyle" xml:space="preserve">
+    <value>Ύφος απαντήσεων</value>
+  </data>
+  <data name="profile.startChat" xml:space="preserve">
+    <value>Ξεκινήστε μια συνομιλία</value>
+  </data>
+  <data name="profile.subjectId" xml:space="preserve">
+    <value>Αναγνωριστικό χρήστη</value>
+  </data>
+  <data name="profile.title" xml:space="preserve">
+    <value>Προφίλ</value>
+  </data>
+  <data name="profile.tokensInOut" xml:space="preserve">
+    <value>{{in}} εισόδου · {{out}} εξόδου</value>
+  </data>
+  <data name="profile.tokensLast7Days" xml:space="preserve">
+    <value>tokens, τελευταίες 7 ημέρες</value>
+  </data>
+  <data name="profile.tokensShort" xml:space="preserve">
+    <value>{{count}} tok</value>
+  </data>
+  <data name="profile.totalTokens" xml:space="preserve">
+    <value>Σύνολο tokens</value>
+  </data>
+  <data name="profile.usage" xml:space="preserve">
+    <value>Χρήση</value>
+  </data>
+  <data name="profile.usageFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η φόρτωση της χρήσης σας αυτή τη στιγμή.</value>
+  </data>
+  <data name="profile.usageFailedHint" xml:space="preserve">
+    <value>Η ταυτότητά σας εμφανίζεται παραπάνω· η χρήση απαιτεί συνδεδεμένη συνεδρία.</value>
+  </data>
+  <data name="profile.username" xml:space="preserve">
+    <value>Όνομα χρήστη</value>
+  </data>
+  <data name="shell.conversations" xml:space="preserve">
+    <value>Συνομιλίες</value>
+  </data>
+  <data name="shell.guestNotice" xml:space="preserve">
+    <value>Συνομιλείτε ως επισκέπτης.</value>
+  </data>
+  <data name="shell.openConversations" xml:space="preserve">
+    <value>Άνοιγμα συνομιλιών</value>
+  </data>
+  <data name="sidebar.collapse" xml:space="preserve">
+    <value>Σύμπτυξη πλαϊνής στήλης</value>
+  </data>
+  <data name="sidebar.delete" xml:space="preserve">
+    <value>Διαγραφή συνομιλίας</value>
+  </data>
+  <data name="sidebar.deleteBody" xml:space="preserve">
+    <value>Η συνομιλία «{{title}}» θα διαγραφεί οριστικά. Η ενέργεια δεν αναιρείται.</value>
+  </data>
+  <data name="sidebar.deleteTitle" xml:space="preserve">
+    <value>Διαγραφή συνομιλίας;</value>
+  </data>
+  <data name="sidebar.empty" xml:space="preserve">
+    <value>Δεν υπάρχουν συνομιλίες ακόμη.</value>
+  </data>
+  <data name="sidebar.expand" xml:space="preserve">
+    <value>Ανάπτυξη πλαϊνής στήλης</value>
+  </data>
+  <data name="sidebar.history" xml:space="preserve">
+    <value>Ιστορικό</value>
+  </data>
+  <data name="sidebar.newChat" xml:space="preserve">
+    <value>Νέα συνομιλία</value>
+  </data>
+  <data name="sidebar.noMatches" xml:space="preserve">
+    <value>Δεν βρέθηκαν αποτελέσματα.</value>
+  </data>
+  <data name="sidebar.recentConversations" xml:space="preserve">
+    <value>Πρόσφατες συνομιλίες</value>
+  </data>
+  <data name="sidebar.recents" xml:space="preserve">
+    <value>Πρόσφατα</value>
+  </data>
+  <data name="sidebar.search" xml:space="preserve">
+    <value>Αναζήτηση συνομιλιών</value>
+  </data>
+  <data name="sidebar.tagline" xml:space="preserve">
+    <value>βοηθός γνώσης</value>
+  </data>
+  <data name="sidebar.untitled" xml:space="preserve">
+    <value>Συνομιλία χωρίς τίτλο</value>
+  </data>
+  <data name="thread.badAnswer" xml:space="preserve">
+    <value>Κακή απάντηση</value>
+  </data>
+  <data name="thread.goodAnswer" xml:space="preserve">
+    <value>Καλή απάντηση</value>
+  </data>
+  <data name="thread.questionsUsed" xml:space="preserve">
+    <value>Ερωτήσεις που χρησιμοποιήθηκαν σε αυτή τη συνομιλία</value>
+  </data>
+  <data name="thread.tryAgain" xml:space="preserve">
+    <value>Δοκιμάστε ξανά</value>
+  </data>
+  <data name="weather.disclaimer" xml:space="preserve">
+    <value>Οι πληροφορίες καιρού που εμφανίζονται εδώ παρέχονται μόνο για γενική ενημέρωση.</value>
+  </data>
+  <data name="weather.feelsLike" xml:space="preserve">
+    <value>Αίσθηση</value>
+  </data>
+  <data name="weather.freeApi" xml:space="preserve">
+    <value>Δωρεάν API καιρού</value>
+  </data>
+  <data name="weather.humidity" xml:space="preserve">
+    <value>Υγρασία</value>
+  </data>
+  <data name="weather.label" xml:space="preserve">
+    <value>Καιρός: {{city}}</value>
+  </data>
+  <data name="weather.wind" xml:space="preserve">
+    <value>Άνεμος</value>
+  </data>
+</root>

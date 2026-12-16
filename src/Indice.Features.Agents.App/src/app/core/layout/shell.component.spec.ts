@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { ShellComponent } from './shell.component';
 import { ConversationListItem, DexApiService } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -45,6 +46,7 @@ describe('ShellComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: dexStub },
@@ -222,6 +224,7 @@ describe('ShellComponent (guest)', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: guestAuth },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: { list, delete: () => of(void 0) } },
@@ -298,6 +301,7 @@ describe('ShellComponent (theme switches)', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: guestAuth },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: { list: () => of({ count: 0, items: [] }), delete: () => of(void 0) } },

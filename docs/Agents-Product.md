@@ -276,6 +276,10 @@ flowchart LR
 
 ```csharp
 // Indice.Dex
+builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");   // AddMinimalApiDefaults already does this
+builder.Services.Configure<RequestLocalizationOptions>(o => {          // the UI languages served at {PathPrefix}/languages
+    o.SetDefaultCulture("en").AddSupportedCultures("en", "el").AddSupportedUICultures("en", "el");
+});
 builder.Services.AddAgents(builder.Configuration, options => {
     options.PathPrefix = "/api";
     options.AllowAnonymousChatCreation = true;        // guests, through GuestToken settings
@@ -295,7 +299,7 @@ app.UseAgentsUI(o => {                                         // chat SPA + wid
     o.AssistantName = "Dex";
     o.Widget.AllowedOrigins = ["https://www.your-site.gr"];    // sites allowed to embed the widget
 });
-app.MapAgents();                                               // chats · profile · agents · sources · documents
+app.MapAgents();                                               // chats · profile · agents · sources · documents · translations
 ```
 
 ---
@@ -319,6 +323,8 @@ Everything that can be a setting is a setting. Code is for agents, tools and the
 | `Prompts/*.txt` · `Cards/*.hbs` | prompt templates per step, agent identity, card templates per record type |
 
 The configuration section and database keep the `Dex` codename; the libraries are named Agents.
+
+**UI translations** work the same way as in the Cases app. The chat SPA uses ngx-translate and loads its strings from `{PathPrefix}/agents-i18n.{lang}.json`. That endpoint builds a translation graph from the embedded `Resources/Agents.Ui.TranslationApi[.{lang}].resx` files. The language dropdown lists `{PathPrefix}/languages`, which returns the host's `RequestLocalizationOptions` supported cultures. The picked language is stored in the browser, sent as `Accept-Language`, and falls back to the profile's language. Both endpoints are mapped by `MapAgents` unless `AgentsServerOptions.MapTranslations` is `false`. The host must use `ResourcesPath = "Resources"` for the resx files to resolve. To add a language, add an `Agents.Ui.TranslationApi.{lang}.resx` and the culture to the host's supported cultures.
 
 ```text
 AgentInfo + keyed Workflow     your own agents

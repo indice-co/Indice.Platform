@@ -23,6 +23,9 @@ public class AgentsServerOptions
     /// <summary>Ingest endpoints security requirement.</summary>
     /// <remarks>Default value is "ingest".</remarks>
     public string IngestRequiredScope { get; set; } = "ingest";
+    /// <summary>Maps the UI translation endpoints (<c>{PathPrefix}/agents-i18n.{lang}.json</c> and <c>{PathPrefix}/languages</c>) consumed by the Agents UI.</summary>
+    /// <remarks>Default value is <see langword="true"/>. Disable it when the host serves its own translation graph.</remarks>
+    public bool MapTranslations { get; set; } = true;
     /// <summary>
     /// Configure Agents core options 
     /// </summary>

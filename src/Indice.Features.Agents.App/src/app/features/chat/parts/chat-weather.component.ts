@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { WeatherIcon, WeatherReport } from './part-contracts';
 
@@ -14,12 +15,12 @@ import { WeatherIcon, WeatherReport } from './part-contracts';
 @Component({
   selector: 'app-chat-weather',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, TranslatePipe],
   template: `
     @if (weather(); as report) {
       <div
         role="figure"
-        [attr.aria-label]="'Weather in ' + report.city"
+        [attr.aria-label]="'weather.label' | translate: { city: report.city }"
         class="w-full max-w-88 rounded-box border border-base-300 bg-base-100 px-4.5 py-4 text-base-content shadow-sm"
       >
         <div class="text-[0.8rem] text-base-content/65">{{ place() }}</div>
@@ -45,34 +46,34 @@ import { WeatherIcon, WeatherReport } from './part-contracts';
         </div>
         <dl class="mt-3.5 grid grid-cols-3 gap-3 border-t border-base-300 pt-3">
           <div class="min-w-0">
-            <dt class="text-xs text-base-content/65">Feels like</dt>
+            <dt class="text-xs text-base-content/65">{{ 'weather.feelsLike' | translate }}</dt>
             <dd class="text-sm font-semibold tabular-nums">
               {{ report.feelsLike === undefined ? '–' : (report.feelsLike | number: '1.0-0') + '°C' }}
             </dd>
           </div>
           <div class="min-w-0">
-            <dt class="text-xs text-base-content/65">Humidity</dt>
+            <dt class="text-xs text-base-content/65">{{ 'weather.humidity' | translate }}</dt>
             <dd class="text-sm font-semibold tabular-nums">
               {{ report.humidity === undefined ? '–' : (report.humidity | number: '1.0-0') + '%' }}
             </dd>
           </div>
           <div class="min-w-0">
-            <dt class="text-xs text-base-content/65">Wind</dt>
+            <dt class="text-xs text-base-content/65">{{ 'weather.wind' | translate }}</dt>
             <dd class="text-sm font-semibold tabular-nums">
               {{ report.windSpeed === undefined ? '–' : (report.windSpeed | number: '1.0-0') + ' km/h' }}
             </dd>
           </div>
         </dl>
         <p class="mt-3 text-[0.7rem] leading-snug text-base-content/65">
-          Powered by
+          {{ 'common.poweredBy' | translate }}
           <a
             href="https://www.weatherapi.com/"
-            title="Free Weather API"
+            [title]="'weather.freeApi' | translate"
             target="_blank"
             rel="noopener noreferrer"
             class="link"
             >WeatherAPI.com</a
-          >. Weather information displayed here is provided for general informational purposes only.
+          >. {{ 'weather.disclaimer' | translate }}
         </p>
       </div>
     }

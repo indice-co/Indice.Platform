@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '@indice/ng-auth';
+import { TranslatePipe } from '@ngx-translate/core';
 import { filter } from 'rxjs';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
@@ -19,6 +20,7 @@ import { injectSignedIn } from '../auth/auth-state';
 import { assistantName, hideAccount, hideSidebar } from '../models/brand';
 import { ConversationsStore } from '../services/conversations.store';
 import { AppSidebarComponent, RailAction } from './app-sidebar.component';
+import { LanguageSwitcherComponent } from './language-switcher.component';
 
 /** Where the desktop rail remembers whether it was left collapsed. */
 const COLLAPSED_KEY = 'dex.rail.collapsed';
@@ -33,7 +35,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterOutlet, AppSidebarComponent],
+  imports: [RouterLink, RouterOutlet, AppSidebarComponent, LanguageSwitcherComponent, TranslatePipe],
   host: {
     '(document:keydown.escape)': 'onEscape()',
   },
@@ -74,9 +76,9 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             <button
               #burger
               type="button"
-                class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
+              class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
               (click)="openDrawer(burger)"
-              aria-label="Open conversations"
+              [attr.aria-label]="'shell.openConversations' | translate"
               [attr.aria-expanded]="drawerOpen()"
             >
               <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
@@ -95,6 +97,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
           </a>
 
           <div class="ml-auto flex shrink-0 items-center gap-2">
+            <app-language-switcher />
             @if (signedIn() === false && !hideAccount()) {
               <button
                 type="button"
@@ -102,16 +105,16 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
                 [class.md:hidden]="!hideSidebar()"
                 (click)="signIn()"
               >
-                Sign in
+                {{ 'auth.signIn' | translate }}
               </button>
             }
             <!-- A guest starts over from the rail, unless there is none or no sign-in takes this spot. -->
             @if (signedIn() !== false || hideAccount() || hideSidebar()) {
               <button
                 type="button"
-                  class="btn btn-ghost btn-circle size-11 text-base-content/75"
+                class="btn btn-ghost btn-circle size-11 text-base-content/75"
                 (click)="newChat()"
-                aria-label="New chat"
+                [attr.aria-label]="'sidebar.newChat' | translate"
               >
                 <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
                   <path
@@ -133,7 +136,7 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
               class="btn btn-primary btn-sm rounded-selector px-4 shadow-none"
               (click)="signIn()"
             >
-              Sign in
+              {{ 'auth.signIn' | translate }}
             </button>
           </div>
         }
@@ -151,37 +154,37 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
             (click)="closeDrawer()"
             aria-hidden="true"
           ></div>
-      }
-      <!--
-        aria-modal is claimed only while the drawer is open — and only then is it true, because the
-        rail and main column above are inert. Closed, it is inert rather than aria-hidden:
-        aria-hidden over focusable content is a WCAG anti-pattern, and inert covers both trees.
-      -->
-      <div
-        #drawer
-        class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-base-300 shadow-xl
-               transition-transform duration-200 lg:hidden"
-        [class.-translate-x-full]="!drawerOpen()"
-        [attr.inert]="drawerOpen() ? null : ''"
-        [attr.aria-modal]="drawerOpen() ? 'true' : null"
-        tabindex="-1"
-        role="dialog"
-        aria-label="Conversations"
-      >
-        <app-sidebar #drawerSidebar
-          [sessions]="store.sessions()"
-          [activeId]="store.activeId()"
-          [loading]="store.loading()"
-          [error]="store.error()"
-          [collapsed]="false"
-          (toggle)="closeDrawer()"
-          (select)="openConversation($event)"
-          (removed)="removeConversation($event)"
-          (create)="newChat()"
-          (dismissError)="store.clearError()"
-          (navigated)="closeDrawer()"
-        />
-      </div>
+        }
+        <!--
+          aria-modal is claimed only while the drawer is open — and only then is it true, because the
+          rail and main column above are inert. Closed, it is inert rather than aria-hidden:
+          aria-hidden over focusable content is a WCAG anti-pattern, and inert covers both trees.
+        -->
+        <div
+          #drawer
+          class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-base-300 shadow-xl
+                 transition-transform duration-200 lg:hidden"
+          [class.-translate-x-full]="!drawerOpen()"
+          [attr.inert]="drawerOpen() ? null : ''"
+          [attr.aria-modal]="drawerOpen() ? 'true' : null"
+          tabindex="-1"
+          role="dialog"
+          [attr.aria-label]="'shell.conversations' | translate"
+        >
+          <app-sidebar #drawerSidebar
+            [sessions]="store.sessions()"
+            [activeId]="store.activeId()"
+            [loading]="store.loading()"
+            [error]="store.error()"
+            [collapsed]="false"
+            (toggle)="closeDrawer()"
+            (select)="openConversation($event)"
+            (removed)="removeConversation($event)"
+            (create)="newChat()"
+            (dismissError)="store.clearError()"
+            (navigated)="closeDrawer()"
+          />
+        </div>
       }
     </div>
   `,

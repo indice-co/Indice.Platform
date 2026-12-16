@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { AllowedOperation, HitlRequest } from './part-contracts';
 
@@ -13,13 +14,14 @@ import { AllowedOperation, HitlRequest } from './part-contracts';
 @Component({
   selector: 'app-chat-hitl-operation',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @if (request(); as ask) {
       <div class="flex flex-col items-start gap-2" [class.opacity-60]="locked()">
         @if (ask.text) {
           <p class="text-sm text-base-content/70">{{ ask.text }}</p>
         }
-        <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="ask.text || 'Choose an operation'">
+        <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="ask.text || ('hitl.chooseOperation' | translate)">
           @for (operation of operations(); track operation.operation) {
             <button
               type="button"
@@ -36,7 +38,7 @@ import { AllowedOperation, HitlRequest } from './part-contracts';
         @if (sending()) {
           <p class="flex items-center gap-1.5 text-xs text-base-content/60" role="status">
             <span class="loading loading-spinner loading-xs"></span>
-            Sending…
+            {{ 'hitl.sending' | translate }}
           </p>
         }
       </div>

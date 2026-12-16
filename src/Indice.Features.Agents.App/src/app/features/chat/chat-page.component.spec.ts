@@ -26,6 +26,7 @@ import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { DEX_API_BASE_URL, DexApiService } from '../../core/services/dex-api.service';
 import { ChatPageComponent } from './chat-page.component';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const API = 'https://dex.test';
 const GUEST_KEY = 'dex.guest.session';
@@ -120,6 +121,7 @@ describe('ChatPageComponent deep link startup', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: '', component: ShellComponent, children: [{ path: '', component: ChatPageComponent }] }]),
         provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
+        provideTranslateTesting(),
         { provide: HttpBackend, useClass: FakeServer },
         provideMarkdown(),
         {
@@ -258,6 +260,17 @@ describe('ChatPageComponent deep link startup', () => {
 
     expect(creates.length).toBe(0);
     expect(page().textContent).toContain('What can I help with?');
+  });
+
+  it('shows the product disclaimer and the copyright notice under a new chat', async () => {
+    await open('/?uitheme=acme');
+    await harness.fixture.whenStable();
+
+    const lines = Array.from(page().querySelectorAll('footer p')).map((line) => line.textContent?.trim());
+    expect(lines).toEqual([
+      'Dex by Indice is AI and can make mistakes.',
+      `© ${new Date().getFullYear()} Indice. All rights reserved.`,
+    ]);
   });
 
   it('grounds every conversation the page creates on the knowledge category, after the reference is spent too', async () => {
