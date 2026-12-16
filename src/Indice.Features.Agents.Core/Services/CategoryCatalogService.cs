@@ -20,6 +20,12 @@ public class CategoryCatalogService : ICategoryCatalogService
     private const int MaxSummaries = 1000;
     /// <summary>The attempts of a save that another one of the same categories (see <see cref="DbKnowledgeCategory.UpdatedAt"/>) got ahead of.</summary>
     private const int MaxConcurrencyAttempts = 3;
+    /// <summary>
+    /// How long before <see cref="DbKnowledgeCategory.SampledAt"/> a document ingested still counts as possibly missed by the sample: an
+    /// ingestion stamps its documents before it commits them, and the clocks of the instances and of the ingestion CLI may differ. Costs one
+    /// more check (of the sample only, no model call) of a category whose documents were ingested just before it was sampled.
+    /// </summary>
+    private static readonly TimeSpan IngestionSkew = TimeSpan.FromMinutes(1);
 
     private readonly AgentsDbContext _db;
     private readonly ICategoryDescriber _describer;
@@ -117,10 +123,13 @@ public class CategoryCatalogService : ICategoryCatalogService
                 row.SourceHash = null;
             }
             // The documents of the categories named changed; the others are stale when their counts or embedding model are not current, or
-            // when a document was ingested after the row was last updated, by a write that published no event (or whose event was lost).
+            // when a document was ingested after they were last sampled, by a write that published no event (or whose event was lost).
             var isStale = row.IsStale || withheld || categories is not null || row.Embedding is null || row.EmbeddingModel != _embeddingModel
-                || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public || count.LastIngestedAt > row.UpdatedAt;
-            if (withheld || row.IsStale != isStale || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public) {
+                || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public
+                || row.SampledAt is not { } sampledAt || count.LastIngestedAt > sampledAt - IngestionSkew;
+            // Saved for the categories named even when nothing else changes, so that the concurrency token advances and a regeneration that
+            // sampled them before the change discards what it generated.
+            if (withheld || categories is not null || row.IsStale != isStale || row.DocumentCount != count.Total || row.PublicDocumentCount != count.Public) {
                 row.IsStale = isStale;
                 row.DocumentCount = count.Total;
                 row.PublicDocumentCount = count.Public;
@@ -184,15 +193,16 @@ public class CategoryCatalogService : ICategoryCatalogService
         if (row is null || row.DocumentCount == 0) {
             return false;
         }
+        // Before sampling: a document ingested while sampling is then taken for a change the sample may have missed.
+        var sampledAt = DateTimeOffset.UtcNow;
         var profile = await LoadProfileAsync(row, cancellationToken);
         var hash = ComputeHash(row, profile);
         if (!force && row.SourceHash == hash && row.Embedding is not null && row.EmbeddingModel == _embeddingModel) {
-            if (row.IsStale) {
-                row.IsStale = false;
-                // Checked now, so that the documents ingested before are not taken for changes a synchronization missed.
-                row.UpdatedAt = DateTimeOffset.UtcNow;
-                await _db.SaveChangesAsync(cancellationToken);
-            }
+            // Checked now, so that the documents ingested before are not taken for changes a synchronization missed.
+            row.IsStale = false;
+            row.SampledAt = sampledAt;
+            row.UpdatedAt = DateTimeOffset.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
             return false;
         }
         if (!row.IsLocked) {
@@ -203,6 +213,7 @@ public class CategoryCatalogService : ICategoryCatalogService
         await EmbedAsync(row, profile, cancellationToken);
         row.SourceHash = ComputeHash(row, profile);
         row.IsStale = false;
+        row.SampledAt = sampledAt;
         row.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogDebug("Regenerated the knowledge category {CategoryPath}: {Description}", row.Path, row.Description);
@@ -286,11 +297,13 @@ public class CategoryCatalogService : ICategoryCatalogService
         row.IsStale = true;
         if (description is not null && row.DocumentCount > 0) {
             try {
+                var sampledAt = DateTimeOffset.UtcNow;
                 var profile = await LoadProfileAsync(row, cancellationToken);
                 await EmbedAsync(row, profile, cancellationToken);
                 // An unlocked category is regenerated once its documents change, a locked one only re-embedded.
                 row.SourceHash = ComputeHash(row, profile);
                 row.IsStale = false;
+                row.SampledAt = sampledAt;
             } catch (Exception exception) when (exception is not OperationCanceledException) {
                 _logger.LogWarning(exception, "Failed to embed the knowledge category {CategoryPath}; it stays stale.", row.Path);
             }

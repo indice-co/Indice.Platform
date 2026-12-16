@@ -164,14 +164,50 @@ public class KnowledgeCategoryTests : IDisposable
         await _catalog.RefreshAsync(cancellationToken: Token);
         Assert.Empty(await _catalog.SyncAsync(null, Token));
 
-        // Re-ingested with the same counts, by a write that published no event.
-        document.IngestedAt = DateTimeOffset.UtcNow;
+        // Sampled ten minutes ago; re-ingested with the same counts five minutes later, by a write that published no event.
+        var row = await _db.KnowledgeCategories.SingleAsync(Token);
+        row.SampledAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+        document.IngestedAt = DateTimeOffset.UtcNow.AddMinutes(-5);
         await _db.SaveChangesAsync(Token);
         var stale = await _catalog.SyncAsync(null, Token);
         await _catalog.RefreshAsync(cancellationToken: Token);
 
         Assert.Equal(["Acme"], stale);
         Assert.Empty(await _catalog.SyncAsync(null, Token));
+    }
+
+    [Fact]
+    public async Task SyncAsync_OfADocumentIngestedJustBeforeTheSample_ChecksItAgain() {
+        var document = await AddDocumentAsync("Acme", isPrivate: false);
+        await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+
+        // Stamped before the sample, committed after it: the sample may not hold it.
+        var row = await _db.KnowledgeCategories.SingleAsync(Token);
+        document.IngestedAt = row.SampledAt!.Value.AddSeconds(-5);
+        await _db.SaveChangesAsync(Token);
+
+        Assert.Equal(["Acme"], await _catalog.SyncAsync(null, Token));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_OfACategoryChangedWhileItIsGenerated_DiscardsWhatItGenerated_EvenWithTheSameCounts() {
+        await AddDocumentAsync("Acme", isPrivate: false);
+        await _catalog.SyncAsync(null, Token);
+        _describer.OnDescribe = () => {
+            // A replacement in another instance, with the same counts, of a category that is already stale.
+            using var other = NewContext();
+            var catalog = new CategoryCatalogService(other, new StubDescriber(), _embedder, TestDiscoveryCache.Create(_options), Options.Create(_options));
+            catalog.SyncAsync(["Acme"], CancellationToken.None).GetAwaiter().GetResult();
+        };
+
+        var report = await _catalog.RefreshAsync(cancellationToken: Token);
+
+        Assert.Equal(0, report.Refreshed);
+        using var check = NewContext();
+        var row = await check.KnowledgeCategories.SingleAsync(Token);
+        Assert.True(row.IsStale);
+        Assert.Null(row.Description);
     }
 
     [Fact]
@@ -436,6 +472,7 @@ public class KnowledgeCategoryTests : IDisposable
         Assert.False(KnowledgeAccess.CanReadPrivate(Guest()));
         Assert.False(KnowledgeAccess.CanReadPrivate(Principal(new Claim("http://schemas.microsoft.com/identity/claims/identityprovider", "guest"))));
         Assert.False(KnowledgeAccess.CanReadPrivate(Principal(new Claim("amr", "urn:indice:guest"))));
+        Assert.False(KnowledgeAccess.CanReadPrivate(Principal(new Claim("http://schemas.microsoft.com/claims/authnmethodsreferences", "urn:indice:guest"))));
         Assert.True(KnowledgeAccess.CanReadPrivate(SignedIn()));
         Assert.True(KnowledgeAccess.CanReadPrivate(Principal(new Claim("idp", "local"))));
     }
@@ -489,6 +526,7 @@ public class KnowledgeCategoryTests : IDisposable
 
         Assert.Contains("[Embedding] vector(1536) NULL", table);
         Assert.Contains("[Keywords] nvarchar(max) NULL", table);
+        Assert.Contains("[SampledAt] datetimeoffset NULL", table);
         Assert.Contains("[Path] nvarchar(256) NOT NULL", table);
         Assert.Contains("CREATE UNIQUE INDEX [IX_KnowledgeCategory_Path] ON [dex].[KnowledgeCategory] ([Path]);", script);
     }

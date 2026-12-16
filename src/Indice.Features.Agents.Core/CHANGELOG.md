@@ -26,7 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (`BatchSize` 100, `BatchTimeout` 10 seconds), deepest first so that a parent is described from current subcategories. It also
     synchronizes the whole catalog when the host starts and every `SweepInterval` (15 minutes, `00:00:00` turns the sweep off),
     on a fixed schedule that the hints do not postpone. The sweep picks up documents written without the event (e.g. by the
-    ingestion CLI): a category is stale when its counts changed or a document under it was ingested after it was last updated.
+    ingestion CLI): a category is stale when its counts changed or a document under it was ingested after its content was last
+    sampled (`SampledAt`, with a one-minute margin for the commit of an ingestion and for clock differences; a document ingested
+    within it costs one more check of the sample, no model call).
     `Enabled: false` turns it off. A synchronization recounts only the top-level branches of the categories of the event.
   - A category whose sampled content did not change is not described again (`SourceHash`), so ingesting the same documents again
     costs no model calls. A category with no documents left is removed, unless it is locked.
@@ -43,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AgentsConstants.PromptDefaults.CategoryDescriber`, `Prompts/CategoryDescriber.txt` overrides it) and the `KnowledgeCategory` model.
 - In a farm, every instance runs the worker; two instances may describe the same category at once. `UpdatedAt` is the concurrency
   token of a row: the first one to save wins and the other discards what it generated, so a regeneration never overwrites a
-  curation (or a lock) saved while it was generating.
+  curation (or a lock) saved while it was generating. A synchronization for an event saves the rows of its categories even when
+  their counts did not change, so a regeneration that sampled the documents before a replacement discards what it generated.
 
 ### Changed the master intent router to judge what is in scope by the categories of the knowledge base.
 - The domains of the `knowledge` agent are now its categories: the router prompt lists them relative to the conversation's
@@ -81,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the retriever.
 
 ### Changed private documents to be searched and shown only to signed-in users that are not guests.
-- Anonymous users and guests (`idp: guest` or `amr: urn:indice:guest`) get answers from the public documents only: retrieval,
+- Anonymous users and guests (`idp: guest` or `amr: urn:indice:guest`, also under the claim types the JWT handler maps them to)
+  get answers from the public documents only: retrieval,
   the category matching of the retriever, the categories the router lists for the `knowledge` agent and the outline of the intent
   classifier leave the private documents (and the categories with private documents only) out. Previously retrieval searched the
   private chunks for every user, and only the sources endpoint kept them from anonymous users.
@@ -130,6 +134,7 @@ CREATE TABLE [dex].[KnowledgeCategory] (
     [IsStale] BIT NOT NULL,
     [Embedding] VECTOR(1536) NULL,
     [EmbeddingModel] NVARCHAR(128) NULL,
+    [SampledAt] DATETIMEOFFSET NULL,
     [UpdatedAt] DATETIMEOFFSET NOT NULL,
     CONSTRAINT [PK_KnowledgeCategory] PRIMARY KEY ([Id])
 );

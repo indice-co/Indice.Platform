@@ -12,8 +12,9 @@ public static class KnowledgeAccess
     /// <summary>The <c>amr</c> claim of the guest identities.</summary>
     public const string GuestAuthenticationMethod = "urn:indice:guest";
 
-    // The claim type of 'idp' when a host leaves the inbound claim mapping of JWT bearer on.
+    // The claim types of 'idp' and 'amr' when a host leaves the inbound claim mapping of JWT bearer on.
     private const string MappedIdentityProviderClaimType = "http://schemas.microsoft.com/identity/claims/identityprovider";
+    private const string MappedAuthenticationMethodClaimType = "http://schemas.microsoft.com/claims/authnmethodsreferences";
 
     /// <summary>
     /// Whether <paramref name="user"/> may read private documents: an authenticated user that is not a guest. Anonymous callers and guests
@@ -25,6 +26,7 @@ public static class KnowledgeAccess
         }
         return !user.HasClaim(BasicClaimTypes.IdentityProvider, GuestIdentityProvider)
             && !user.HasClaim(MappedIdentityProviderClaimType, GuestIdentityProvider)
-            && !user.HasClaim("amr", GuestAuthenticationMethod);
+            && !user.HasClaim("amr", GuestAuthenticationMethod)
+            && !user.HasClaim(MappedAuthenticationMethodClaimType, GuestAuthenticationMethod);
     }
 }

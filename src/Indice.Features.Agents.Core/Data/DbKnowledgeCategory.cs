@@ -48,6 +48,12 @@ public class DbKnowledgeCategory
     /// <summary>The embedding model <see cref="Embedding"/> was generated with.</summary>
     public string? EmbeddingModel { get; set; }
 
+    /// <summary>
+    /// When the documents were last sampled for <see cref="SourceHash"/>; <c>null</c> until they are. A document ingested after it (by a write
+    /// that published no event) is a change the sample may have missed. Kept apart from <see cref="UpdatedAt"/>, which is set when saved.
+    /// </summary>
+    public DateTimeOffset? SampledAt { get; set; }
+
     /// <summary>When the row was last updated; the concurrency token of the row.</summary>
     public DateTimeOffset UpdatedAt { get; set; }
 }
