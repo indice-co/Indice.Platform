@@ -1058,6 +1058,9 @@
   <data name="Clients.Urls.InvalidOriginTip" xml:space="preserve">
     <value>Μη έγκυρο CORS origin: χρησιμοποιήστε μόνο scheme, host και port</value>
   </data>
+  <data name="Clients.Urls.InvalidRedirectTip" xml:space="preserve">
+    <value>Μη έγκυρο redirect URL: χρησιμοποιήστε απόλυτο URL χωρίς fragment· τα schemes javascript, data, vbscript, file και blob δεν επιτρέπονται</value>
+  </data>
   <data name="Clients.Urls.PostLogout" xml:space="preserve">
     <value>Μετά την αποσύνδεση</value>
   </data>

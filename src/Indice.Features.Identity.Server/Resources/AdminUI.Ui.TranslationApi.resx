@@ -1055,6 +1055,9 @@
   <data name="Clients.Urls.InvalidOriginTip" xml:space="preserve">
     <value>Not a valid CORS origin: use scheme, host and port only</value>
   </data>
+  <data name="Clients.Urls.InvalidRedirectTip" xml:space="preserve">
+    <value>Not a valid redirect URL: use an absolute URL without a fragment; javascript, data, vbscript, file and blob schemes are not allowed</value>
+  </data>
   <data name="Clients.Urls.PostLogout" xml:space="preserve">
     <value>Post logout</value>
   </data>
