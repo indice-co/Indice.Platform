@@ -32,6 +32,9 @@ public class AgentsDbContext : DbContext
     /// <summary>Curated conversation starters, per category and language.</summary>
     public DbSet<DbPromptSuggestion> PromptSuggestions => Set<DbPromptSuggestion>();
 
+    /// <summary>The catalog of the category paths of the knowledge base: what each covers, with one embedding per category.</summary>
+    public DbSet<DbKnowledgeCategory> KnowledgeCategories => Set<DbKnowledgeCategory>();
+
     /// <inheritdoc/>
     protected override void OnModelCreating(ModelBuilder modelBuilder) {
         base.OnModelCreating(modelBuilder);

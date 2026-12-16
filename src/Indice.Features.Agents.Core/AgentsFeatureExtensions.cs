@@ -3,8 +3,10 @@ using Azure.AI.OpenAI;
 using Azure.Messaging;
 using Duende.AccessTokenManagement;
 using Google.Protobuf;
+using Indice.Events;
 using Indice.Features.Agents.Core;
 using Indice.Features.Agents.Core.Data;
+using Indice.Features.Agents.Core.Events;
 using Indice.Features.Agents.Core.Extensions;
 using Indice.Features.Agents.Core.Models;
 using Indice.Features.Agents.Core.Services;
@@ -101,6 +103,12 @@ public static class AgentsFeatureExtensions
         services.AddHybridCache();
         services.TryAddSingleton<KnowledgeDiscoveryCache>();
         services.TryAddTransient<IKnowledgeDiscoveryService, KnowledgeDiscoveryService>();
+        // The category catalog follows the documents through the platform event that DocumentsService publishes.
+        services.AddDefaultPlatformEventService();
+        services.TryAddTransient<ICategoryDescriber, LlmCategoryDescriber>();
+        services.TryAddTransient<ICategoryCatalogService, CategoryCatalogService>();
+        services.TryAddSingleton<CategoryRefreshQueue>();
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IPlatformEventHandler<KnowledgeDocumentsChangedEvent>, CategoryCatalogEventHandler>());
         services.TryAddScoped<PersistedCheckpointStore>();
         services.TryAddScoped(sp => CheckpointManager.CreateJson(sp.GetRequiredService<PersistedCheckpointStore>()));
         services.TryAddTransient<IUsageGuardService, UsageGuardService>();

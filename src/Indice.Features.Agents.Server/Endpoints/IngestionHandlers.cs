@@ -128,4 +128,44 @@ internal static class IngestionHandlers
     /// <summary>Removes a curated conversation starter.</summary>
     public static async Task<Results<NoContent, NotFound>> DeleteSuggestion(Guid suggestionId, IPromptSuggestionsService suggestions, CancellationToken cancellationToken)
         => await suggestions.DeleteAsync(suggestionId, cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();
+
+    /// <summary>Lists the categories of the knowledge base, optionally of a category path (and the ones nested under it).</summary>
+    public static async Task<Results<Ok<ResultSet<KnowledgeCategory>>, ValidationProblem>> ListCategories([AsParameters] ListOptions options, string? category,
+        ICategoryCatalogService catalog, CancellationToken cancellationToken) {
+        if (CategoryPath.Normalize(category)?.Length > CategoryPath.MaxLength) {
+            return TypedResults.ValidationProblem(ValidationErrors.AddError(nameof(category), $"The category must be at most {CategoryPath.MaxLength} characters."));
+        }
+        return TypedResults.Ok(await catalog.ListAsync(options, category, cancellationToken));
+    }
+
+    /// <summary>Curates what a category of the knowledge base covers.</summary>
+    public static async Task<Results<Ok<KnowledgeCategory>, NotFound, ValidationProblem>> UpdateCategory(Guid categoryId, [FromBody] KnowledgeCategoryUpdateRequest request,
+        ICategoryCatalogService catalog, CancellationToken cancellationToken) {
+        var errors = ValidationErrors.Create();
+        var description = request.Description?.Trim();
+        if (description?.Length > KnowledgeCategory.DescriptionMaxLength) {
+            errors.AddError(nameof(request.Description), $"The description must be at most {KnowledgeCategory.DescriptionMaxLength} characters.");
+        } else if (request.IsLocked && string.IsNullOrEmpty(description)) {
+            errors.AddError(nameof(request.Description), "A locked category needs a description.");
+        }
+        if (request.Keywords?.Count > KnowledgeCategory.MaxKeywords) {
+            errors.AddError(nameof(request.Keywords), $"At most {KnowledgeCategory.MaxKeywords} keywords are allowed.");
+        }
+        if (request.Keywords?.Any(keyword => keyword?.Trim().Length > KnowledgeCategory.KeywordMaxLength) == true) {
+            errors.AddError(nameof(request.Keywords), $"Each keyword must be at most {KnowledgeCategory.KeywordMaxLength} characters.");
+        }
+        if (errors.Count > 0) {
+            return TypedResults.ValidationProblem(errors);
+        }
+        var category = await catalog.UpdateAsync(categoryId, description, request.Keywords, request.IsLocked, cancellationToken);
+        return category is null ? TypedResults.NotFound() : TypedResults.Ok(category);
+    }
+
+    /// <summary>Synchronizes the categories of the knowledge base with the documents and regenerates the stale ones (every one with <paramref name="force"/>).</summary>
+    public static async Task<Ok<CategoryRefreshReport>> RefreshCategories(ICategoryCatalogService catalog, CancellationToken cancellationToken, bool force = false) {
+        var stale = await catalog.SyncAsync(categories: null, cancellationToken);
+        var report = await catalog.RefreshAsync(paths: null, force, cancellationToken);
+        report.Stale = stale;
+        return TypedResults.Ok(report);
+    }
 }

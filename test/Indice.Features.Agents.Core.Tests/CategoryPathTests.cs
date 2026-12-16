@@ -37,7 +37,7 @@ public class CategoryPathTests
     public async Task SearchAsync_WithCategoryScope_FiltersDocumentCategoryByPath() {
         var capture = new CommandCapture();
         await using var db = CreateDbContext(capture);
-        var service = new DocumentsService(db, Options.Create(new AgentsOptions()), new NoOpSourceLinkGenerator(), NewCache());
+        var service = new DocumentsService(db, Options.Create(new AgentsOptions()), new NoOpSourceLinkGenerator(), NewCache(), new RecordingPlatformEventService());
 
         await Assert.ThrowsAsync<CommandCapturedException>(() => service.SearchAsync(new float[8], new RetrievalFilters { CategoryScope = "/Acme_100%/" },
             topK: 5, minScore: 0.5, TestContext.Current.CancellationToken));
@@ -50,7 +50,7 @@ public class CategoryPathTests
     public async Task SearchAsync_WithoutCategoryScope_DoesNotFilterDocumentCategory() {
         var capture = new CommandCapture();
         await using var db = CreateDbContext(capture);
-        var service = new DocumentsService(db, Options.Create(new AgentsOptions()), new NoOpSourceLinkGenerator(), NewCache());
+        var service = new DocumentsService(db, Options.Create(new AgentsOptions()), new NoOpSourceLinkGenerator(), NewCache(), new RecordingPlatformEventService());
 
         await Assert.ThrowsAsync<CommandCapturedException>(() => service.SearchAsync(new float[8], new RetrievalFilters(),
             topK: 5, minScore: 0.5, TestContext.Current.CancellationToken));

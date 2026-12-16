@@ -238,6 +238,20 @@ public static class AgentsConstants
             - It is not a source of facts. Ground every factual answer in the provided documentation or context.
             """;
 
+        /// <summary>
+        /// Prompt template that describes a category of the knowledge base from a sample of its documents (returns a description and
+        /// keywords as JSON). <c>language</c> is the language of the description, <c>maxKeywords</c> and <c>keywordMaxLength</c> bound
+        /// the keywords. A host can override it in <c>Prompts/CategoryDescriber.txt</c>.
+        /// </summary>
+        public const string CategoryDescriber = """
+            You describe one category of the knowledge base of an enterprise assistant, so that the assistant knows which questions the category answers.
+            The user message holds the CATEGORY path and samples of what its documents hold: their SUBCATEGORIES, DOCUMENT TITLES, SECTIONS (heading paths) and the QUESTIONS its FAQ documents answer. Any of them may be missing, and the samples do not list everything.
+            Return ONLY a JSON object with these fields:
+            - Description: ONE phrase of at most 30 words, written in the language "{{language}}", naming the subjects the category covers and what a user can ask about them, e.g. "Debit and credit cards: issuing, activation, limits, fees and lost or stolen cards." Name subjects, not documents, and do not start with "This category".
+            - Keywords: at most {{maxKeywords}} short terms a user would type when asking about the category: product and service names, codes, abbreviations and subjects. Keep them in the language the documents use, and add the "{{language}}" equivalent of the most important ones when that language differs. Each at most {{keywordMaxLength}} characters, no duplicates, no generic words such as "information" or "FAQ".
+            Ground both in the user message: never invent products, services or subjects it does not mention.
+            """;
+
         /// <summary>Prompt template for rewriting user queries.</summary>
         public const string QueryRewriter = """
             You are a query rewriter for a retrieval system. The user message may contain a HISTORY: block with the recent conversation (oldest-first) before the question. Produce alternative phrasings of the question that preserve its meaning but vary the surface form (synonyms, related concepts, formal vs casual). Every rewrite MUST be a standalone, self-contained search query: resolve pronouns, ellipsis, and references like "that" or "the second one" using the HISTORY — a rewrite must make sense to someone who has not seen the conversation. Return a JSON object { "queries": ["...", "..."] }. Do not include the original question; only rewrites.

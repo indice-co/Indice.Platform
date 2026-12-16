@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
+using Indice.Events;
 using Indice.Features.Agents.Core.Data;
+using Indice.Features.Agents.Core.Events;
 using Indice.Features.Agents.Core.Models;
 using Indice.Features.Agents.Core.Workflows.Ingestion;
 using Microsoft.Data.SqlTypes;
@@ -14,14 +16,17 @@ public class DocumentsService : IDocumentsService
     private readonly AgentsDbContext _db;
     private readonly ISourceLinkGenerator _sourceLinkGenerator;
     private readonly KnowledgeDiscoveryCache _discoveryCache;
+    private readonly IPlatformEventService _events;
     private readonly string _embeddingModel;
     private readonly int _embeddingDimensions;
 
     /// <summary>Creates a new <see cref="DocumentsService"/>.</summary>
-    public DocumentsService(AgentsDbContext db, IOptions<AgentsOptions> options, ISourceLinkGenerator sourceLinkGenerator, KnowledgeDiscoveryCache discoveryCache) {
+    /// <remarks>Publishes a <see cref="KnowledgeDocumentsChangedEvent"/> on <paramref name="events"/> once a change is committed.</remarks>
+    public DocumentsService(AgentsDbContext db, IOptions<AgentsOptions> options, ISourceLinkGenerator sourceLinkGenerator, KnowledgeDiscoveryCache discoveryCache, IPlatformEventService events) {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _sourceLinkGenerator = sourceLinkGenerator ?? throw new ArgumentNullException(nameof(sourceLinkGenerator));
         _discoveryCache = discoveryCache ?? throw new ArgumentNullException(nameof(discoveryCache));
+        _events = events ?? throw new ArgumentNullException(nameof(events));
         _embeddingModel = options.Value.AzureOpenAI.Deployments.Embedding ?? string.Empty;
         _embeddingDimensions = options.Value.AzureOpenAI.EmbeddingDimensions;
     }
@@ -54,7 +59,13 @@ public class DocumentsService : IDocumentsService
     public async Task<Guid> ReplaceAsync(Guid? existingDocumentId, IngestedDocument document, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken) {
         await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
+        string? previousCategory = null;
         if (existingDocumentId is Guid existingId) {
+            // A replacement may move the document to another category, whose counts change too.
+            previousCategory = await _db.Set<DbDocument>()
+                .Where(d => d.Id == existingId)
+                .Select(d => d.Category)
+                .FirstOrDefaultAsync(cancellationToken);
             await _db.Set<DbChunk>()
                 .Where(c => c.DocumentId == existingId)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -107,6 +118,7 @@ public class DocumentsService : IDocumentsService
         await tx.CommitAsync(cancellationToken);
         // Not cancelled once committed, so that the starters and outlines do not outlive the change.
         await _discoveryCache.InvalidateAsync(CancellationToken.None);
+        await _events.Publish(KnowledgeDocumentsChangedEvent.Replaced(docId, document.Category, previousCategory));
         return docId;
     }
 
@@ -201,6 +213,7 @@ public class DocumentsService : IDocumentsService
         await _db.Set<DbChunk>().ExecuteDeleteAsync();
         await _db.Set<DbDocument>().ExecuteDeleteAsync();
         await _discoveryCache.InvalidateAsync();
+        await _events.Publish(KnowledgeDocumentsChangedEvent.Cleared());
     }
 
 }
