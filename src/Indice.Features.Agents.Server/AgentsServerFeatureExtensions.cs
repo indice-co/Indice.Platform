@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -63,7 +64,9 @@ public static class AgentsServerFeatureExtensions
     }
 
     /// <summary>
-    /// Registers the Ingestion feature, including the ingestion pipeline, the documents service and the prompt suggestions service.
+    /// Registers the Ingestion feature, including the ingestion pipeline, the documents service, the prompt suggestions service and the
+    /// worker that regenerates the categories of the knowledge base (<see cref="CategoryRefreshHostedService"/>, turned off by
+    /// <c>Dex:Discovery:CategoryRefresh:Enabled</c>).
     /// </summary>
     /// <param name="services"></param>
     /// <returns></returns>
@@ -71,6 +74,7 @@ public static class AgentsServerFeatureExtensions
         services.TryAddTransient<IIngestionPipeline, IngestionPipeline>();
         services.TryAddTransient<IDocumentsService, DocumentsService>();
         services.TryAddTransient<IPromptSuggestionsService, PromptSuggestionsService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CategoryRefreshHostedService>());
         return services;
     }
 
