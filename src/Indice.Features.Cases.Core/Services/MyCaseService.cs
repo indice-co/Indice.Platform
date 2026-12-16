@@ -414,7 +414,7 @@ internal class MyCaseService : BaseCaseService, IMyCaseService
             options.Sort = $"{nameof(MyCasePartial.Created)}-";
         }
 
-        if (filter?.Data != null && filter?.Data.Length > 0) {
+        if (filter?.Data != null && filter.Data.Length > 0) {
             // Execute the query with all the previous "my cases" filters and 
             // select the case Ids
             var caseIds = await dbCaseQueryable.Select(x => x.Id).ToListAsync();
