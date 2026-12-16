@@ -1,8 +1,11 @@
 import { LucideAppWindow, LucideCpu, LucideGlobe, LucideIcon, LucideMonitorSmartphone, LucideServer, LucideTabletSmartphone } from '@lucide/angular';
 import { ClientType } from 'src/app/core/services/identity-api.service';
 
-/** Loose URL check kept from the previous UI: scheme optional, `localhost` or a dotted host, optional port and path. */
-export const URL_PATTERN = /(?:^|\s)((https?:\/\/)?(?:localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(\/\S*)?)/;
+/**
+ * Loose URL check kept from the previous UI: scheme optional, `localhost` or a dotted host, optional port and path.
+ * Also accepts private-use URI schemes used by native apps (RFC 8252 §7.1), e.g. `com.example.app:/callback` or `my-app://callback`.
+ */
+export const URL_PATTERN = /(?:^|\s)((https?:\/\/)?(?:localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(\/\S*)?)|^[a-z][a-z\d+.-]*:\/\/?[^\s/]\S*$/i;
 
 /** A valid CORS origin: scheme, host and optional port, nothing else. */
 export const ORIGIN_PATTERN = /^https?:\/\/(?=.{1,254}(?::|$))(?:(?!\d|-)(?![a-z0-9\-]{1,62}-(?:\.|:|$))[a-z0-9\-]{1,63}\b(?!\.$)\.?)+(:\d+)?$/i;
