@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthGuestService } from '../auth/auth-guest.service';
 import { AppSidebarComponent } from '../layout/app-sidebar.component';
 import { LanguageSwitcherComponent } from '../layout/language-switcher.component';
-import { assistantName, brandLogo, hideSidebar } from '../models/brand';
+import { assistantName, hideSidebar } from '../models/brand';
 import { ConversationsStore } from '../services/conversations.store';
 import { EmbedBridgeService } from './embed-bridge.service';
 
