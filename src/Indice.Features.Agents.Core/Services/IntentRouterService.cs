@@ -139,20 +139,20 @@ public class IntentRouterService
             };
         }
         // System-one first; null means it is off, failed or unsure — the Reasoning-model agent decides instead.
-        var categoryScope = GetCategoryScope(message);
-        var domains = await GetDomainsAsync(categoryScope, message.Text, cancellationToken);
-        return await RouteWithSystemOneAsync(message, chatOptions.ConversationId, categoryScope, domains, cancellationToken)
+        var domainsContext = new AgentDomainsContext(GetCategoryScope(message), message.Text, _serviceProvider.GetService<AgentsClaimsPrincipalSelector>()?.Invoke());
+        var domains = await GetDomainsAsync(domainsContext, cancellationToken);
+        return await RouteWithSystemOneAsync(message, chatOptions.ConversationId, domainsContext, domains, cancellationToken)
             ?? await RouteWithLlmAsync(message, chatOptions.ConversationId, domains, cancellationToken);
     }
 
     /// <summary>The domains of every routable agent: its static <see cref="AgentInfo.Domains"/> and those of its <see cref="IAgentDomainsProvider"/> services.</summary>
-    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetDomainsAsync(string? categoryScope, string? text, CancellationToken cancellationToken) {
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetDomainsAsync(AgentDomainsContext context, CancellationToken cancellationToken) {
         var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var agent in _registry.RoutableTargets()) {
             var domains = new List<string>(agent.Domains ?? []);
             foreach (var provider in _serviceProvider.GetKeyedServices<IAgentDomainsProvider>(agent.Name)) {
                 try {
-                    domains.AddRange(await provider.GetDomainsAsync(categoryScope, text, cancellationToken));
+                    domains.AddRange(await provider.GetDomainsAsync(context, cancellationToken));
                 } catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested) {
                     _logger.LogWarning(exception, "Failed to get the domains of agent {AgentName}; routing without them.", agent.Name);
                 }
@@ -163,11 +163,11 @@ public class IntentRouterService
     }
 
     /// <summary>Whether one of the <see cref="IAgentDomainsProvider"/> services of the routable agents covers the message.</summary>
-    private async Task<bool> IsCoveredAsync(string? categoryScope, string text, CancellationToken cancellationToken) {
+    private async Task<bool> IsCoveredAsync(AgentDomainsContext context, CancellationToken cancellationToken) {
         foreach (var agent in _registry.RoutableTargets()) {
             foreach (var provider in _serviceProvider.GetKeyedServices<IAgentDomainsProvider>(agent.Name)) {
                 try {
-                    if (await provider.CoversAsync(categoryScope, text, cancellationToken)) {
+                    if (await provider.CoversAsync(context, cancellationToken)) {
                         _logger.LogDebug("The domains of agent {AgentName} cover the message.", agent.Name);
                         return true;
                     }
@@ -203,7 +203,7 @@ public class IntentRouterService
         }
     }
 
-    private async Task<RouteDecision?> RouteWithSystemOneAsync(ChatMessage message, string? conversationId, string? categoryScope,
+    private async Task<RouteDecision?> RouteWithSystemOneAsync(ChatMessage message, string? conversationId, AgentDomainsContext domainsContext,
         IReadOnlyDictionary<string, IReadOnlyList<string>> domains, CancellationToken cancellationToken) {
         if (!_systemOneEnabled) {
             return null;
@@ -252,7 +252,7 @@ public class IntentRouterService
         }
         if (!inScopeAnswer.IsTrue) {
             // A rejection is final only when no agent's domains cover the message; otherwise the LLM, which reads them in full, decides.
-            if (await IsCoveredAsync(categoryScope, message.Text, cancellationToken)) {
+            if (await IsCoveredAsync(domainsContext, cancellationToken)) {
                 _logger.LogDebug("System-one finds the message out of scope, but the domains of an agent cover it; falling back to the LLM.");
                 return null;
             }

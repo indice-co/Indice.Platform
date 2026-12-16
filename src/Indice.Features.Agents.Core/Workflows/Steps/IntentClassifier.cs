@@ -26,17 +26,21 @@ public sealed class IntentClassifier : Executor<ChatMessage, IntentOutput>
     private readonly string _model;
     private readonly HashSet<string> _tools;
     private readonly IKnowledgeDiscoveryService _discovery;
+    private readonly AgentsClaimsPrincipalSelector? _currentUser;
 
     /// <summary>Creates a new <see cref="IntentClassifier"/>.</summary>
+    /// <remarks>Without <paramref name="currentUser"/>, every caller is anonymous and reads the public documents only.</remarks>
     public IntentClassifier(
         [FromKeyedServices(nameof(AgentsOptions.AzureOpenAIDeployments.Reasoning))] IChatClient chatClient,
         IOptions<AgentsOptions> options,
         IOptions<ModelsOptions> models, IPromptTemplateRenderer prompts,
         ConversationStoreChatHistoryProvider historyProvider,
         [FromKeyedServices(AgentsConstants.AgentNames.Knowledge)] IEnumerable<AITool> tools,
-        IKnowledgeDiscoveryService discovery) : base("IntentClassifier") {
+        IKnowledgeDiscoveryService discovery,
+        AgentsClaimsPrincipalSelector? currentUser = null) : base("IntentClassifier") {
         _options = options.Value;
         _discovery = discovery;
+        _currentUser = currentUser;
         _model = _options.AzureOpenAI.Deployments.Reasoning!;
         _tools = [.. tools.Select(tool => tool.Name)];
         var chatOptions = models.Value.BaseReasoningModelOptions.Clone();
@@ -70,8 +74,9 @@ public sealed class IntentClassifier : Executor<ChatMessage, IntentOutput>
         ConversationStoreChatHistoryProvider.SetSessionId(agentSession, Guid.Parse(conversationId));
         // The conversation's grounding category scopes every retrieval, whatever the classifier makes of the question.
         var categoryScope = message.TryGetAdditionalProperty<ChatTopic>(nameof(ChatTopic), out var topic) ? topic.Category : null;
-        // Private documents count too: they are answered from, and this outline only steers the classification.
-        var outline = await _discovery.GetOutlineAsync(categoryScope, includePrivate: true, cancellationToken);
+        // Anonymous callers and guests are answered from the public documents only, so only those are in scope for them.
+        var includePrivate = KnowledgeAccess.CanReadPrivate(_currentUser?.Invoke());
+        var outline = await _discovery.GetOutlineAsync(categoryScope, includePrivate, cancellationToken);
         var response = await _agent.RunAsync<IntentResult>(outline.FormatPrompt(question), agentSession, cancellationToken: cancellationToken);
         if (response.Usage is not null) {
             await context.AddEventAsync(new AgentResponseUpdateEvent(Id, new AgentResponseUpdate(ChatRole.Assistant, [new UsageContent(response.Usage)])), cancellationToken);
@@ -81,7 +86,7 @@ public sealed class IntentClassifier : Executor<ChatMessage, IntentOutput>
         // The language the user writes in picks the language of what is offered to them (e.g. the conversation starters).
         var language = _options.Taxonomy.Languages.FirstOrDefault(allowed => string.Equals(allowed, result.Language, StringComparison.OrdinalIgnoreCase));
         // Retrieval is not filtered by language yet: how to use it there depends on business requirements still to come.
-        var filters = new RetrievalFilters { Language = null, CategoryScope = categoryScope };
+        var filters = new RetrievalFilters { Language = null, CategoryScope = categoryScope, IncludePrivate = includePrivate };
         var intent = new Intent {
             Type = string.IsNullOrWhiteSpace(result.Type) ? "question" : result.Type,
             Language = language,

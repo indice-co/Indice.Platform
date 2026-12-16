@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Indice.Events;
 using Indice.Features.Agents.Core.Data;
 using Indice.Features.Agents.Core.Events;
@@ -303,10 +304,45 @@ public class KnowledgeCategoryTests : IDisposable
         _options.Discovery.MaxRouterCategories = 3;
         var provider = new KnowledgeDomainsProvider(catalog, _embedder, Options.Create(_options));
 
-        var domains = await provider.GetDomainsAsync(null, "Tell me about Z", Token);
+        var domains = await provider.GetDomainsAsync(new AgentDomainsContext(null, "Tell me about Z", SignedIn()), Token);
 
         Assert.Equal(["A: About A (a)", "B: About B (b)", "B/Z: About B/Z (b)"], domains);
     }
+
+    [Fact]
+    public async Task DomainsProvider_ListsTheCategoriesOfPrivateDocumentsOnly_ToSignedInUsers() {
+        await AddDocumentAsync("Acme/Public", isPrivate: false);
+        await AddDocumentAsync("Acme/Internal", isPrivate: true);
+        await _catalog.SyncAsync(null, Token);
+        await _catalog.RefreshAsync(cancellationToken: Token);
+        var provider = new KnowledgeDomainsProvider(_catalog, _embedder, Options.Create(_options));
+
+        var guest = await provider.GetDomainsAsync(new AgentDomainsContext("Acme", null, Guest()), Token);
+        var anonymous = await provider.GetDomainsAsync(new AgentDomainsContext("Acme", null, null), Token);
+        var user = await provider.GetDomainsAsync(new AgentDomainsContext("Acme", null, SignedIn()), Token);
+
+        Assert.DoesNotContain(guest, domain => domain.StartsWith("Internal", StringComparison.Ordinal));
+        Assert.Contains(guest, domain => domain.StartsWith("Public", StringComparison.Ordinal));
+        Assert.Equal(guest, anonymous);
+        Assert.Contains(user, domain => domain.StartsWith("Internal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CanReadPrivate_OnlySignedInUsersThatAreNotGuests() {
+        Assert.False(KnowledgeAccess.CanReadPrivate(null));
+        Assert.False(KnowledgeAccess.CanReadPrivate(new ClaimsPrincipal(new ClaimsIdentity())));
+        Assert.False(KnowledgeAccess.CanReadPrivate(Guest()));
+        Assert.False(KnowledgeAccess.CanReadPrivate(Principal(new Claim("http://schemas.microsoft.com/identity/claims/identityprovider", "guest"))));
+        Assert.False(KnowledgeAccess.CanReadPrivate(Principal(new Claim("amr", "urn:indice:guest"))));
+        Assert.True(KnowledgeAccess.CanReadPrivate(SignedIn()));
+        Assert.True(KnowledgeAccess.CanReadPrivate(Principal(new Claim("idp", "local"))));
+    }
+
+    private static ClaimsPrincipal Principal(params Claim[] claims) => new(new ClaimsIdentity([new Claim("sub", "user"), .. claims], authenticationType: "Bearer"));
+
+    private static ClaimsPrincipal SignedIn() => Principal();
+
+    private static ClaimsPrincipal Guest() => Principal(new Claim("idp", KnowledgeAccess.GuestIdentityProvider));
 
     [Theory]
     [InlineData(0.5, false, true)]
@@ -316,7 +352,7 @@ public class KnowledgeCategoryTests : IDisposable
         var catalog = new FixedMatchCatalog(_catalog, [new CategoryMatch("Acme", 1, "About Acme.", [], similarity, namesKeyword)]);
         var provider = new KnowledgeDomainsProvider(catalog, _embedder, Options.Create(_options));
 
-        Assert.Equal(expected, await provider.CoversAsync(null, "Anything", Token));
+        Assert.Equal(expected, await provider.CoversAsync(new AgentDomainsContext(null, "Anything", null), Token));
     }
 
     [Fact]
@@ -407,7 +443,7 @@ public class KnowledgeCategoryTests : IDisposable
         public Task<Indice.Types.ResultSet<KnowledgeCategory>> ListAsync(Indice.Types.ListOptions options, string? category = null, CancellationToken cancellationToken = default) => inner.ListAsync(options, category, cancellationToken);
         public Task<KnowledgeCategory?> UpdateAsync(Guid id, string? description, IEnumerable<string>? keywords, bool isLocked, CancellationToken cancellationToken = default) => inner.UpdateAsync(id, description, keywords, isLocked, cancellationToken);
         public Task<KnowledgeCategorySummaries> GetSummariesAsync(string? categoryScope, bool includePrivate, CancellationToken cancellationToken = default) => inner.GetSummariesAsync(categoryScope, includePrivate, cancellationToken);
-        public Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, int take, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, bool includePrivate, int take, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<CategoryMatch>>(matches.Take(take).ToList());
     }
 

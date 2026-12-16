@@ -55,13 +55,13 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
         foreach (var query in queryRewriteOutput.RewrittenQueries) {
             // Embedding dimensions are configured once on the generator registration (AddAgentsCore).
             var vector = await _embedder.GenerateVectorAsync(query, cancellationToken: cancellationToken);
-            var categories = await SelectCategoriesAsync(vector, query, filters.CategoryScope, cancellationToken);
+            var categories = await SelectCategoriesAsync(vector, query, filters, cancellationToken);
             var lists = new List<IReadOnlyList<RetrievedChunk>>();
             if (categories.Count == 0) {
                 lists.Add(await _documentsService.SearchAsync(vector, filters, fetch, retrieval.MinScore, cancellationToken));
             } else {
                 foreach (var category in categories) {
-                    var categoryFilters = new RetrievalFilters { Language = filters.Language, CategoryScope = category };
+                    var categoryFilters = new RetrievalFilters { Language = filters.Language, CategoryScope = category, IncludePrivate = filters.IncludePrivate };
                     lists.Add(await _documentsService.SearchAsync(vector, categoryFilters, fetch, retrieval.MinScore, cancellationToken));
                 }
                 var globalCandidates = retrieval.CategoryRouting.GlobalCandidates;
@@ -84,7 +84,7 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
     }
 
     /// <summary>The categories to search for a query; none (search the whole scope) when category routing is off, nothing matches, or matching fails.</summary>
-    private async Task<IReadOnlyList<string>> SelectCategoriesAsync(ReadOnlyMemory<float> vector, string query, string? categoryScope, CancellationToken cancellationToken) {
+    private async Task<IReadOnlyList<string>> SelectCategoriesAsync(ReadOnlyMemory<float> vector, string query, RetrievalFilters filters, CancellationToken cancellationToken) {
         var routing = _options.Retrieval.CategoryRouting;
         if (!routing.Enabled || routing.MaxCategories <= 0) {
             return [];
@@ -92,7 +92,7 @@ public sealed class Retriever : Executor<QueryRewriteOutput, RetrievalOutput>
         IReadOnlyList<CategoryMatch> matches;
         try {
             // More than selected, so that the keyword boost and the descendant preference have room to reorder.
-            matches = await _catalog.MatchAsync(vector, query, categoryScope, includeScope: false, take: Math.Max(routing.MaxCategories * 4, 10), cancellationToken);
+            matches = await _catalog.MatchAsync(vector, query, filters.CategoryScope, includeScope: false, filters.IncludePrivate, take: Math.Max(routing.MaxCategories * 4, 10), cancellationToken);
         } catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested) {
             _logger.LogWarning(exception, "Failed to match the query to the knowledge categories; searching the whole scope.");
             return [];

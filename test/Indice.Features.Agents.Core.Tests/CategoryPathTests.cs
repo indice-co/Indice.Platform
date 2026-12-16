@@ -58,6 +58,20 @@ public class CategoryPathTests
         Assert.DoesNotContain("LIKE", capture.Sql);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task SearchAsync_SearchesThePrivateDocumentsOnlyWhenAllowed(bool includePrivate, bool filtersPrivate) {
+        var capture = new CommandCapture();
+        await using var db = CreateDbContext(capture);
+        var service = new DocumentsService(db, Options.Create(new AgentsOptions()), new NoOpSourceLinkGenerator(), NewCache(), new RecordingPlatformEventService());
+
+        await Assert.ThrowsAsync<CommandCapturedException>(() => service.SearchAsync(new float[8], new RetrievalFilters { IncludePrivate = includePrivate },
+            topK: 5, minScore: 0.5, TestContext.Current.CancellationToken));
+
+        Assert.Equal(filtersPrivate, capture.Sql.Contains("[IsPrivate] = CAST(0 AS bit)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task GetSuggestionsAsync_QueriesScopedThenGeneralCuratedSuggestionsFirst() {
         var capture = new CommandCapture();

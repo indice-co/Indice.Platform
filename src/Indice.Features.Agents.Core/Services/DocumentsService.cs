@@ -129,6 +129,9 @@ public class DocumentsService : IDocumentsService
         var language = filters.Language;
 
         var candidates = _db.Set<DbChunk>().AsNoTracking().WithinCategory(filters.CategoryScope);
+        if (!filters.IncludePrivate) {
+            candidates = candidates.Where(c => !c.Document.IsPrivate);
+        }
         if (!string.IsNullOrEmpty(language)) {
             candidates = candidates.Where(c => c.Language == null || c.Language == language);
         }

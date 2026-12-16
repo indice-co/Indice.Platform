@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace Indice.Features.Agents.Core.Services;
 
 /// <summary>
@@ -8,18 +10,25 @@ namespace Indice.Features.Agents.Core.Services;
 /// </summary>
 public interface IAgentDomainsProvider
 {
-    /// <summary>The subjects the agent covers within <paramref name="categoryScope"/>, one short phrase each, as the router shows them.</summary>
-    /// <param name="categoryScope">The category path the conversation is grounded on (<see cref="Models.ChatTopic.Category"/>); <c>null</c> for none.</param>
-    /// <param name="message">The latest user message, for a provider that has more subjects than it lists to pick the closest ones.</param>
+    /// <summary>The subjects the agent covers for the request, one short phrase each, as the router shows them.</summary>
+    /// <param name="context">The request being routed.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task<IReadOnlyList<string>> GetDomainsAsync(string? categoryScope, string? message, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> GetDomainsAsync(AgentDomainsContext context, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Whether <paramref name="message"/> is about one of the subjects the agent covers within <paramref name="categoryScope"/>; the router
-    /// does not take a confident out-of-scope decision of the system-one model for final when it is.
+    /// Whether the message of the request is about one of the subjects the agent covers for it; the router does not take a confident
+    /// out-of-scope decision of the system-one model for final when it is.
     /// </summary>
-    /// <param name="categoryScope">The category path the conversation is grounded on; <c>null</c> for none.</param>
-    /// <param name="message">The latest user message.</param>
+    /// <param name="context">The request being routed.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task<bool> CoversAsync(string? categoryScope, string message, CancellationToken cancellationToken = default);
+    Task<bool> CoversAsync(AgentDomainsContext context, CancellationToken cancellationToken = default);
 }
+
+/// <summary>The request the master intent router asks an <see cref="IAgentDomainsProvider"/> about.</summary>
+/// <param name="CategoryScope">The category path the conversation is grounded on (<see cref="Models.ChatTopic.Category"/>); <c>null</c> for none.</param>
+/// <param name="Message">The latest user message, for a provider that has more subjects than it lists to pick the closest ones.</param>
+/// <param name="User">
+/// The caller; <c>null</c> when anonymous. The domains may be shown to them (e.g. in an out-of-scope explanation), so a provider lists only
+/// what they may see.
+/// </param>
+public sealed record AgentDomainsContext(string? CategoryScope, string? Message, ClaimsPrincipal? User);

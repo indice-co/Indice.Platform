@@ -68,6 +68,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ancestor. When no category matches, it searches the whole scope as before. `Enabled: false` turns it off.
 - No document gives more than `Dex:Retrieval:MaxChunksPerDocument` (default 3, `0` turns it off) of the results.
 
+### Changed private documents to be searched and shown only to signed-in users that are not guests.
+- Anonymous users and guests (`idp: guest` or `amr: urn:indice:guest`) get answers from the public documents only: retrieval,
+  the category matching of the retriever, the categories the router lists for the `knowledge` agent and the outline of the intent
+  classifier leave the private documents (and the categories with private documents only) out. Previously retrieval searched the
+  private chunks for every user, and only the sources endpoint kept them from anonymous users.
+- `GET {prefix}/sources/{path}` no longer returns a private document to a guest either (`401`).
+- New `KnowledgeAccess.CanReadPrivate(ClaimsPrincipal?)` holds the rule. The user is the one of `AgentsClaimsPrincipalSelector`
+  (`AddAgents` sets it to the user of the request).
+
 ### Breaking: new table `dex.KnowledgeCategory` and new constructor arguments.
 > **Action required: create the table before deploying this version.** The router, the outline and the retriever read it, so they
 > fail until it exists. `EnsureCreated` does not add tables to an existing database: add a migration for `AgentsDbContext` in the
@@ -103,6 +112,11 @@ GO
   a custom `IDocumentsService` should publish `KnowledgeDocumentsChangedEvent` after its writes, or rely on the periodic sweep.
 - `IntentRouterService` takes `IServiceProvider`, and the `Retriever` step `ICategoryCatalogService` (and an optional logger), as
   new constructor arguments.
+- `RetrievalFilters.IncludePrivate` is new and `false` by default: a custom caller of `IDocumentsService.SearchAsync` or the
+  `Retriever` must set it to search the private documents. A host without `AddAgents` (no `AgentsClaimsPrincipalSelector` that
+  returns the user) searches the public documents only.
+- The `IntentClassifier` step takes an optional `AgentsClaimsPrincipalSelector`, `IAgentDomainsProvider` takes an
+  `AgentDomainsContext` (category scope, message, user), and `ICategoryCatalogService.MatchAsync` an `includePrivate` argument.
 
 ## [8.68.0]
 ### Added grounding a conversation to a knowledge base category.

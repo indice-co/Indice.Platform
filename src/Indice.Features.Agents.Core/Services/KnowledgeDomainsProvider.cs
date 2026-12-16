@@ -9,7 +9,8 @@ namespace Indice.Features.Agents.Core.Services;
 /// <summary>
 /// The subjects of the knowledge agent: the described categories of the knowledge base (<see cref="ICategoryCatalogService"/>) within the
 /// scope of the conversation, each as <c>"&lt;path relative to the scope&gt;: &lt;description&gt; (&lt;keywords&gt;)"</c>, so the scope
-/// itself is never shown. Categories of private documents only are included, as the router never shows them to the user.
+/// itself is never shown. Categories of private documents only are listed only for a user that may read them
+/// (<see cref="KnowledgeAccess.CanReadPrivate"/>), as the router may show its domains to the user (e.g. in an out-of-scope explanation).
 /// </summary>
 public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
 {
@@ -31,21 +32,24 @@ public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
     /// <inheritdoc/>
     /// <remarks>
     /// At most <see cref="AgentsOptions.DiscoveryOptions.MaxRouterCategories"/>: when there are more, the ones closest to
-    /// <paramref name="message"/> (by embedding, or naming one of their keywords) and then the broadest ones.
+    /// <paramref name="context"/>'s message (by embedding, or naming one of their keywords) and then the broadest ones.
     /// </remarks>
-    public async Task<IReadOnlyList<string>> GetDomainsAsync(string? categoryScope, string? message, CancellationToken cancellationToken = default) {
+    public async Task<IReadOnlyList<string>> GetDomainsAsync(AgentDomainsContext context, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(context);
         var max = _options.MaxRouterCategories;
         if (max <= 0) {
             return [];
         }
-        var summaries = (await _catalog.GetSummariesAsync(categoryScope, includePrivate: true, cancellationToken)).Items;
+        var (categoryScope, message, _) = context;
+        var includePrivate = KnowledgeAccess.CanReadPrivate(context.User);
+        var summaries = (await _catalog.GetSummariesAsync(categoryScope, includePrivate, cancellationToken)).Items;
         if (summaries.Count <= max) {
             return summaries.Select(summary => Format(summary, categoryScope)).ToList();
         }
         var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(message)) {
             var vector = await EmbedAsync(message, cancellationToken);
-            var matches = await _catalog.MatchAsync(vector, message, categoryScope, includeScope: true, take: max, cancellationToken);
+            var matches = await _catalog.MatchAsync(vector, message, categoryScope, includeScope: true, includePrivate, take: max, cancellationToken);
             // Half of the budget at most, so that the broad subjects still tell the router what else is covered.
             selected.UnionWith(matches.Take(Math.Max(max / 2, 1)).Select(match => match.Path));
         }
@@ -60,15 +64,18 @@ public sealed class KnowledgeDomainsProvider : IAgentDomainsProvider
 
     /// <inheritdoc/>
     /// <remarks>
-    /// When a category within the scope names a keyword of <paramref name="message"/>, or its embedding is at least
+    /// When a category within the scope names a keyword of <paramref name="context"/>'s message, or its embedding is at least
     /// <see cref="AgentsOptions.DiscoveryOptions.CategoryMatchMinScore"/> similar to it.
     /// </remarks>
-    public async Task<bool> CoversAsync(string? categoryScope, string message, CancellationToken cancellationToken = default) {
+    public async Task<bool> CoversAsync(AgentDomainsContext context, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(context);
+        var message = context.Message;
         if (string.IsNullOrWhiteSpace(message)) {
             return false;
         }
         var vector = await EmbedAsync(message, cancellationToken);
-        var best = (await _catalog.MatchAsync(vector, message, categoryScope, includeScope: true, take: 1, cancellationToken)).FirstOrDefault();
+        var includePrivate = KnowledgeAccess.CanReadPrivate(context.User);
+        var best = (await _catalog.MatchAsync(vector, message, context.CategoryScope, includeScope: true, includePrivate, take: 1, cancellationToken)).FirstOrDefault();
         if (best is null) {
             return false;
         }

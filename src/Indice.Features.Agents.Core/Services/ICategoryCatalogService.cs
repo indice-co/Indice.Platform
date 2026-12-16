@@ -59,7 +59,7 @@ public interface ICategoryCatalogService
     /// cached by <see cref="KnowledgeDiscoveryCache"/>.
     /// </summary>
     /// <param name="categoryScope">The category path the conversation is grounded on; <c>null</c> for the whole knowledge base.</param>
-    /// <param name="includePrivate">Whether the categories with private documents only are listed too; only for what is never shown to the user.</param>
+    /// <param name="includePrivate">Whether the categories with private documents only are listed too; only for a user that may read them (<see cref="KnowledgeAccess.CanReadPrivate"/>).</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<KnowledgeCategorySummaries> GetSummariesAsync(string? categoryScope, bool includePrivate, CancellationToken cancellationToken = default);
 
@@ -68,9 +68,10 @@ public interface ICategoryCatalogService
     /// <param name="text">The question, matched against the keywords of the categories (see <see cref="CategoryMatch.NamesKeyword"/>).</param>
     /// <param name="categoryScope">Keeps the categories nested under this path; all of them when <c>null</c>.</param>
     /// <param name="includeScope">Whether the category of <paramref name="categoryScope"/> itself is matched too.</param>
+    /// <param name="includePrivate">Whether the categories with private documents only are matched too; only for a user that may read them.</param>
     /// <param name="take">The maximum number of categories returned.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, bool includePrivate, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>A described category of the knowledge base.</summary>

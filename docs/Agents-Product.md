@@ -75,7 +75,7 @@ The knowledge agent answers from the documents you ingest, and shows where each 
   category and language, plus general ones shown everywhere), then questions from the FAQs of its branch, in the user's language,
   and "what can you help me with?" is answered from an outline of the documents there. The same outline tells the assistant which
   questions are on topic.
-- **Ingestion** — add your documents to the knowledge base; private ones are shown only to signed-in users.
+- **Ingestion** — add your documents to the knowledge base; private ones are searched and shown only to signed-in users (not to anonymous users or guests).
 
 ### 🙋 Human in the loop
 

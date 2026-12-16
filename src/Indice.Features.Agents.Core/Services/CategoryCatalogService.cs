@@ -287,13 +287,16 @@ public class CategoryCatalogService : ICategoryCatalogService
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, int take, CancellationToken cancellationToken = default) {
+    public async Task<IReadOnlyList<CategoryMatch>> MatchAsync(ReadOnlyMemory<float> queryVector, string? text, string? categoryScope, bool includeScope, bool includePrivate, int take, CancellationToken cancellationToken = default) {
         if (take <= 0) {
             return [];
         }
         var sqlVector = new SqlVector<float>(queryVector);
         var categories = _db.KnowledgeCategories.AsNoTracking();
         categories = includeScope ? categories.WithinCategory(categoryScope) : categories.BelowCategory(categoryScope);
+        if (!includePrivate) {
+            categories = categories.Where(row => row.PublicDocumentCount > 0);
+        }
         var rows = await categories
             .Where(row => row.DocumentCount > 0 && row.Embedding != null && row.EmbeddingModel == _embeddingModel)
             .Select(row => new { row.Path, row.Depth, row.Description, row.Keywords, Distance = EF.Functions.VectorDistance("cosine", row.Embedding!.Value, sqlVector) })
