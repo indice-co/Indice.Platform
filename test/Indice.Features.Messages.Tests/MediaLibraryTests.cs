@@ -234,7 +234,7 @@ public class MediaLibraryTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var db = _serviceProvider.GetRequiredService<MediaDbContext>();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() {

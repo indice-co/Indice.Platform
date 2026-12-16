@@ -73,12 +73,12 @@ public class MyCaseAttachmentDeletionTests : IAsyncDisposable
                 app.UseAuthorization();
                 app.UseEndpoints(endpoints => endpoints.MapMyCases());
             });
-        }).StartAsync();
+        }).StartAsync(TestContext.Current.CancellationToken);
 
         DbAttachment mine, staff, used, spare;
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             var fileService = scope.ServiceProvider.GetRequiredKeyedService<IFileService>(CasesCoreConstants.FileServiceKey);
             var caseType = new DbCaseType { Id = Guid.NewGuid(), Code = "T", Title = "Test", DataSchema = JsonNode.Parse("{}")! };
             AuditMeta CreatedBy(string id) => new() { Id = id, Name = id, Email = $"{id}@example.test", When = DateTimeOffset.UtcNow };

@@ -15,4 +15,8 @@
     <ProjectReference Include="..\..\src\Indice.Hosting\Indice.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Indice.Features.Workers.Server\Indice.Features.Workers.Server.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
+    <Using Include="Indice.Testing" />
+  </ItemGroup>
 </Project>

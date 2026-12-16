@@ -57,7 +57,7 @@ public class CampaignDatabaseCleanUpTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var db = ServiceProvider.GetRequiredService<CampaignsDbContext>();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() {
