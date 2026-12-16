@@ -454,7 +454,7 @@
     <value>Συσκευή</value>
   </data>
   <data name="EmailSecurity_Body_Client" xml:space="preserve">
-    <value>Πελάτης</value>
+    <value>Application</value>
   </data>
   <data name="EmailSecurity_Body_Location" xml:space="preserve">
     <value>Τοποθεσία</value>

@@ -286,6 +286,10 @@ flowchart LR
 
 ```csharp
 // Indice.Dex
+builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");   // AddMinimalApiDefaults already does this
+builder.Services.Configure<RequestLocalizationOptions>(o => {          // the UI languages served at {PathPrefix}/languages
+    o.SetDefaultCulture("en").AddSupportedCultures("en", "el").AddSupportedUICultures("en", "el");
+});
 builder.Services.AddAgents(builder.Configuration, options => {
     options.PathPrefix = "/api";
     options.AllowAnonymousChatCreation = true;        // guests, through GuestToken settings
@@ -305,7 +309,7 @@ app.UseAgentsUI(o => {                                         // chat SPA + wid
     o.AssistantName = "Dex";
     o.Widget.AllowedOrigins = ["https://www.your-site.gr"];    // sites allowed to embed the widget
 });
-app.MapAgents();                                               // chats · profile · agents · sources · documents
+app.MapAgents();                                               // chats · profile · agents · sources · documents · translations
 ```
 
 ---
@@ -329,6 +333,14 @@ Everything that can be a setting is a setting. Code is for agents, tools and the
 | `Prompts/*.txt` · `Cards/*.hbs` | prompt templates per step, agent identity, card templates per record type |
 
 The configuration section and database keep the `Dex` codename; the libraries are named Agents.
+
+**UI translations** work the same way as in the Cases app. The chat SPA uses ngx-translate and loads its strings from `{PathPrefix}/agents-i18n.{lang}.json`. That endpoint builds a translation graph from the embedded `Resources/Agents.Ui.TranslationApi[.{lang}].resx` files. The language dropdown lists `{PathPrefix}/languages`, which returns the host's `RequestLocalizationOptions` supported cultures. The picked language is stored in the browser, sent as `Accept-Language`, and falls back to the profile's language. Both endpoints are mapped by `MapAgents` unless `AgentsServerOptions.MapTranslations` is `false`. The host must use `ResourcesPath = "Resources"` for the resx files to resolve.
+
+To add a UI language:
+
+1. Add `Resources/Agents.Ui.TranslationApi.{lang}.resx` with translations for the UI keys, and add the culture to the host's `RequestLocalizationOptions` supported cultures.
+2. Dates in the sidebar and profile use the browser's `Intl.DateTimeFormat` for the selected language; no Angular locale registration or frontend change is required. If the browser does not support a locale, dates fall back to English and a warning is logged. Other uses of Angular's `DatePipe` still need their locale data registered separately.
+3. Rebuild/redeploy the server resources and host. Rebuild and redeploy the Angular app and Agents UI package if their code changes. Verify language selection and localized dates in the sidebar and profile, including after reload.
 
 ```text
 AgentInfo + keyed Workflow     your own agents

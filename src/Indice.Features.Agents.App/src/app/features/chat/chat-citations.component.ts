@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { ICitation } from '../../core/services/dex-api.service';
 
@@ -8,6 +9,7 @@ import { ICitation } from '../../core/services/dex-api.service';
 @Component({
   selector: 'app-chat-citations',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div class="mt-1">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -19,7 +21,7 @@ import { ICitation } from '../../core/services/dex-api.service';
                    text-base-content/70 transition hover:text-base-content pointer-coarse:min-h-11"
             (click)="expanded.set(!expanded())"
             [attr.aria-expanded]="expanded()"
-            aria-label="Toggle sources"
+            [attr.aria-label]="'citations.toggle' | translate"
           >
             <svg
               viewBox="0 0 24 24"
@@ -30,7 +32,7 @@ import { ICitation } from '../../core/services/dex-api.service';
             >
               <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            {{ citations().length }} {{ citations().length === 1 ? 'source' : 'sources' }}
+            {{ (citations().length === 1 ? 'citations.countOne' : 'citations.countMany') | translate: { count: citations().length } }}
             @for (favicon of sourceFavicons(); track favicon) {
               <img [src]="favicon" alt="" width="16" height="16" class="rounded-sm" />
             }
@@ -39,7 +41,7 @@ import { ICitation } from '../../core/services/dex-api.service';
         <ng-content />
       </div>
       @if (expanded()) {
-        <ul aria-label="Sources" class="mt-2 divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
+        <ul [attr.aria-label]="'citations.sources' | translate" class="mt-2 divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
           @for (source of sources(); track $index) {
             <li class="relative flex items-start gap-2.5 px-3 py-2.5 text-start has-[a]:hover:bg-base-200">
               <span class="inline-grid min-h-5 min-w-5 shrink-0 place-items-center rounded-full bg-base-200 px-1 text-xs font-medium whitespace-nowrap tabular-nums text-base-content/75">
@@ -49,25 +51,25 @@ import { ICitation } from '../../core/services/dex-api.service';
                 @if (source.url) {
                   <a [href]="source.url" target="_blank" rel="noopener noreferrer"
                      class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-inset">
-                    <span class="sr-only">Open source {{ source.number }}: </span>{{ source.heading }}
+                    <span class="sr-only">{{ 'citations.openNumbered' | translate: { number: source.number } }}: </span>{{ source.heading || ('citations.source' | translate) }}
                   </a>
                 } @else {
-                  {{ source.heading }}
+                  {{ source.heading || ('citations.source' | translate) }}
                 }
                 @if (source.context) {
                   <p class="mt-0.5 text-xs font-normal text-base-content/65">{{ source.context }}</p>
                 }
               </div>
               @if (source.url) {
-                  <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-4 shrink-0 text-base-content/60" aria-hidden="true">
-                    <path
-                      d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
+                <svg viewBox="0 0 24 24" fill="none" class="mt-0.5 size-4 shrink-0 text-base-content/60" aria-hidden="true">
+                  <path
+                    d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
               }
             </li>
           }
@@ -81,7 +83,7 @@ export class ChatCitationsComponent {
 
   protected readonly sources = computed(() => this.citations().map((citation, index) => {
     const path = citation.headingPath?.split(/\s+>\s+/).map(segment => segment.trim()).filter(Boolean) ?? [];
-    const heading = path.pop() || citation.title?.trim() || 'Source';
+    const heading = path.pop() || citation.title?.trim();
     const context = path.join(' › ') || citation.title?.trim();
     return {
       number: citation.number ?? index + 1,

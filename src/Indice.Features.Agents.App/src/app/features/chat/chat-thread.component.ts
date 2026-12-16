@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { assistantName, brandLogo } from '../../core/models/brand';
 import { ChatCitationsComponent } from './chat-citations.component';
@@ -16,11 +17,14 @@ import { ChatMessagePartComponent } from './chat-message-part.component';
 import { ThreadMessage } from './chat.models';
 import { isTextPart } from './parts/part-contracts';
 
-/** The scrolling conversation: message bubbles, live streaming answer, citations and empty state. */
+/**
+ * The scrolling conversation: message bubbles, live streaming answer, citations and empty state.
+ * `step` and `error` are translation keys, or server text the `translate` pipe passes through.
+ */
 @Component({
   selector: 'app-chat-thread',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent],
+  imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent, TranslatePipe],
   template: `
     <div #scroller class="dex-scroll dex-canvas h-full overflow-y-auto">
         <div class="mx-auto w-full max-w-3xl px-4 py-5 [overflow-wrap:anywhere] @lg:px-6 @lg:py-8">
@@ -87,8 +91,8 @@ import { isTextPart } from './parts/part-contracts';
                                              hover:text-base-content focus-visible:outline-2 aria-pressed:text-base-content pointer-coarse:size-11"
                                       (click)="toggleLike(turn.message, true)"
                                       [attr.aria-pressed]="turn.message.liked === true"
-                                      aria-label="Good answer"
-                                      title="Good answer"
+                                      [attr.aria-label]="'thread.goodAnswer' | translate"
+                                      [title]="'thread.goodAnswer' | translate"
                                     >
                                       <svg viewBox="0 0 24 24" [attr.fill]="turn.message.liked === true ? 'currentColor' : 'none'" class="size-4" aria-hidden="true">
                                         <path
@@ -106,8 +110,8 @@ import { isTextPart } from './parts/part-contracts';
                                              hover:text-base-content focus-visible:outline-2 aria-pressed:text-base-content pointer-coarse:size-11"
                                       (click)="toggleLike(turn.message, false)"
                                       [attr.aria-pressed]="turn.message.liked === false"
-                                      aria-label="Bad answer"
-                                      title="Bad answer"
+                                      [attr.aria-label]="'thread.badAnswer' | translate"
+                                      [title]="'thread.badAnswer' | translate"
                                     >
                                       <svg viewBox="0 0 24 24" [attr.fill]="turn.message.liked === false ? 'currentColor' : 'none'" class="size-4" aria-hidden="true">
                                         <path
@@ -125,7 +129,7 @@ import { isTextPart } from './parts/part-contracts';
                               <div
                                 class="ms-auto flex shrink-0 items-center gap-1.5 font-mono text-xs
                                        tabular-nums text-base-content/45"
-                                title="Questions used in this conversation"
+                                [title]="'thread.questionsUsed' | translate"
                               >
                                 <span
                                   class="inline-block size-2.5 rounded-full"
@@ -155,7 +159,7 @@ import { isTextPart } from './parts/part-contracts';
                              text-sm text-base-content/60 ring-1 ring-base-300"
                     >
                       <span class="loading loading-dots loading-xs text-primary"></span>
-                      {{ step() }}
+                      {{ step()! | translate }}
                     </div>
                   } @else if (streamingMessage(); as live) {
                     <div class="flex flex-col gap-3">
@@ -184,9 +188,9 @@ import { isTextPart } from './parts/part-contracts';
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
               <path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-            <span>{{ error() }}</span>
+            <span>{{ error()! | translate }}</span>
             @if (retryable()) {
-              <button type="button" class="btn btn-sm" (click)="retry.emit()">Try again</button>
+              <button type="button" class="btn btn-sm" (click)="retry.emit()">{{ 'thread.tryAgain' | translate }}</button>
             }
           </div>
         </ng-template>

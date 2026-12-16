@@ -8,9 +8,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
 import { AppSidebarComponent } from '../layout/app-sidebar.component';
+import { LanguageSwitcherComponent } from '../layout/language-switcher.component';
 import { assistantName, hideSidebar } from '../models/brand';
 import { ConversationsStore } from '../services/conversations.store';
 import { EmbedBridgeService } from './embed-bridge.service';
@@ -24,7 +26,7 @@ import { EmbedBridgeService } from './embed-bridge.service';
 @Component({
   selector: 'app-embed-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, AppSidebarComponent],
+  imports: [RouterOutlet, AppSidebarComponent, LanguageSwitcherComponent, TranslatePipe],
   host: {
     '(document:keydown.escape)': 'onEscape()',
   },
@@ -41,7 +43,7 @@ import { EmbedBridgeService } from './embed-bridge.service';
             type="button"
               class="btn btn-ghost btn-circle size-11 shrink-0 text-base-content/75"
             (click)="drawerOpen.set(true)"
-            aria-label="Open conversations"
+            [attr.aria-label]="'shell.openConversations' | translate"
             [attr.aria-expanded]="drawerOpen()"
           >
             <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
@@ -54,13 +56,14 @@ import { EmbedBridgeService } from './embed-bridge.service';
           {{ assistantName }}
         </span>
 
-          <div class="ml-auto flex shrink-0 items-center">
+        <div class="ml-auto flex shrink-0 items-center gap-1.5">
+          <app-language-switcher />
           <button
             type="button"
               class="btn btn-ghost btn-circle size-11 text-base-content/75"
             (click)="newChat()"
-            aria-label="New chat"
-            title="New chat"
+            [attr.aria-label]="'sidebar.newChat' | translate"
+            [title]="'sidebar.newChat' | translate"
           >
             <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -71,8 +74,8 @@ import { EmbedBridgeService } from './embed-bridge.service';
               type="button"
                 class="btn btn-ghost btn-circle size-11 text-base-content/75"
               (click)="bridge.close()"
-              aria-label="Close chat"
-              title="Close"
+              [attr.aria-label]="'embed.closeChat' | translate"
+              [title]="'common.close' | translate"
             >
               <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -100,7 +103,7 @@ import { EmbedBridgeService } from './embed-bridge.service';
           [attr.aria-modal]="drawerOpen() ? 'true' : null"
           tabindex="-1"
           role="dialog"
-          aria-label="Conversations"
+          [attr.aria-label]="'shell.conversations' | translate"
         >
           <app-sidebar
             [sessions]="store.sessions()"

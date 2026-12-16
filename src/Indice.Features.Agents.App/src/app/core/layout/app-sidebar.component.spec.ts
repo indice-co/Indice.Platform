@@ -5,7 +5,9 @@ import { AUTH_SETTINGS, AuthService } from '@indice/ng-auth';
 import { of } from 'rxjs';
 
 import { AppSidebarComponent } from './app-sidebar.component';
+import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -38,6 +40,7 @@ describe('AppSidebarComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
       ],
@@ -60,6 +63,18 @@ describe('AppSidebarComponent', () => {
     expect(rail.lastElementChild!.querySelector('app-sidebar-account'))
       .withContext('account anchors the bottom')
       .toBeTruthy();
+  });
+
+  it('renders conversation dates in each selected language', async () => {
+    const date = new Date(2025, 2, 15, 12);
+    fixture.componentRef.setInput('sessions', [new ConversationListItem({ id: 'dated', title: 'Dated chat', lastActivityAt: date })]);
+    const languages = TestBed.inject(AppLanguagesService);
+    for (const locale of ['en', 'el', 'de', 'fr']) {
+      languages.setSelected(locale);
+      await fixture.whenStable();
+      const expected = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+      expect((fixture.nativeElement as HTMLElement).textContent).withContext(locale).toContain(expected);
+    }
   });
 
   it('expanded: delete is visible on touch and hover-revealed from md up', () => {
