@@ -18,6 +18,10 @@ The composer, prompts and mode picker inherit the active daisyUI theme's colours
 
 The floating panel lives outside the chat iframe. Set `--agents-widget-radius` on the embedding page to override its default `20px` corners. Full-screen panels have square corners.
 
+## Localization startup
+
+The app waits for the selected language and English fallback translations before rendering. If either request fails, startup reports an error instead of displaying translation keys; refresh to retry. A failed language switch keeps the previous language.
+
 ## Development server
 
 To start a local development server, run:

@@ -17,7 +17,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { assistantName, hideAccount } from '../models/brand';
 import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
-import { LanguageSwitcherComponent } from './language-switcher.component';
 import { PoweredByComponent } from './powered-by.component';
 import { SidebarAccountComponent } from './sidebar-account.component';
 
@@ -33,7 +32,7 @@ export type RailAction = 'toggle' | 'search' | 'history';
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent, LanguageSwitcherComponent,
+  imports: [DatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
     LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen, TranslatePipe],
   template: `
     <aside class="flex h-full w-full flex-col bg-[var(--sidebar-bg,var(--color-base-100))]">
@@ -180,9 +179,6 @@ export type RailAction = 'toggle' | 'search' | 'history';
           @if (!collapsed()) {
             <div class="flex items-center gap-1" [class.mt-3]="showAccount()">
               <app-powered-by class="min-w-0 flex-1" />
-              @if (!embed()) {
-                <app-language-switcher [up]="true" />
-              }
             </div>
           }
         </div>

@@ -36,13 +36,11 @@ export const appConfig: ApplicationConfig = {
     // UI strings are served by the Agents server from its embedded resources: `{api}/agents-i18n.{lang}.json`.
     // useHttpBackend keeps the translation requests out of the interceptors above.
     provideTranslateService({
-      loader: provideTranslateHttpLoader({ prefix: `${settings.api_url}/agents-i18n.`, useHttpBackend: true }),
+      loader: provideTranslateHttpLoader({ prefix: `${settings.api_url}/agents-i18n.`, useHttpBackend: true, failOnError: true }),
       fallbackLang: DEFAULT_LANGUAGE,
     }),
-    // Pick the initial UI language before the first render.
-    provideAppInitializer(() => {
-      inject(AppLanguagesService);
-    }),
+    // Wait for the selected and fallback translations before the first render.
+    provideAppInitializer(() => inject(AppLanguagesService).initialTranslations()),
     // @indice/ng-auth is NgModule-based; pull its providers into the standalone bootstrap.
     importProvidersFrom(IndiceAuthModule.forRoot()),
     { provide: AUTH_SETTINGS, useFactory: () => settings.auth_settings },

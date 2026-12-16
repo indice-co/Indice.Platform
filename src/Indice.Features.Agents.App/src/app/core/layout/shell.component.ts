@@ -129,15 +129,18 @@ const COLLAPSED_KEY = 'dex.rail.collapsed';
           </div>
         </header>
 
-        @if (signedIn() === false && !hideAccount() && !hideSidebar()) {
-          <div class="hidden h-14 shrink-0 items-center justify-end px-5 md:flex">
-            <button
-              type="button"
-              class="btn btn-primary btn-sm rounded-selector px-4 shadow-none"
-              (click)="signIn()"
-            >
-              {{ 'auth.signIn' | translate }}
-            </button>
+        @if (!hideSidebar()) {
+          <div class="hidden h-14 shrink-0 items-center justify-end gap-2 px-5 md:flex">
+            <app-language-switcher />
+            @if (signedIn() === false && !hideAccount()) {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm rounded-selector px-4 shadow-none"
+                (click)="signIn()"
+              >
+                {{ 'auth.signIn' | translate }}
+              </button>
+            }
           </div>
         }
 

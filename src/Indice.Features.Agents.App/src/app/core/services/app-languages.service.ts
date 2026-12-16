@@ -3,7 +3,7 @@ import { HttpBackend, HttpClient } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@indice/ng-auth';
 import { User } from 'oidc-client-ts';
-import { catchError, filter, map, of, take } from 'rxjs';
+import { BehaviorSubject, catchError, filter, forkJoin, map, of, switchMap, take } from 'rxjs';
 
 import { DEX_API_BASE_URL } from './dex-api.service';
 
@@ -44,6 +44,8 @@ export class AppLanguagesService {
   private readonly apiBaseUrl = (inject(DEX_API_BASE_URL, { optional: true }) ?? '').replace(/\/$/, '');
   // A bare HttpClient over HttpBackend so the languages call bypasses the auth / accept-language interceptors.
   private readonly http = new HttpClient(inject(HttpBackend));
+  private readonly requestedLanguage = new BehaviorSubject(DEFAULT_LANGUAGE);
+  private requestVersion = 0;
 
   readonly languages = signal<AppLanguage[]>(FALLBACK_LANGUAGES);
   readonly selected = signal(DEFAULT_LANGUAGE.toUpperCase());
@@ -70,20 +72,40 @@ export class AppLanguagesService {
     }
   }
 
-  /** Switch the UI language and remember the pick. */
-  setSelected(lang: string): void {
-    this.apply(lang);
-    try {
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, lang.toLowerCase());
-    } catch {
-      // Private browsing can refuse storage — the pick just won't survive the reload.
-    }
+  /** Complete once the latest requested language and the fallback are ready for the first render. */
+  initialTranslations() {
+    return this.requestedLanguage.pipe(
+      switchMap((lang) => forkJoin([this.translate.use(lang), this.translate.setFallbackLang(DEFAULT_LANGUAGE)])),
+      take(1),
+    );
   }
 
-  private apply(lang: string): void {
-    this.selected.set(lang.toUpperCase());
-    this.translate.use(lang.toLowerCase());
-    document.documentElement.lang = lang.toLowerCase();
+  /** Switch the UI language and remember the pick. */
+  setSelected(lang: string): void {
+    this.apply(lang, true);
+  }
+
+  private apply(lang: string, remember = false): void {
+    const language = lang.toLowerCase();
+    const requestVersion = ++this.requestVersion;
+    this.requestedLanguage.next(language);
+    this.translate.use(language).pipe(take(1)).subscribe({
+      next: () => {
+        if (requestVersion !== this.requestVersion) {
+          return;
+        }
+        this.selected.set(language.toUpperCase());
+        document.documentElement.lang = language;
+        if (remember) {
+          try {
+            localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+          } catch {
+            // Private browsing can refuse storage — the pick just won't survive the reload.
+          }
+        }
+      },
+      error: (error) => console.error(`Failed to load UI language '${language}'.`, error),
+    });
   }
 
   private loadAvailableLanguages(): void {
