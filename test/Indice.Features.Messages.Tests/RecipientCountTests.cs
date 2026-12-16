@@ -333,7 +333,7 @@ public class RecipientCountTests : IAsyncLifetime
 
     #endregion
 
-    public async ValueTask InitializeAsync() => await DbContext.Database.EnsureCreatedAsync();
+    public async ValueTask InitializeAsync() => await DbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
 
     public async ValueTask DisposeAsync() {
         await DbContext.Database.EnsureDeletedAsync();

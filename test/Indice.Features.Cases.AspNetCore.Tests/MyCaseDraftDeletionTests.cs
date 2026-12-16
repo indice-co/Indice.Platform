@@ -76,12 +76,12 @@ public class MyCaseDraftDeletionTests : IAsyncDisposable
                 app.UseAuthorization();
                 app.UseEndpoints(endpoints => endpoints.MapMyCases());
             });
-        }).StartAsync();
+        }).StartAsync(TestContext.Current.CancellationToken);
 
         var attachmentPath = string.Empty;
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             var fileService = scope.ServiceProvider.GetRequiredKeyedService<IFileService>(CasesCoreConstants.FileServiceKey);
             var caseType = new DbCaseType { Id = Guid.NewGuid(), Code = "T", Title = "Test", DataSchema = JsonNode.Parse("{}")! };
             var checkpointType = new DbCheckpointType { Id = Guid.NewGuid(), CaseTypeId = caseType.Id, Code = "Draft" };
@@ -170,7 +170,7 @@ public class MyCaseDraftDeletionTests : IAsyncDisposable
         var attachmentId = Guid.NewGuid();
         var attachmentPath = string.Empty;
         await using (var db = new CasesDbContext(_sqlServerOptions)) {
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             var caseType = new DbCaseType { Id = Guid.NewGuid(), Code = "T", Title = "Test", DataSchema = JsonNode.Parse("{}")! };
             var now = DateTimeOffset.UtcNow;
             var owner = new AuditMeta { Id = "owner", Name = "Owner", Email = "owner@example.test", When = now };
@@ -231,7 +231,7 @@ public class MyCaseDraftDeletionTests : IAsyncDisposable
         var draftId = Guid.NewGuid();
         var submittedId = Guid.NewGuid();
         await using var db = new CasesDbContext(_sqlServerOptions);
-        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
         var caseType = new DbCaseType { Id = Guid.NewGuid(), Code = "T", Title = "Test", DataSchema = JsonNode.Parse("{}")! };
         AuditMeta CreatedBy() => new() { Id = "creator", Name = "Creator", Email = "creator@example.test", When = DateTimeOffset.UtcNow };
         db.CaseTypes.Add(caseType);

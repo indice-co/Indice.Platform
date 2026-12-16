@@ -20,4 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Indice.Features.Messages.AspNetCore\Indice.Features.Messages.AspNetCore.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
+    <Using Include="Indice.Testing" />
+  </ItemGroup>
 </Project>

@@ -198,8 +198,8 @@ public class MessageQueueIntegrationTests : IAsyncLifetime
         _integratorDbContext = _scope.ServiceProvider.GetRequiredService<IntegratorDbContext>();
         _queue = _scope.ServiceProvider.GetRequiredService<IMessageQueue<TestEvent>>();
 
-        await _taskDbContext.Database.EnsureCreatedAsync();
-        await _integratorDbContext.Database.EnsureCreatedAsync();
+        await _taskDbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
+        await _integratorDbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() {

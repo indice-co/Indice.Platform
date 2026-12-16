@@ -315,7 +315,7 @@ public class AccessRulesServiceTest : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var dbContext = ServiceProvider.GetRequiredService<CasesDbContext>();
-        if (await dbContext.Database.EnsureCreatedAsync() || !await dbContext.Cases.AnyAsync()) {
+        if (await dbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken) || !await dbContext.Cases.AnyAsync(TestContext.Current.CancellationToken)) {
             // seed here.
             await dbContext.SeedAsync();
         }

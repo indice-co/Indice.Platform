@@ -171,7 +171,7 @@ public class UserHandlersTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var dbContext = _serviceProvider.GetRequiredService<ExtendedIdentityDbContext<User, Role>>();
-        await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() {
