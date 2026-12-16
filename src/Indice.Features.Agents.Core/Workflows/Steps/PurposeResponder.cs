@@ -16,8 +16,9 @@ namespace Indice.Features.Agents.Core.Workflows.Steps;
 
 /// <summary>
 /// Terminal branch of the pipeline when <c>IntentClassifier</c> decides the question is about the assistant itself
-/// (<see cref="Intent.PurposeType"/>). Answers from an outline of the knowledge base the conversation is grounded on and
-/// offers conversation starters from it.
+/// (<see cref="Intent.PurposeType"/>). Answers from an outline of the knowledge base the conversation is grounded on, the
+/// other agents the master router can hand a message to and the tools of the knowledge agent, and offers conversation starters
+/// from the knowledge base and from the other agents.
 /// </summary>
 internal class PurposeResponder : Executor<IntentOutput, GroundedAnswerOutput>
 {
@@ -27,6 +28,7 @@ internal class PurposeResponder : Executor<IntentOutput, GroundedAnswerOutput>
     private readonly AIAgent _agent;
     private readonly AgentsOptions _options;
     private readonly IKnowledgeDiscoveryService _discovery;
+    private readonly AgentInfoRegistry _registry;
 
 
     /// <summary>Creates a new <see cref="PurposeResponder"/>.</summary>
@@ -37,13 +39,24 @@ internal class PurposeResponder : Executor<IntentOutput, GroundedAnswerOutput>
         AgentIdentityAIContextProvider identityProvider,
         UserClaimsAIContextProvider userClaimsProvider,
         ConversationStoreChatHistoryProvider historyProvider,
-        IKnowledgeDiscoveryService discovery) : base("PurposeResponder") {
+        IKnowledgeDiscoveryService discovery,
+        AgentInfoRegistry registry) : base("PurposeResponder") {
         _options = options.Value;
         _discovery = discovery;
+        _registry = registry;
 
         var chatOptions = models.Value.BaseReasoningModelOptions.Clone();
         chatOptions.Instructions = prompts.Render("PurposeResponder", new {
             strictGrounding = _options.Pipeline.StrictGrounding,
+            agents = registry.RoutableTargets()
+                .Where(agent => !string.Equals(agent.Name, AgentsConstants.AgentNames.Knowledge, StringComparison.OrdinalIgnoreCase))
+                .Select(agent => new {
+                    name = agent.Name,
+                    description = agent.Description,
+                    capabilities = (agent.Capabilities ?? []).Select(capability => new { name = capability.Name, description = capability.Description.TrimEnd('.') }).ToList(),
+                })
+                .ToList(),
+            tools = registry.ToolsOf(AgentsConstants.AgentNames.Knowledge).Select(tool => new { name = tool.Name, description = tool.Description.TrimEnd('.') }).ToList(),
         });
 
         _agent = chatClient
@@ -80,7 +93,15 @@ internal class PurposeResponder : Executor<IntentOutput, GroundedAnswerOutput>
             await context.AddEventAsync(new AgentResponseUpdateEvent(Id, update), cancellationToken);
         }
         // The user just asked what the assistant can help with, so the starters leave that prompt out; they are in the language asked in.
-        var starters = await _discovery.GetSuggestionsAsync(scope, intentResult.Intent.Language, includePurposePrompt: false, cancellationToken);
+        // One starter per other agent goes last, in the slots it needs, so that what the agents do is a click away as well.
+        var knowledgeStarters = await _discovery.GetSuggestionsAsync(scope, intentResult.Intent.Language, includePurposePrompt: false, cancellationToken);
+        var agentStarters = _registry.GetStarters(intentResult.Intent.Language, exceptAgent: AgentsConstants.AgentNames.Knowledge);
+        var maxSuggestions = _options.Discovery.MaxSuggestions;
+        List<string> starters = [.. knowledgeStarters
+            .Take(Math.Max(0, maxSuggestions - agentStarters.Count))
+            .Concat(agentStarters)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Max(0, maxSuggestions))];
         if (starters.Count > 0) {
             await context.AddEventAsync(new AgentResponseUpdateEvent(Id, new AgentResponseUpdate(ChatRole.Assistant, [
                 DataContentExtensions.JsonPart(new MultipleChoice { Options = [.. starters] }, AgentsConstants.MediaTypes.MultipleChoice)
@@ -104,7 +125,8 @@ internal class PurposeResponder : Executor<IntentOutput, GroundedAnswerOutput>
     /// </summary>
     public List<AIContent> BuildContents() {
         var contents = new List<AIContent> {
-            new TextContent("I can render text, images, callouts, confirmations, and multiple-choice prompts among others."),
+            // A paragraph of its own: the parts of a message are joined as they are, right after the answer.
+            new TextContent("\n\nI can render text, images, callouts, confirmations, and multiple-choice prompts among others."),
             DataContentExtensions.JsonPart(new Callout {
                 Severity = Callout.Severities.Warning,
                 Title = "Outside my knowledge base",

@@ -56,6 +56,30 @@ public class AgentInfoRegistry
     public AgentInfo? Find(string name) =>
         _agents.FirstOrDefault(agent => string.Equals(agent.Name, name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// One conversation starter per routable agent other than <paramref name="exceptAgent"/>, in the order the agents were registered: the
+    /// first in <paramref name="language"/>, otherwise the first of no language, otherwise the first one. Agents without starters are skipped.
+    /// </summary>
+    /// <param name="language">The language of the conversation (e.g. <c>el</c> or <c>el-GR</c>), or <c>null</c>.</param>
+    /// <param name="exceptAgent">The agent asking, whose own starters are left out.</param>
+    public IReadOnlyList<string> GetStarters(string? language, string? exceptAgent = null) {
+        var primary = LanguageCode.GetPrimary(language);
+        var starters = new List<string>();
+        foreach (var agent in RoutableTargets()) {
+            if (agent.Starters is not { Count: > 0 } || string.Equals(agent.Name, exceptAgent, StringComparison.OrdinalIgnoreCase)) {
+                continue;
+            }
+            var candidates = agent.Starters.Where(starter => !string.IsNullOrWhiteSpace(starter.Text)).ToList();
+            var starter = candidates.FirstOrDefault(starter => primary is not null && string.Equals(LanguageCode.GetPrimary(starter.Language), primary, StringComparison.OrdinalIgnoreCase))
+                ?? candidates.FirstOrDefault(starter => string.IsNullOrWhiteSpace(starter.Language))
+                ?? candidates.FirstOrDefault();
+            if (starter is not null) {
+                starters.Add(starter.Text.Trim());
+            }
+        }
+        return starters;
+    }
+
     /// <summary>The tools given to an agent (case-insensitive), as name and description; empty when it has none.</summary>
     /// <param name="name">The agent name to look up.</param>
     public IReadOnlyList<AgentCapability> ToolsOf(string name) =>

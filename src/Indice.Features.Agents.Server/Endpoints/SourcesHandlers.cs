@@ -16,7 +16,7 @@ internal static class SourcesHandlers
             return TypedResults.NotFound();
         }
         
-        if (document.IsPrivate && (currentUser.Identity?.IsAuthenticated != true)) {
+        if (document.IsPrivate && !KnowledgeAccess.CanReadPrivate(currentUser)) {
             return TypedResults.Unauthorized();
         }
         var contentType = document.ContentType.StartsWith("text", StringComparison.OrdinalIgnoreCase) ? 
