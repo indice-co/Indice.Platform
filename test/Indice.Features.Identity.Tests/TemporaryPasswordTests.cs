@@ -466,7 +466,7 @@ public class TemporaryPasswordTests : IAsyncLifetime
             Assert.True((await userManager.CreateAsync(user)).Succeeded);
             userId = user.Id;
             await AssertPasswordExpirationReasonAsync(httpClient, userId, null);
-            await userManager.SetPasswordExpiredAsync(user, true);
+            await userManager.SetPasswordExpiredAsync(user, true, TestContext.Current.CancellationToken);
         }
 
         await AssertPasswordExpirationReasonAsync(httpClient, userId, PasswordExpirationReason.PasswordSetupRequired);

@@ -3,17 +3,20 @@ import {
   Component,
   ElementRef,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { assistantName, hideAccount } from '../models/brand';
+import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
+import { LocalizedDatePipe } from '../services/localized-date.pipe';
 import { PoweredByComponent } from './powered-by.component';
 import { SidebarAccountComponent } from './sidebar-account.component';
 
@@ -29,8 +32,8 @@ export type RailAction = 'toggle' | 'search' | 'history';
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
-    LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen],
+  imports: [LocalizedDatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
+    LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen, TranslatePipe],
   template: `
     <aside class="flex h-full w-full flex-col bg-[var(--sidebar-bg,var(--color-base-100))]">
       <!-- Name + collapse control -->
@@ -42,8 +45,8 @@ export type RailAction = 'toggle' | 'search' | 'history';
         <button type="button" class="btn btn-ghost h-11 shrink-0 rounded-field p-0"
                 [class.w-full]="collapsed()" [class.w-11]="!collapsed()" [class.ms-auto]="!collapsed()"
                 (click)="toggle.emit('toggle')"
-                [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-                [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">
+                [attr.aria-expanded]="!collapsed()" [attr.aria-label]="(collapsed() ? 'sidebar.expand' : 'sidebar.collapse') | translate"
+                [title]="(collapsed() ? 'sidebar.expand' : 'sidebar.collapse') | translate">
           <svg lucidePanelLeft class="size-5" aria-hidden="true"></svg>
         </button>
       </div>
@@ -51,9 +54,10 @@ export type RailAction = 'toggle' | 'search' | 'history';
       <!-- New chat -->
       <div class="shrink-0 px-2 pt-3">
         <button type="button" class="btn btn-ghost h-11 w-full gap-3 rounded-field px-2 font-medium"
-                [class.justify-start]="!collapsed()" (click)="onCreate()" aria-label="New chat" title="New chat">
+                [class.justify-start]="!collapsed()" (click)="onCreate()"
+                [attr.aria-label]="'sidebar.newChat' | translate" [title]="'sidebar.newChat' | translate">
           <svg lucideSquarePen class="size-5 shrink-0" aria-hidden="true"></svg>
-          @if (!collapsed()) { New chat }
+          @if (!collapsed()) { {{ 'sidebar.newChat' | translate }} }
         </button>
       </div>
 
@@ -64,13 +68,13 @@ export type RailAction = 'toggle' | 'search' | 'history';
             type="button"
             class="btn btn-ghost h-11 w-full rounded-field p-0"
             (click)="toggle.emit('search')"
-            aria-label="Search conversations"
-            title="Search conversations"
+            [attr.aria-label]="'sidebar.search' | translate"
+            [title]="'sidebar.search' | translate"
           >
             <svg lucideSearch class="size-5" aria-hidden="true"></svg>
           </button>
           <button type="button" class="btn btn-ghost h-11 w-full rounded-field p-0"
-                  (click)="toggle.emit('history')" aria-label="History" title="History">
+                  (click)="toggle.emit('history')" [attr.aria-label]="'sidebar.history' | translate" [title]="'sidebar.history' | translate">
             <svg lucideHistory class="size-5" aria-hidden="true"></svg>
           </button>
         } @else {
@@ -79,10 +83,11 @@ export type RailAction = 'toggle' | 'search' | 'history';
           >
             <svg lucideSearch class="size-5 shrink-0" aria-hidden="true"></svg>
             <input
-              #searchBox aria-label="Search conversations"
+              #searchBox
               type="search"
               class="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-base-content/75"
-              placeholder="Search conversations"
+              [placeholder]="'sidebar.search' | translate"
+              [attr.aria-label]="'sidebar.search' | translate"
               [value]="search()"
               (input)="onSearch($event)"
             />
@@ -94,12 +99,12 @@ export type RailAction = 'toggle' | 'search' | 'history';
       @if (error(); as message) {
         <div class="shrink-0 px-3 pb-2">
           <div role="alert" class="alert alert-error alert-soft px-3 py-2 text-xs">
-            <span class="flex-1">{{ collapsed() ? '!' : message }}</span>
+            <span class="flex-1">{{ collapsed() ? '!' : (message | translate) }}</span>
             <button
               type="button"
               class="btn btn-ghost btn-xs btn-circle"
               (click)="dismissError.emit()"
-              aria-label="Dismiss"
+              [attr.aria-label]="'common.dismiss' | translate"
             >
               &#10005;
             </button>
@@ -108,60 +113,60 @@ export type RailAction = 'toggle' | 'search' | 'history';
       }
 
       <!-- Conversations -->
-      <nav #history tabindex="-1" aria-label="Recent conversations" class="dex-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3">
+      <nav #history tabindex="-1" [attr.aria-label]="'sidebar.recentConversations' | translate" class="dex-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3">
         @if (!collapsed()) {
-        <h2 class="px-3 py-2 text-xs font-medium text-base-content/65">Recents</h2>
-        @if (loading()) {
-          <div class="space-y-2 px-2 pt-2">
-            @for (i of skeletons; track i) {
-              <div class="h-12 animate-pulse rounded-field bg-base-content/5"></div>
-            }
-          </div>
-        } @else if (filtered().length === 0) {
-          <p class="px-3 pt-8 text-center text-sm text-base-content/45">
-            {{ sessions().length === 0 ? 'No conversations yet.' : 'No matches.' }}
-          </p>
-        } @else {
-          <ul class="space-y-0.5">
-            @for (s of filtered(); track s.id) {
-              <li>
-                <div
-                  class="group flex cursor-pointer items-center gap-2 rounded-field px-3 py-2.5
-                         transition-colors"
-                  [class.bg-base-content/10]="s.id === activeId()"
-                  [class.hover:bg-base-content/5]="s.id !== activeId()"
-                  (click)="choose(s)"
-                >
-                  <button type="button" class="min-w-0 flex-1 text-start" [attr.aria-current]="s.id === activeId() ? 'page' : null">
-                    <p class="truncate text-sm font-medium text-base-content">{{ titleOf(s) }}</p>
-                    <p class="mt-0.5 truncate font-mono text-[0.68rem] text-base-content/45">
-                      {{ s.lastActivityAt | date: 'MMM d · HH:mm' }}
-                    </p>
-                  </button>
-                  <!-- Always visible on touch; hover/focus-revealed from md up. -->
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs btn-circle text-base-content/40 transition
-                           hover:text-error md:opacity-0 md:group-hover:opacity-100
-                           md:focus-visible:opacity-100"
-                    (click)="askRemove($event, s)"
-                    aria-label="Delete conversation"
+          <h2 class="px-3 py-2 text-xs font-medium text-base-content/65">{{ 'sidebar.recents' | translate }}</h2>
+          @if (loading()) {
+            <div class="space-y-2 px-2 pt-2">
+              @for (i of skeletons; track i) {
+                <div class="h-12 animate-pulse rounded-field bg-base-content/5"></div>
+              }
+            </div>
+          } @else if (filtered().length === 0) {
+            <p class="px-3 pt-8 text-center text-sm text-base-content/45">
+              {{ (sessions().length === 0 ? 'sidebar.empty' : 'sidebar.noMatches') | translate }}
+            </p>
+          } @else {
+            <ul class="space-y-0.5">
+              @for (s of filtered(); track s.id) {
+                <li>
+                  <div
+                    class="group flex cursor-pointer items-center gap-2 rounded-field px-3 py-2.5
+                           transition-colors"
+                    [class.bg-base-content/10]="s.id === activeId()"
+                    [class.hover:bg-base-content/5]="s.id !== activeId()"
+                    (click)="choose(s)"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
-                      <path
-                        d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              </li>
-            }
-          </ul>
-        }
+                    <button type="button" class="min-w-0 flex-1 text-start" [attr.aria-current]="s.id === activeId() ? 'page' : null">
+                      <p class="truncate text-sm font-medium text-base-content">{{ s.title || ('sidebar.untitled' | translate) }}</p>
+                      <p class="mt-0.5 truncate font-mono text-[0.68rem] text-base-content/45">
+                        {{ s.lastActivityAt | localizedDate: locale() : 'dateTime' }}
+                      </p>
+                    </button>
+                    <!-- Always visible on touch; hover/focus-revealed from md up. -->
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-circle text-base-content/40 transition
+                             hover:text-error md:opacity-0 md:group-hover:opacity-100
+                             md:focus-visible:opacity-100"
+                      (click)="askRemove($event, s)"
+                      [attr.aria-label]="'sidebar.delete' | translate"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
+                        <path
+                          d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
         }
       </nav>
 
@@ -172,8 +177,8 @@ export type RailAction = 'toggle' | 'search' | 'history';
             <app-sidebar-account [collapsed]="collapsed()" (navigated)="navigated.emit()" />
           }
           @if (!collapsed()) {
-            <div [class.mt-3]="showAccount()">
-              <app-powered-by />
+            <div class="flex items-center gap-1" [class.mt-3]="showAccount()">
+              <app-powered-by class="min-w-0 flex-1" />
             </div>
           }
         </div>
@@ -183,17 +188,17 @@ export type RailAction = 'toggle' | 'search' | 'history';
     <!-- Deletion is server-side and irreversible, so it always goes through a confirmation. -->
     <dialog #confirmDialog class="modal" (close)="pending.set(null)">
       <div class="modal-box max-w-sm">
-        <h3 class="text-lg font-semibold text-base-content">Delete conversation?</h3>
+        <h3 class="text-lg font-semibold text-base-content">{{ 'sidebar.deleteTitle' | translate }}</h3>
         <p class="mt-2 text-sm text-base-content/70">
-          &ldquo;{{ pendingTitle() }}&rdquo; will be removed permanently. This cannot be undone.
+          {{ 'sidebar.deleteBody' | translate: { title: pendingTitle() || ('sidebar.untitled' | translate) } }}
         </p>
         <div class="modal-action">
-          <button type="button" class="btn btn-ghost" (click)="closeDialog()">Cancel</button>
-          <button type="button" class="btn btn-error" (click)="confirmRemove()">Delete</button>
+          <button type="button" class="btn btn-ghost" (click)="closeDialog()">{{ 'common.cancel' | translate }}</button>
+          <button type="button" class="btn btn-error" (click)="confirmRemove()">{{ 'common.delete' | translate }}</button>
         </div>
       </div>
       <form method="dialog" class="modal-backdrop">
-        <button>close</button>
+        <button>{{ 'common.close' | translate }}</button>
       </form>
     </dialog>
   `,
@@ -201,6 +206,8 @@ export type RailAction = 'toggle' | 'search' | 'history';
 export class AppSidebarComponent {
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
+  /** The UI language, used to format dates. */
+  protected readonly locale = inject(AppLanguagesService).current;
 
   /** The caller's conversations, most-recently-active first. */
   readonly sessions = input<ConversationListItem[]>([]);
@@ -263,15 +270,8 @@ export class AppSidebarComponent {
     }
   }
 
-  /** The pending conversation's display title — empty while the dialog is closed. */
-  protected readonly pendingTitle = computed(() => {
-    const item = this.pending();
-    return item ? this.titleOf(item) : '';
-  });
-
-  protected titleOf(item: ConversationListItem): string {
-    return item.title || 'Untitled conversation';
-  }
+  /** The pending conversation's title — empty while the dialog is closed or the conversation is untitled. */
+  protected readonly pendingTitle = computed(() => this.pending()?.title ?? '');
 
   protected onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);

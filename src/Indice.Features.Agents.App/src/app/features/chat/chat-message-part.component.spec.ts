@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMarkdown } from 'ngx-markdown';
 
 import { ChatMessagePartComponent } from './chat-message-part.component';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   CALLOUT_MEDIA_TYPE,
   CLIENT_FUNCTION_MEDIA_TYPE,
@@ -58,7 +59,7 @@ describe('ChatMessagePartComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatMessagePartComponent],
-      providers: [provideZonelessChangeDetection(), provideMarkdown()],
+      providers: [provideZonelessChangeDetection(), provideMarkdown(), provideTranslateTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(ChatMessagePartComponent);
   });

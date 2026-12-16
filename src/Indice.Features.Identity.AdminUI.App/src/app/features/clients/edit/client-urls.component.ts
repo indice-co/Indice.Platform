@@ -1,11 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LucideLink, LucidePlus, LucideRotateCcw, LucideTrash, LucideTriangleAlert } from '@lucide/angular';
 import { AuthService } from 'src/app/core/services/auth.service';
 import { EmptyStateComponent } from 'src/app/ui/list/empty-state.component';
 import { ToastService } from 'src/app/ui/toast/toast.service';
-import { ORIGIN_PATTERN, URL_PATTERN } from '../client-utils';
+import { ORIGIN_PATTERN, isValidRedirectUrl, redirectUrlValidator } from '../client-utils';
 import { ClientStore } from './client-store.service';
 
 type UrlKind = 'redirect' | 'cors' | 'postLogout';
@@ -31,7 +31,7 @@ interface UrlRow {
           <div class="flex-1">
             <input class="input w-full font-mono text-sm" [formControl]="newUrl" placeholder="https://app.example.com/signin-oidc"
               [class.input-error]="newUrl.invalid && newUrl.touched" [attr.aria-label]="'Clients.Urls.UrlToAdd' | translate" />
-            @if (newUrl.touched && newUrl.hasError('pattern')) {
+            @if (newUrl.touched && newUrl.hasError('redirectUrl')) {
               <p class="mt-1 text-xs text-error">{{ 'Clients.Validation.InvalidUrl' | translate }}</p>
             } @else if (newUrl.touched && newUrl.hasError('duplicate')) {
               <p class="mt-1 text-xs text-error">{{ 'Clients.Urls.Duplicate' | translate }}</p>
@@ -59,6 +59,11 @@ interface UrlRow {
                     {{ row.url }}
                     @if (row.cors && !isValidOrigin(row.url)) {
                       <span class="tooltip" [attr.data-tip]="'Clients.Urls.InvalidOriginTip' | translate">
+                        <svg lucideTriangleAlert class="size-4 text-warning"></svg>
+                      </span>
+                    }
+                    @if ((row.redirect || row.postLogout) && !isValidRedirect(row.url)) {
+                      <span class="tooltip" [attr.data-tip]="'Clients.Urls.InvalidRedirectTip' | translate">
                         <svg lucideTriangleAlert class="size-4 text-warning"></svg>
                       </span>
                     }
@@ -100,7 +105,7 @@ interface UrlRow {
         <div class="flex items-center justify-end gap-3 border-t border-base-300 px-4 py-3">
           @if (dirty()) { <span class="text-sm text-base-content/60">{{ 'Clients.Urls.Unsaved' | translate }}</span> }
           <button type="button" class="btn btn-ghost" [disabled]="!dirty() || saving()" (click)="reset()">{{ 'Common.Discard' | translate }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="!dirty() || hasInvalidOrigins() || saving()" (click)="save()">
+          <button type="button" class="btn btn-primary" [disabled]="!dirty() || hasInvalidOrigins() || hasInvalidRedirects() || saving()" (click)="save()">
             @if (saving()) { <span class="loading loading-spinner loading-sm"></span> }
             {{ 'Clients.Urls.Save' | translate }}
           </button>
@@ -119,10 +124,11 @@ export class ClientUrlsComponent implements OnInit {
   protected readonly rows = signal<UrlRow[]>([]);
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
-  protected readonly newUrl = new FormControl('', { nonNullable: true, validators: [Validators.pattern(URL_PATTERN)] });
+  protected readonly newUrl = new FormControl('', { nonNullable: true, validators: [redirectUrlValidator] });
   /** Without a form directive on the `<form>` the browser would do a native submit and reload the page. */
   protected readonly addForm = new FormGroup({ url: this.newUrl });
   protected readonly hasInvalidOrigins = computed(() => this.rows().some(row => row.cors && !this.isValidOrigin(row.url)));
+  protected readonly hasInvalidRedirects = computed(() => this.rows().some(row => (row.redirect || row.postLogout) && !this.isValidRedirect(row.url)));
 
   public ngOnInit(): void {
     this.reset();
@@ -140,6 +146,10 @@ export class ClientUrlsComponent implements OnInit {
 
   protected isValidOrigin(url: string): boolean {
     return ORIGIN_PATTERN.test(url);
+  }
+
+  protected isValidRedirect(url: string): boolean {
+    return isValidRedirectUrl(url);
   }
 
   protected isRemoved(row: UrlRow): boolean {

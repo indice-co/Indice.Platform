@@ -6,7 +6,7 @@
           <img [src]="logo()" alt="" class="mb-3 size-11 rounded-full object-contain @lg:size-13" />
         }
         <h1 class="text-[clamp(1.5rem,6cqi,2rem)] leading-tight font-semibold tracking-tight text-balance text-base-content">
-          What can I help with?
+          {{ 'chat.hero' | translate }}
         </h1>
         <div class="mt-5 w-full @lg:mt-6">
           <app-chat-composer
@@ -36,9 +36,10 @@
         </div>
       </div>
     </div>
-    <!-- Disclaimer, ChatGPT-style: only on the vanilla blank slate. -->
+    <!-- The product-fixed disclaimer appears only on the blank slate. -->
     <footer class="shrink-0 px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-xs text-base-content/65 [overflow-wrap:anywhere]">
-      {{ assistantName }} is AI and can make mistakes.
+      <p>{{ 'chat.disclaimer' | translate }}</p>
+      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }}</p>
     </footer>
   } @else {
     <div class="min-h-0 flex-1">

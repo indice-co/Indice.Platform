@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subscriber } from 'rxjs';
 import { AuthService } from '@indice/ng-auth';
+import { TranslateService } from '@ngx-translate/core';
 
 import { AuthGuestService, GuestSessionPayload } from '../auth/auth-guest.service';
 import { EMBED_MODE } from '../embed/embed-mode';
+import { acceptLanguageOf } from './accept-language.interceptor';
 import { ChatTopic, DEX_API_BASE_URL, DexChatPatchOp, IChatMessagePart } from './dex-api.service';
 
 /** First frame of every stream; carries the session id. */
@@ -60,13 +62,16 @@ const KNOWN_FRAME_TYPES: ReadonlySet<string> = new Set(['start', 'status', 'delt
  * isn't involved either. We therefore use `fetch` + `ReadableStream` and attach the bearer token
  * manually — the signed-in user's from `AuthService`, else the guest's from `AuthGuestService`,
  * else none (an anonymous create needs no token; the server mints one on the `start` frame). The widget's `/embed`
- * frame is guests only and never sends the user's token.
+ * frame is guests only and never sends the user's token. The UI language goes along as `Accept-Language`.
+ *
+ * Failures are raised as `Error`s whose message is a translation key (`errors.*`).
  */
 @Injectable({ providedIn: 'root' })
 export class ChatStreamService {
   private readonly auth = inject(AuthService);
   private readonly guest = inject(AuthGuestService);
   private readonly embed = inject(EMBED_MODE);
+  private readonly translate = inject(TranslateService, { optional: true });
   private readonly baseUrl = (inject(DEX_API_BASE_URL, { optional: true }) ?? 'https://localhost:2001').replace(
     /\/$/,
     '',
@@ -116,6 +121,9 @@ export class ChatStreamService {
             'Content-Type': 'application/json',
             Accept: 'text/event-stream',
           };
+          if (this.translate) {
+            headers['Accept-Language'] = acceptLanguageOf(this.translate);
+          }
           if (authorization) {
             headers['Authorization'] = authorization;
           }
@@ -155,21 +163,21 @@ export class ChatStreamService {
         }
 
         if (response.status === 404) {
-          subscriber.error(new Error('Session not found.'));
+          subscriber.error(new Error('errors.sessionNotFound'));
           return;
         }
         if (response.status === 401 && !userHeader) {
           if (guestHeader && !create) {
             // The guest credential was rejected (expired or revoked) — forget it; the next send starts a new chat.
             this.guest.reject(guestHeader);
-            subscriber.error(new Error('Your guest session has expired. Start a new chat to continue.'));
+            subscriber.error(new Error('errors.guestExpired'));
           } else {
-            subscriber.error(new Error('Unauthorized.'));
+            subscriber.error(new Error('errors.unauthorized'));
           }
           return;
         }
         if (!response.ok || !response.body) {
-          subscriber.error(new Error(`Streaming request failed (${response.status}).`));
+          subscriber.error(new Error('errors.streamFailed'));
           return;
         }
 

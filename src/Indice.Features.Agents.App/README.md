@@ -18,6 +18,20 @@ The composer, prompts and mode picker inherit the active daisyUI theme's colours
 
 The floating panel lives outside the chat iframe. Set `--agents-widget-radius` on the embedding page to override its default `20px` corners. Full-screen panels have square corners.
 
+## Localization startup
+
+The app waits for the selected language and English fallback translations before rendering. If either request fails, startup reports an error instead of displaying translation keys; refresh to retry. A failed language switch keeps the previous language.
+
+For an embedded widget, set its initial UI language with a two-letter code supported by the Dex host:
+
+```html
+<script src="https://your-dex-host/widget.js" data-language="el" async></script>
+```
+
+The configured language takes precedence over a previously saved full-page preference each time the widget loads. Visitors can switch languages while it is open; this does not change the full-page preference and the configured default is used again on reload. Without `data-language`, the existing language selection behavior is unchanged. Set `data-label` separately to localize the launcher tooltip and accessible label. An unsupported language may prevent translations from loading.
+
+Run `npm run test:widget` to test the widget loader; run `npm test` for the Angular tests.
+
 ## Development server
 
 To start a local development server, run:

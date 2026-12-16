@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthService, ImgUserPictureDirective } from '@indice/ng-auth';
 import { LucideChevronsUpDown, LucideLogIn, LucideLogOut, LucideUser } from '@lucide/angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { injectSignedIn } from '../auth/auth-state';
 
@@ -16,7 +17,7 @@ import { injectSignedIn } from '../auth/auth-state';
 @Component({
   selector: 'app-sidebar-account',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ImgUserPictureDirective, LucideChevronsUpDown, LucideLogIn, LucideLogOut, LucideUser],
+  imports: [RouterLink, ImgUserPictureDirective, LucideChevronsUpDown, LucideLogIn, LucideLogOut, LucideUser, TranslatePipe],
   template: `
     <div class="dropdown dropdown-top w-full">
       <button
@@ -24,7 +25,7 @@ import { injectSignedIn } from '../auth/auth-state';
         tabindex="0"
         class="flex w-full items-center gap-3 rounded-field px-3 py-2 text-left transition hover:bg-base-content/5"
         [class.justify-center]="collapsed()"
-        [attr.aria-label]="collapsed() ? displayName() + ' — account menu' : null"
+        [attr.aria-label]="collapsed() ? ('account.menu' | translate: { name: displayName() }) : null"
         [title]="displayName()"
       >
         <span class="avatar">
@@ -40,7 +41,7 @@ import { injectSignedIn } from '../auth/auth-state';
         @if (!collapsed()) {
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium text-base-content">{{ displayName() }}</span>
-            <span class="block truncate text-xs opacity-70">{{ signedIn() ? userEmail() : 'Not signed in' }}</span>
+            <span class="block truncate text-xs opacity-70">{{ signedIn() ? userEmail() : ('account.notSignedIn' | translate) }}</span>
           </span>
           <svg lucideChevronsUpDown class="size-4 shrink-0 opacity-60"></svg>
         }
@@ -51,14 +52,14 @@ import { injectSignedIn } from '../auth/auth-state';
       >
         @if (signedIn()) {
           <li>
-            <a routerLink="/profile" (click)="navigated.emit()"><svg lucideUser class="size-4"></svg>Profile</a>
+            <a routerLink="/profile" (click)="navigated.emit()"><svg lucideUser class="size-4"></svg>{{ 'account.profile' | translate }}</a>
           </li>
           <li>
-            <button type="button" (click)="logout()"><svg lucideLogOut class="size-4"></svg>Sign out</button>
+            <button type="button" (click)="logout()"><svg lucideLogOut class="size-4"></svg>{{ 'account.signOut' | translate }}</button>
           </li>
         } @else {
           <li>
-            <button type="button" (click)="signIn()"><svg lucideLogIn class="size-4"></svg>Sign in</button>
+            <button type="button" (click)="signIn()"><svg lucideLogIn class="size-4"></svg>{{ 'auth.signIn' | translate }}</button>
           </li>
         }
       </ul>
@@ -67,6 +68,9 @@ import { injectSignedIn } from '../auth/auth-state';
 })
 export class SidebarAccountComponent {
   private readonly auth = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+  private readonly youLabel = this.translate.translate('account.you');
+  private readonly guestLabel = this.translate.translate('account.guest');
 
   /** Render avatar-only, for the collapsed icon rail. */
   readonly collapsed = input(false);
@@ -80,7 +84,9 @@ export class SidebarAccountComponent {
   private readonly userName = () => this._user()?.profile?.given_name ? `${this._user()?.profile?.given_name} ${this._user()?.profile?.family_name ?? ''}`.trim() :
                                     this._user()?.profile?.name ?? this._user()?.profile?.email ?? '';
   protected readonly userEmail = () => this._user()?.profile?.email ?? '';
-  protected readonly displayName = computed(() => (this.signedIn() ? this.userName() || 'You' : 'Guest'));
+  protected readonly displayName = computed(() =>
+    this.signedIn() ? this.userName() || String(this.youLabel()) : String(this.guestLabel()),
+  );
 
   protected signIn(): void {
     this.navigated.emit();

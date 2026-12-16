@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { ShellComponent } from './shell.component';
 import { ConversationListItem, DexApiService } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -45,6 +46,7 @@ describe('ShellComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: dexStub },
@@ -65,6 +67,21 @@ describe('ShellComponent', () => {
 
   it('loads the conversation list on startup', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Vector search');
+  });
+
+  it('keeps language selection in the top bars for signed-in users and out of the rail', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('header')!;
+    const desktopBar = header.nextElementSibling!;
+    expect(header.querySelector('app-language-switcher button')).toBeTruthy();
+    expect(desktopBar.querySelector('app-language-switcher button')).toBeTruthy();
+    expect(desktopBar.classList.contains('md:flex')).toBeTrue();
+    expect(el.querySelector('app-sidebar app-language-switcher')).toBeNull();
+
+    desktopBar.querySelector<HTMLButtonElement>('button[lang="el"]')!.click();
+    await fixture.whenStable();
+    expect(desktopBar.querySelector('app-language-switcher')!.textContent).toContain('EL');
+    expect(header.querySelector('app-language-switcher')!.textContent).toContain('EL');
   });
 
   it('shows no guest CTA and offers the profile route to a signed-in user', () => {
@@ -222,6 +239,7 @@ describe('ShellComponent (guest)', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: guestAuth },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: { list, delete: () => of(void 0) } },
@@ -242,6 +260,8 @@ describe('ShellComponent (guest)', () => {
     const strip = main.querySelector('header')!.nextElementSibling!;
     expect(strip.textContent).not.toContain("You're chatting as a guest.");
     expect(strip.nextElementSibling?.tagName).withContext('sits right above the page').toBe('MAIN');
+    expect(strip.querySelector('app-language-switcher button')).withContext('language beside sign in').toBeTruthy();
+    expect(main.querySelector('header app-language-switcher button')).withContext('mobile language selection').toBeTruthy();
 
     const buttons = Array.from(strip.querySelectorAll('button'));
     expect(buttons.some((b) => b.textContent?.trim() === 'Sign up'))
@@ -298,6 +318,7 @@ describe('ShellComponent (theme switches)', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: guestAuth },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: { list: () => of({ count: 0, items: [] }), delete: () => of(void 0) } },
@@ -324,6 +345,7 @@ describe('ShellComponent (theme switches)', () => {
     expect(el.textContent).not.toContain("You're chatting as a guest");
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Sign in')).toBeFalse();
     expect(el.querySelector('header button[aria-label="New chat"]')).withContext('takes the sign-in spot').toBeTruthy();
+    expect(el.querySelector('header + div app-language-switcher button')).withContext('desktop language remains available').toBeTruthy();
   });
 
   it('--hide-sidebar drops the rail, its drawer and the burger, and keeps the top bar at every width', async () => {
@@ -337,5 +359,6 @@ describe('ShellComponent (theme switches)', () => {
     expect(header.classList.contains('md:hidden')).toBeFalse();
     expect(header.querySelector('button[aria-label="New chat"]')).toBeTruthy();
     expect(header.textContent).withContext('the account is a separate switch').toContain('Sign in');
+    expect(header.querySelector('app-language-switcher button')).withContext('language stays in the top bar').toBeTruthy();
   });
 });

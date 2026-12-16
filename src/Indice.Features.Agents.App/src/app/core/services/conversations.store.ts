@@ -120,7 +120,7 @@ export class ConversationsStore {
       .subscribe({
         error: () => {
           this.sessions.set(previous);
-          this.error.set('Could not delete the conversation.');
+          this.error.set('errors.deleteFailed');
         },
       });
   }

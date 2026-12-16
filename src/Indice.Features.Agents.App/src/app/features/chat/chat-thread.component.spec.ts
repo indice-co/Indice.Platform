@@ -5,6 +5,7 @@ import { provideMarkdown } from 'ngx-markdown';
 import { ChatMessageContent, ChatMessagePart } from '../../core/services/dex-api.service';
 import { ChatThreadComponent } from './chat-thread.component';
 import { ThreadMessage } from './chat.models';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   HITL_REQUEST_MEDIA_TYPE,
   HITL_RESPONSE_MEDIA_TYPE,
@@ -21,7 +22,7 @@ describe('ChatThreadComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatThreadComponent],
-      providers: [provideZonelessChangeDetection(), provideMarkdown()],
+      providers: [provideZonelessChangeDetection(), provideMarkdown(), provideTranslateTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(ChatThreadComponent);
   });
