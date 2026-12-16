@@ -5,6 +5,7 @@ import { AuthService } from '@indice/ng-auth';
 import { User } from 'oidc-client-ts';
 import { BehaviorSubject, catchError, filter, forkJoin, map, of, switchMap, take } from 'rxjs';
 
+import { EMBED_MODE } from '../embed/embed-mode';
 import { DEX_API_BASE_URL } from './dex-api.service';
 
 export interface AppLanguage {
@@ -34,13 +35,14 @@ const LANGUAGE_STORAGE_KEY = 'dex.lang';
 /**
  * The UI language: the list the host supports (`{api}/languages`), the selected one, and the switch between them.
  *
- * Starts with the language the visitor picked earlier in this browser, else the signed-in user's profile `locale`
- * (when supported), else English.
+ * The widget may provide an initial language. Otherwise starts with the visitor's saved language, the signed-in user's
+ * profile `locale` (when supported), or English.
  */
 @Injectable({ providedIn: 'root' })
 export class AppLanguagesService {
   private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthService);
+  private readonly widgetLanguage = inject(EMBED_MODE) ? readWidgetLanguage() : null;
   private readonly apiBaseUrl = (inject(DEX_API_BASE_URL, { optional: true }) ?? '').replace(/\/$/, '');
   // A bare HttpClient over HttpBackend so the languages call bypasses the auth / accept-language interceptors.
   private readonly http = new HttpClient(inject(HttpBackend));
@@ -54,9 +56,9 @@ export class AppLanguagesService {
 
   constructor() {
     const stored = readStoredLanguage();
-    this.apply(stored || DEFAULT_LANGUAGE);
+    this.apply(this.widgetLanguage || stored || DEFAULT_LANGUAGE);
     this.loadAvailableLanguages();
-    if (!stored) {
+    if (!this.widgetLanguage && !stored) {
       this.auth.user$
         .pipe(
           filter((user): user is User => !!user?.profile?.locale),
@@ -80,9 +82,9 @@ export class AppLanguagesService {
     );
   }
 
-  /** Switch the UI language and remember the pick. */
+  /** Switch the UI language; a widget with an explicit default leaves the full-page preference unchanged. */
   setSelected(lang: string): void {
-    this.apply(lang, true);
+    this.apply(lang, !this.widgetLanguage);
   }
 
   private apply(lang: string, remember = false): void {
@@ -122,6 +124,18 @@ export class AppLanguagesService {
         }
       });
   }
+}
+
+function readWidgetLanguage(): string | null {
+  const value = new URLSearchParams(window.location.search).get('uilang')?.trim();
+  if (!value) {
+    return null;
+  }
+  if (!/^[a-z]{2}$/iu.test(value)) {
+    console.warn(`Invalid widget language '${value}'; expected a two-letter language code.`);
+    return null;
+  }
+  return value.toLowerCase();
 }
 
 function readStoredLanguage(): string | null {

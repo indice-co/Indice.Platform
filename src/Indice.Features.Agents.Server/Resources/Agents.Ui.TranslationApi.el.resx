@@ -154,7 +154,7 @@
     <value>© {{year}} Indice. Με επιφύλαξη παντός δικαιώματος.</value>
   </data>
   <data name="chat.disclaimer" xml:space="preserve">
-    <value>Το Dex της Indice είναι τεχνητή νοημοσύνη και μπορεί να κάνει λάθη.</value>
+    <value>Το Dex της Indice είναι AI και μπορεί να κάνει λάθη.</value>
   </data>
   <data name="chat.hero" xml:space="preserve">
     <value>Πώς μπορώ να βοηθήσω;</value>

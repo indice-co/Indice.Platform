@@ -7,14 +7,17 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { BehaviorSubject } from 'rxjs';
 
+import { EMBED_MODE } from '../embed/embed-mode';
 import { AppLanguagesService } from './app-languages.service';
 import { DEX_API_BASE_URL } from './dex-api.service';
 
 describe('UI translation startup', () => {
   let user$: BehaviorSubject<unknown>;
   let http: HttpTestingController;
+  let originalUrl: string;
 
   beforeEach(() => {
+    originalUrl = window.location.href;
     localStorage.removeItem('dex.lang');
     user$ = new BehaviorSubject<unknown>(null);
     TestBed.configureTestingModule({
@@ -36,6 +39,7 @@ describe('UI translation startup', () => {
   afterEach(() => {
     http.verify();
     localStorage.removeItem('dex.lang');
+    window.history.replaceState(null, '', originalUrl);
   });
 
   it('waits for both the saved language and the English fallback before bootstrapping', async () => {
@@ -121,5 +125,68 @@ describe('UI translation startup', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('dex.lang')).toBe('en');
     expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('English greeting');
+  });
+
+  it('loads the widget default before rendering without changing the saved full-page preference', async () => {
+    window.history.replaceState(null, '', '?uilang=EL');
+    localStorage.setItem('dex.lang', 'en');
+    TestBed.overrideProvider(EMBED_MODE, { useValue: true });
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    const english = http.expectOne('https://dex.test/api/agents-i18n.en.json');
+    const greek = http.expectOne('https://dex.test/api/agents-i18n.el.json');
+    http.expectOne('https://dex.test/api/languages').flush([]);
+    english.flush({ chat: { hero: 'English greeting' } });
+    expect(status.done).toBeFalse();
+    greek.flush({ chat: { hero: 'Greek greeting' } });
+    await status.donePromise;
+
+    const service = TestBed.inject(AppLanguagesService);
+    expect(service.current()).toBe('el');
+    expect(TestBed.inject(TranslateService).instant('chat.hero')).toBe('Greek greeting');
+    expect(localStorage.getItem('dex.lang')).toBe('en');
+    service.setSelected('en');
+    expect(service.current()).toBe('en');
+    service.setSelected('el');
+    expect(service.current()).toBe('el');
+    expect(localStorage.getItem('dex.lang')).toBe('en');
+  });
+
+  it('preserves the saved language when the widget has no configured default', async () => {
+    window.history.replaceState(null, '', window.location.pathname);
+    localStorage.setItem('dex.lang', 'el');
+    TestBed.overrideProvider(EMBED_MODE, { useValue: true });
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    http.expectOne('https://dex.test/api/languages').flush([]);
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({});
+    http.expectOne('https://dex.test/api/agents-i18n.el.json').flush({});
+    await status.donePromise;
+    expect(TestBed.inject(AppLanguagesService).current()).toBe('el');
+  });
+
+  it('ignores a widget language parameter in the full-page app', async () => {
+    window.history.replaceState(null, '', '?uilang=el');
+    TestBed.overrideProvider(EMBED_MODE, { useValue: false });
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    http.expectOne('https://dex.test/api/languages').flush([]);
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({});
+    http.expectNone('https://dex.test/api/agents-i18n.el.json');
+    await status.donePromise;
+    expect(TestBed.inject(AppLanguagesService).current()).toBe('en');
+  });
+
+  it('warns and uses the existing preference for an invalid widget language', async () => {
+    window.history.replaceState(null, '', '?uilang=bad%2Flanguage');
+    TestBed.overrideProvider(EMBED_MODE, { useValue: true });
+    const warning = spyOn(console, 'warn');
+    const status = TestBed.inject(ApplicationInitStatus);
+    http = TestBed.inject(HttpTestingController);
+    http.expectOne('https://dex.test/api/languages').flush([]);
+    http.expectOne('https://dex.test/api/agents-i18n.en.json').flush({});
+    await status.donePromise;
+    expect(warning).toHaveBeenCalled();
+    expect(TestBed.inject(AppLanguagesService).current()).toBe('en');
   });
 });

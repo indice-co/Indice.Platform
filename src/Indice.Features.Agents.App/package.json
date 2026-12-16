@@ -8,6 +8,7 @@
     "build:template": "ng build --configuration template",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:widget": "node --test test/widget-loader.test.cjs",
     "generate:api": "cd src/app/core/services && nswag run dex-api.nswag"
   },
   "prettier": {
