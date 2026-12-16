@@ -169,21 +169,21 @@ public class MyCaseTimelineTests
                 app.UseAuthorization();
                 app.UseEndpoints(endpoints => endpoints.MapMyCases());
             });
-        }).StartAsync();
+        }).StartAsync(cancellationToken: TestContext.Current.CancellationToken);
         using (var scope = host.Services.CreateScope()) {
             await Seed(scope.ServiceProvider.GetRequiredService<CasesDbContext>());
         }
         using var client = host.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Test-User", "owner");
-        var response = await client.GetAsync($"/my/cases/{CaseId}/timeline{query}");
+        var response = await client.GetAsync($"/my/cases/{CaseId}/timeline{query}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(count, result.GetArrayLength());
-        var invalid = await client.GetAsync($"/my/cases/{CaseId}/timeline?filter=999");
+        var invalid = await client.GetAsync($"/my/cases/{CaseId}/timeline?filter=999", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         client.DefaultRequestHeaders.Remove("X-Test-User");
         client.DefaultRequestHeaders.Add("X-Test-User", "other");
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{CaseId}/timeline{query}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{CaseId}/timeline{query}", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     private sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
