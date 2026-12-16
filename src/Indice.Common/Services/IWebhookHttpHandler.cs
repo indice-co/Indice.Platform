@@ -135,8 +135,9 @@ public sealed class WebhookHttpResult
     public JsonNode? Result { get; set; }
     /// <summary>Creates a new <see cref="WebhookHttpResult"/> instance representing an error with the specified status code and error messages.</summary>
     public static WebhookHttpResult FromError(int statusCode, params string[] errors) {
-        var result = new WebhookHttpResult(new List<WebhookEvent>());
-        result.Status = statusCode;
+        var result = new WebhookHttpResult(new List<WebhookEvent>()) {
+            Status = statusCode
+        };
         result.Errors.AddRange(errors);
         return result;
     }
