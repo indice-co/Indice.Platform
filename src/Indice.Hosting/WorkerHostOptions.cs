@@ -23,6 +23,12 @@ public class WorkerHostOptions
     /// <summary>If set to true, the worker host will wait for all jobs to finish before shutting down. Defaults to false.</summary>
     public bool WaitJobsToCompleteOnShutdown { get; set; }
     /// <summary>
+    /// The Quartz scheduler name (<c>quartz.scheduler.instanceName</c>). Quartz shares schedulers by name within a process,
+    /// so use a distinct name per worker host when running multiple hosts concurrently in the same process (e.g. parallel integration tests).
+    /// Defaults to <see langword="null"/>, which keeps the Quartz default name.
+    /// </summary>
+    public string? SchedulerName { get; set; }
+    /// <summary>
     /// How often the worker checks for "run now" requests of its scheduled tasks (e.g. from the workers dashboard). Defaults to 15 seconds.
     /// Only supported by the relational store. Set to <see langword="null"/> or <see cref="TimeSpan.Zero"/> to disable.
     /// </summary>
