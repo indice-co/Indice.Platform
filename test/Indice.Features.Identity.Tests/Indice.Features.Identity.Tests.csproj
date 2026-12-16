@@ -26,4 +26,8 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
+    <Using Include="Indice.Testing" />
+  </ItemGroup>
 </Project>

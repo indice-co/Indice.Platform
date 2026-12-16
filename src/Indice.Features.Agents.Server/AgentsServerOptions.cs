@@ -14,6 +14,9 @@ public class AgentsServerOptions
     /// <summary>Endpoints group name</summary>
     /// <remarks>Default value is "agents".</remarks>
     public string GroupName { get; set; } = "agents";
+    /// <summary>Endpoints group name for management endpoints</summary>
+    /// <remarks>Default value is "manage-agents".</remarks>
+    public string ManageGroupName { get; set; } = "manage-agents";
     /// <summary>Chat endpoints security requirement.</summary>
     /// <remarks>Default value is "chat".</remarks>
     public string ChatRequiredScope { get; set; } = "chat";

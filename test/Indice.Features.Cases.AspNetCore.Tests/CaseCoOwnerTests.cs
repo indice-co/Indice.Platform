@@ -117,7 +117,7 @@ public class CaseCoOwnerTests : IAsyncDisposable
         var rival = new RivalSave();
         _sqlServerOptions = new DbContextOptionsBuilder<CasesDbContext>().UseSqlServer(SqlServerConnectionString(Guid.NewGuid().ToString())).Options;
         await using var db = new CasesDbContext(new DbContextOptionsBuilder<CasesDbContext>(_sqlServerOptions).AddInterceptors(rival).Options);
-        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
         await Seed(db);
         var events = Substitute.For<IPlatformEventService>();
         var service = CreateAdminService(db, events);
@@ -204,7 +204,7 @@ public class CaseCoOwnerTests : IAsyncDisposable
         using var host = await CreateHost(useSqlServer);
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             await Seed(db);
             db.CaseCoOwners.AddRange(
                 CoOwner(_submittedId, Reader, ContactPermission.Reader, tin: "111111111", reference: "REF-READER"),
@@ -317,7 +317,7 @@ public class CaseCoOwnerTests : IAsyncDisposable
         using var host = await CreateHost(useSqlServer: true);
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             await Seed(db);
         }
         using var client = host.GetTestClient();
@@ -338,7 +338,7 @@ public class CaseCoOwnerTests : IAsyncDisposable
         using var host = await CreateHost(useSqlServer: true);
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
             await Seed(db);
         }
         // the events are published for real, so that their handlers remove what the owner handler cached
@@ -434,7 +434,7 @@ public class CaseCoOwnerTests : IAsyncDisposable
     private async Task<CasesDbContext> CreateSqlServerContext() {
         _sqlServerOptions = new DbContextOptionsBuilder<CasesDbContext>().UseSqlServer(SqlServerConnectionString(Guid.NewGuid().ToString())).Options;
         var db = new CasesDbContext(_sqlServerOptions);
-        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        await db.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
         return db;
     }
 

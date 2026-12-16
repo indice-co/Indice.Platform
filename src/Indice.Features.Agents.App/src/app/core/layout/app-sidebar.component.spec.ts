@@ -72,18 +72,32 @@ describe('AppSidebarComponent', () => {
     expect(trash.className).withContext('never hidden on touch').not.toMatch(/(^|\s)opacity-0(\s|$)/);
   });
 
-  it('collapsed: swaps to the icon rail — dots with tooltips, no search field', async () => {
+  it('collapsed: shows navigation actions rather than individual sessions', async () => {
     fixture.componentRef.setInput('collapsed', true);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('input[type=search]')).withContext('search hidden').toBeNull();
-    const dots = el.querySelectorAll('li.tooltip');
-    expect(dots.length).toBe(3);
-    expect(dots[0].getAttribute('data-tip')).toBe('Vector search');
-    expect(dots[2].getAttribute('data-tip')).toBe('Untitled conversation');
+    expect(el.querySelectorAll('nav li').length).toBe(0);
+    expect(el.querySelector('button[aria-label="Search conversations"]')).toBeTruthy();
+    expect(el.querySelector('button[aria-label="History"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="New chat"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="Expand sidebar"]')).toBeTruthy();
     expect(el.querySelector('app-sidebar-account')).withContext('account stays').toBeTruthy();
+  });
+
+  it('heads the rail with a full-size toggle icon and no logo, expanded or collapsed', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('aside')!.firstElementChild!;
+    for (const collapsed of [false, true]) {
+      fixture.componentRef.setInput('collapsed', collapsed);
+      await fixture.whenStable();
+      expect(header.querySelector('img')).withContext(`collapsed: ${collapsed}`).toBeNull();
+      expect(header.querySelectorAll('svg').length).toBe(1);
+      const icon = header.querySelector('button svg')!.getBoundingClientRect();
+      expect(icon.width).withContext(`collapsed: ${collapsed}`).toBe(20);
+      expect(icon.height).toBe(20);
+      expect(header.querySelector('a') === null).withContext('name only when expanded').toBe(collapsed);
+    }
   });
 
   it('delete asks for confirmation before emitting', async () => {
