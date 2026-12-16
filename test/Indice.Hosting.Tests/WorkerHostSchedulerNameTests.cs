@@ -26,27 +26,33 @@ public class WorkerHostSchedulerNameTests
         var counterA = hostA.Services.GetRequiredService<ExecutionCounter>();
         var counterB = hostB.Services.GetRequiredService<ExecutionCounter>();
 
-        await hostA.StartAsync(cancellationToken);
-        await hostB.StartAsync(cancellationToken);
+        try {
+            await hostA.StartAsync(cancellationToken);
+            await hostB.StartAsync(cancellationToken);
 
-        var schedulerA = await hostA.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
-        var schedulerB = await hostB.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
-        Assert.Equal(schedulerNameA, schedulerA.SchedulerName);
-        Assert.Equal(schedulerNameB, schedulerB.SchedulerName);
-        Assert.NotSame(schedulerA, schedulerB);
+            var schedulerA = await hostA.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
+            var schedulerB = await hostB.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
+            Assert.Equal(schedulerNameA, schedulerA.SchedulerName);
+            Assert.Equal(schedulerNameB, schedulerB.SchedulerName);
+            Assert.NotSame(schedulerA, schedulerB);
 
-        // Both hosts execute the same trigger key, each resolving its own dependencies.
-        await WaitUntil(() => counterA.Count >= 1 && counterB.Count >= 1, cancellationToken);
+            // Both hosts execute the same trigger key, each resolving its own dependencies.
+            await WaitUntil(() => counterA.Count >= 1 && counterB.Count >= 1, cancellationToken);
 
-        await hostA.StopAsync(cancellationToken);
-        Assert.True(schedulerA.IsShutdown);
-        Assert.False(schedulerB.IsShutdown);
+            await hostA.StopAsync(cancellationToken);
+            Assert.True(schedulerA.IsShutdown);
+            Assert.False(schedulerB.IsShutdown);
 
-        // The remaining host keeps processing work.
-        var countB = counterB.Count;
-        await WaitUntil(() => counterB.Count > countB, cancellationToken);
-
-        await hostB.StopAsync(cancellationToken);
+            // The remaining host keeps processing work.
+            var countB = counterB.Count;
+            await WaitUntil(() => counterB.Count > countB, cancellationToken);
+        } finally {
+            try {
+                await hostA.StopAsync(CancellationToken.None);
+            } finally {
+                await hostB.StopAsync(CancellationToken.None);
+            }
+        }
     }
 
     [Fact]
@@ -55,12 +61,15 @@ public class WorkerHostSchedulerNameTests
         using var host = BuildHost(schedulerName: null);
         var counter = host.Services.GetRequiredService<ExecutionCounter>();
 
-        await host.StartAsync(cancellationToken);
-        var scheduler = await host.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
-        Assert.Equal("QuartzScheduler", scheduler.SchedulerName);
-        await WaitUntil(() => counter.Count >= 1, cancellationToken);
-
-        await host.StopAsync(cancellationToken);
+        IScheduler scheduler;
+        try {
+            await host.StartAsync(cancellationToken);
+            scheduler = await host.Services.GetRequiredService<ISchedulerFactory>().GetScheduler(cancellationToken);
+            Assert.Equal("QuartzScheduler", scheduler.SchedulerName);
+            await WaitUntil(() => counter.Count >= 1, cancellationToken);
+        } finally {
+            await host.StopAsync(CancellationToken.None);
+        }
         Assert.True(scheduler.IsShutdown);
     }
 
