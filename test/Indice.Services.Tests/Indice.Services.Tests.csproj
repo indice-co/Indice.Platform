@@ -29,4 +29,8 @@
     <ProjectReference Include="..\..\src\Indice.Services\Indice.Services.csproj" />
     <ProjectReference Include="..\Indice.AspNetCore.Views\Indice.AspNetCore.Views.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
+    <Using Include="Indice.Testing" />
+  </ItemGroup>
 </Project>

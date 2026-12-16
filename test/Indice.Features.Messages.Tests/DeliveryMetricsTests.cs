@@ -28,7 +28,7 @@ public class DeliveryMetricsTests : IAsyncLifetime
             .BuildServiceProvider();
     }
 
-    public async ValueTask InitializeAsync() => await _serviceProvider.GetRequiredService<CampaignsDbContext>().Database.EnsureCreatedAsync();
+    public async ValueTask InitializeAsync() => await _serviceProvider.GetRequiredService<CampaignsDbContext>().Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
 
     public async ValueTask DisposeAsync() {
         await _serviceProvider.GetRequiredService<CampaignsDbContext>().Database.EnsureDeletedAsync();

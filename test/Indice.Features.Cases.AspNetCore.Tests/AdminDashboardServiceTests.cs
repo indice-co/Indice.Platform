@@ -108,7 +108,7 @@ public class AdminDashboardServiceTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync() {
         var dbContext = ServiceProvider.GetRequiredService<CasesDbContext>();
-        await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
 
         var caseType = new DbCaseType { Id = Guid.NewGuid(), Code = "DASH", Title = "Dashboard", DataSchema = JsonNode.Parse("{}")! };
         var submitted = new DbCheckpointType { Id = Guid.NewGuid(), CaseTypeId = caseType.Id, Code = "Submitted", Status = CaseStatus.Submitted };

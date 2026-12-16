@@ -27,32 +27,42 @@ const ICON_PATHS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="px-4 py-4 sm:px-6"
-      [class.border-t]="!centered()"
-      [class.border-base-300]="!centered()"
-      [class.bg-base-100/80]="!centered()"
-      [class.backdrop-blur-sm]="!centered()"
+      [class]="centered() ? '' : 'px-4 @lg:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'"
     >
       <div class="mx-auto w-full max-w-3xl">
         <div
-          class="flex items-end gap-2 border border-base-300 bg-base-100 p-2 shadow-sm
-                 transition-[border-radius,border-color,box-shadow] duration-150
-                 focus-within:border-primary/60 focus-within:shadow-md"
-          [class.rounded-full]="!multiline()"
-          [class.rounded-box]="multiline()"
+          class="rounded-[min(2rem,calc(var(--radius-box)*2))] border border-base-300 bg-base-100 p-2 text-start shadow-sm
+                 @2xl:flex @2xl:items-end @2xl:gap-2
+                 transition-[border-color,box-shadow] focus-within:border-primary/55 focus-within:ring-3 focus-within:ring-primary/10"
         >
+          <textarea
+            class="dex-scroll block max-h-[min(11rem,25dvh)] min-h-11 w-full min-w-0 resize-none bg-transparent
+                   px-3 py-2.5 text-base leading-6 text-base-content outline-none placeholder:text-base-content/60
+                   @2xl:flex-1 @2xl:ps-4
+                   [field-sizing:content] [overflow-wrap:anywhere]"
+            rows="1"
+            [attr.maxlength]="maxLength"
+            [value]="text()"
+            [disabled]="streaming() || readOnly()"
+            [placeholder]="readOnly() ? 'This conversation is read-only' : placeholder()"
+            (input)="onInput($event)"
+            (keydown)="onKeydown($event)"
+            [attr.aria-label]="'Message ' + assistantName"
+          ></textarea>
+          <div class="mt-1 flex items-center gap-2 @2xl:mt-0 @2xl:max-w-[45%]">
           @if (agents().length > 0) {
-            <!-- Mode picker: which agent answers. Opens upward — the composer hugs the viewport bottom. -->
-            <div class="dropdown dropdown-top self-end">
+            <div class="min-w-0">
               <button
                 type="button"
-                class="btn btn-ghost btn-sm mb-1 gap-1 px-2 font-normal text-base-content/60
-                       hover:text-base-content"
+                  class="btn btn-ghost h-11 max-w-full gap-1.5 rounded-[calc(var(--radius-selector)*1.25)] px-3 text-base-content/75
+                       [anchor-name:--mode-trigger] hover:text-base-content focus-visible:outline-primary"
+                aria-haspopup="dialog"
+                (click)="picker.showModal()"
                 [disabled]="streaming() || readOnly()"
                 aria-label="Select mode"
                 title="Mode"
               >
-                <svg viewBox="0 0 24 24" fill="none" class="size-3.5" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0" aria-hidden="true">
                   <path
                     [attr.d]="iconFor(activeAgent())"
                     stroke="currentColor"
@@ -61,23 +71,28 @@ const ICON_PATHS: Record<string, string> = {
                     stroke-linejoin="round"
                   />
                 </svg>
-                <span class="capitalize">{{ activeAgent()?.name }}</span>
-                <svg viewBox="0 0 24 24" fill="none" class="size-3" aria-hidden="true">
+                <span class="truncate capitalize">{{ activeAgent()?.name }}</span>
+                <svg viewBox="0 0 24 24" fill="none" class="size-3 shrink-0" aria-hidden="true">
                   <path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </button>
-              <ul
-                tabindex="0"
-                class="dropdown-content menu z-10 mb-2 w-64 rounded-box border border-base-300
-                       bg-base-100 p-2 shadow-lg"
+              <dialog #picker aria-label="Choose a mode" class="mode-picker bg-base-100 text-base-content shadow-xl"
+                      (click)="$event.target === picker && picker.close()"
               >
+              <div class="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <div class="flex items-center justify-between ps-3 text-sm font-semibold">
+                Choose a mode
+                <button type="button" class="btn btn-ghost btn-circle size-11 text-lg" aria-label="Close modes" (click)="picker.close()">×</button>
+              </div>
+              <ul class="space-y-1">
                 @for (agent of agents(); track agent.name) {
                   <li>
                     <!-- Two rows per flow: icon + name, then the description beneath it. -->
                     <button
                       type="button"
-                      class="items-start gap-2.5 py-2"
-                      (click)="pickAgent(agent.name)"
+                      class="flex w-full items-start gap-2.5 rounded-field px-3 py-2.5 text-start text-sm
+                             [overflow-wrap:anywhere] hover:bg-base-200 focus-visible:outline-primary aria-current:bg-primary/10"
+                      (click)="selectedAgent.set(agent.name); picker.close()"
                       [attr.aria-current]="agent.name === activeAgent()?.name ? 'true' : null"
                     >
                       <svg
@@ -117,7 +132,7 @@ const ICON_PATHS: Record<string, string> = {
                           }
                         </span>
                         <span
-                          class="whitespace-normal text-xs leading-snug opacity-60"
+                          class="whitespace-normal text-[0.8125rem] leading-snug text-base-content/70"
                         >
                           {{ agent.description }}
                         </span>
@@ -126,35 +141,24 @@ const ICON_PATHS: Record<string, string> = {
                   </li>
                 }
               </ul>
+              </div>
+              </dialog>
             </div>
           }
-
-          <textarea
-            #box
-            class="dex-scroll max-h-44 min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-[0.95rem]
-                   leading-relaxed text-base-content outline-none placeholder:text-base-content/40
-                   [field-sizing:content]"
-            rows="1"
-            [attr.maxlength]="maxLength"
-            [value]="text()"
-            [disabled]="streaming() || readOnly()"
-            [placeholder]="readOnly() ? 'This conversation is read-only' : placeholder()"
-            (input)="onInput($event)"
-            (keydown)="onKeydown($event)"
-            [attr.aria-label]="'Message ' + assistantName"
-          ></textarea>
-
+          <div class="ms-auto flex shrink-0 items-center gap-2">
+          @if (text().length) {
           <span
-            class="self-end pb-3 font-mono text-[0.7rem] tabular-nums text-base-content/40"
+            class="font-mono text-[0.7rem] tabular-nums text-base-content/60"
             [class.text-warning]="text().length > maxLength - 100"
           >
             {{ text().length }}/{{ maxLength }}
           </span>
+          }
 
           @if (streaming()) {
             <button
               type="button"
-              class="btn btn-circle btn-ghost text-error hover:bg-error/10"
+              class="btn btn-circle btn-neutral size-11 shadow-none"
               (click)="stop.emit()"
               aria-label="Stop generating"
               title="Stop"
@@ -164,7 +168,7 @@ const ICON_PATHS: Record<string, string> = {
           } @else {
             <button
               type="button"
-              class="btn btn-circle btn-primary shadow-sm disabled:opacity-40"
+              class="btn btn-circle btn-primary size-11 shadow-none disabled:bg-base-200 disabled:text-base-content/35"
               [disabled]="!canSend()"
               (click)="emitSend()"
               aria-label="Send message"
@@ -172,7 +176,7 @@ const ICON_PATHS: Record<string, string> = {
             >
               <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
                 <path
-                  d="M5 12h13M13 6l6 6-6 6"
+                  d="M12 19V5M5 12l7-7 7 7"
                   stroke="currentColor"
                   stroke-width="2"
                   stroke-linecap="round"
@@ -181,17 +185,56 @@ const ICON_PATHS: Record<string, string> = {
               </svg>
             </button>
           }
+          </div>
+          </div>
         </div>
 
-        <div class="mt-1.5 px-1 text-center text-[0.7rem] text-base-content/45 sm:text-left">
-          @if (readOnly()) {
-            <span>This conversation is read-only and cannot be continued</span>
-          } @else {
-            <span>Enter to send · Shift + Enter for a new line</span>
-          }
-        </div>
+        @if (readOnly()) {
+          <p class="mt-2 text-center text-xs text-base-content/70">This conversation is read-only and cannot be continued</p>
+        } @else {
+          <p class="mt-2 hidden text-center text-xs text-base-content/60 @lg:pointer-fine:block">Enter to send · Shift + Enter for a new line</p>
+        }
       </div>
     </div>
+  `,
+  styles: `
+    .mode-picker {
+      position: fixed;
+      inset: auto 0 0;
+      margin: auto;
+      width: 100%;
+      max-width: none;
+      max-height: 85dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+    }
+    .mode-picker::backdrop {
+      background: color-mix(in oklch, var(--color-neutral) 25%, transparent);
+    }
+    @container (min-width: 32rem) {
+      .mode-picker {
+        inset: 0;
+        width: 21rem;
+        border: 1px solid var(--color-base-300);
+        border-radius: var(--radius-box);
+      }
+      .mode-picker::backdrop { background: transparent; }
+      @supports (position-area: top span-right) {
+        .mode-picker {
+          position-anchor: --mode-trigger;
+          position-area: top span-right;
+          position-try-fallbacks: flip-block;
+          position-try-order: most-height;
+          inset: auto;
+          margin: 0.5rem 0;
+          max-height: calc(100% - 1rem);
+        }
+        @container (min-width: 42rem) {
+          .mode-picker { position-area: top span-left; }
+        }
+      }
+    }
   `,
 })
 export class ChatComposerComponent {
@@ -214,8 +257,6 @@ export class ChatComposerComponent {
 
   protected readonly maxLength = MAX_LENGTH;
   protected readonly text = signal('');
-  /** Whether the auto-growing textarea has wrapped past one row — pill until it does. */
-  protected readonly multiline = signal(false);
   protected readonly canSend = computed(() => this.text().trim().length > 0 && !this.streaming() && !this.readOnly());
 
   /** The agent shown on the picker trigger — the explicit pick, else the first discovered one. */
@@ -230,21 +271,13 @@ export class ChatComposerComponent {
     return (token ? ICON_PATHS[token.toLowerCase()] : undefined) ?? FALLBACK_AGENT_ICON;
   }
 
-  protected pickAgent(name: string): void {
-    this.selectedAgent.set(name);
-    // The daisyUI dropdown is focus-driven — blur closes it after the pick.
-    (document.activeElement as HTMLElement | null)?.blur();
-  }
-
   protected onInput(event: Event): void {
     const area = event.target as HTMLTextAreaElement;
     this.text.set(area.value);
-    // min-h-11 is 44px — anything taller means the content has wrapped to a second row.
-    this.multiline.set(area.value.includes('\n') || area.clientHeight > 48);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       this.emitSend();
     }
@@ -257,6 +290,5 @@ export class ChatComposerComponent {
     }
     this.send.emit(value);
     this.text.set('');
-    this.multiline.set(false);
   }
 }

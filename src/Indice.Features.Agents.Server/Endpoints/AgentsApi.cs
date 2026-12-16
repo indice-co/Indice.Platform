@@ -19,7 +19,7 @@ internal static class AgentsApi
         var allowedScopes = new[] { options.ChatRequiredScope }.FilterOutNulls().ToArray();
 
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/agents")
-                          .WithName(options.GroupName)
+                          .WithGroupName(options.GroupName)
                           .WithTags("Agents");
 
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()
