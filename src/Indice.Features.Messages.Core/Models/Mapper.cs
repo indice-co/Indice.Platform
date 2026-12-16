@@ -185,6 +185,7 @@ internal static class Mapper
         CreatedOn = messageEvent.CreatedOn,
         MessageId = messageEvent.MessageId,
         Type = messageEvent.Type,
+        EventKind = messageEvent.EventKind,
         Channel = messageEvent.Channel,
         Recipient = messageEvent.Recipient,
         Title = messageEvent.Title,
