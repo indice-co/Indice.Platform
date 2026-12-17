@@ -33,7 +33,7 @@ public class ClientIpRestrictionMiddleware
 
             _logger.LogDebug("Request from Remote IP address: {RemoteIp}", remoteIp);
 
-            var isAllowed = IpAddressRange.ContainsAny(ipSafeList!, remoteIp);
+            var isAllowed = IpNetworkHelper.ContainsAny(ipSafeList!, remoteIp);
             if (!isAllowed) {
                 _logger.LogWarning(
                     "Forbidden Request from Remote IP address: {RemoteIp}", remoteIp);

@@ -20,9 +20,17 @@ public class IpOverrideMiddleware
     public IpOverrideMiddleware(RequestDelegate next, IpOverrideMiddlewareOptions options) {
         _next = next;
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _ipAddress = IpAddressRange.TryParse(_options.IpAddress, out var ipAddressRange)
-            ? ipAddressRange!.NetworkAddress
-            : null;
+        var ipAddressOption = _options.IpAddress?.Trim();
+        if (!string.IsNullOrEmpty(ipAddressOption) &&
+            !ipAddressOption.Contains('/') &&
+            IPAddress.TryParse(ipAddressOption, out var literalAddress)) {
+            // Keep the original IPAddress instance for plain IPv6 values so ScopeId is preserved.
+            _ipAddress = literalAddress;
+        } else {
+            _ipAddress = IpNetworkHelper.TryParse(ipAddressOption, out var network)
+                ? network.BaseAddress
+                : null;
+        }
     }
 
     /// <summary>
