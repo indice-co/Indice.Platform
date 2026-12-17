@@ -83,6 +83,9 @@ public class OperationSelectionStep : Executor<ChatMessage>
 
         var response = await agent.RunAsync<List<CaseTypePartial>>("Retrieve all case types.", cancellationToken: cancellationToken);
         var caseTypes = response.Result ?? [];
+        if (caseTypes.Count == 0) {
+            throw new InvalidOperationException($"No case types returned for service '{McpServiceKey}'.");
+        }
         // With a single case type there is nothing to choose: select it and let CaseReferenceResolverStep ask for the reference number.
         if (caseTypes.Count == 1) {
             await context.SendMessageAsync(new OperationRequestPort.OperationResponse(caseTypes[0].Code), cancellationToken);
