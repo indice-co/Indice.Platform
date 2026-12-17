@@ -40,12 +40,10 @@ public class DbMessageEventMap : IEntityTypeConfiguration<DbMessageEvent>
         builder.HasIndex(x => x.CreatedOn);
         // Category is nullable: provider events outside the four supported categories remain stored but are ignored by campaign metrics.
         builder.Property(x => x.EventKind).HasDefaultValue(WebhookEventKind.Unknown);
-        // campaign reports and the per campaign analytics, covering so they do not read the whole row
+        // campaign reports and the per campaign analytics, covering so they do not read the whole row.
+        // EventKind is included so the single pass recipient/channel metrics are served by this index alone.
         var campaignIndex = builder.HasIndex(x => new { x.CampaignId, x.Type });
-        SqlServerIndexBuilderExtensions.IncludeProperties(campaignIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Success, x.Orphan });
-        NpgsqlIndexBuilderExtensions.IncludeProperties(campaignIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Success, x.Orphan });
-        var categoryIndex = builder.HasIndex(x => new { x.CampaignId, x.EventKind });
-        SqlServerIndexBuilderExtensions.IncludeProperties(categoryIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Orphan });
-        NpgsqlIndexBuilderExtensions.IncludeProperties(categoryIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Orphan });
+        SqlServerIndexBuilderExtensions.IncludeProperties(campaignIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Success, x.Orphan, x.CreatedOn, x.EventKind });
+        NpgsqlIndexBuilderExtensions.IncludeProperties(campaignIndex, x => new { x.Channel, x.MessageId, x.ContactId, x.Success, x.Orphan, x.CreatedOn, x.EventKind });
     }
 }
