@@ -184,6 +184,19 @@ public static class CasesFeatureExtensions
             httpClient.BaseAddress = providerOptions.BaseAddress ?? new Uri(configuration.GetAuthority(tryInternal: true)!);
         });
     }
+
+    /// <summary>
+    /// Notifies the people that subscribed to a case about its new comments. For every comment that has someone to notify, a
+    /// <see cref="CaseCommentNotificationEvent"/> is published with the comment and the subscribers. <typeparamref name="THandler"/> sends the messages.
+    /// </summary>
+    /// <typeparam name="THandler">The handler of the host that sends the messages.</typeparam>
+    /// <param name="options">The options to configure.</param>
+    public static CasesOptions UseCommentNotifications<THandler>(this CasesOptions options) where THandler : class, IPlatformEventHandler<CaseCommentNotificationEvent> {
+        options.Services.AddCaseEventHandler<CaseCommentAddedEvent, CaseCommentNotificationHandler>();
+        options.Services.AddCaseEventHandler<CaseCommentNotificationEvent, THandler>();
+        return options;
+    }
+
     /// <summary>
     /// Stores the binary data of the case attachments to the local file system instead of the <c>Data</c> column of the <c>Attachment</c> table.
     /// Only the attachment metadata are persisted to the database.

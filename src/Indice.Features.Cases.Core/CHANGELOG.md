@@ -6,20 +6,73 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [8.68.0]
-### Added an event and an optional email for a new comment
+### Added subscriptions to the new comments of a case
+- A customer or a back-officer can subscribe to a case. When a comment is added, the host is given the subscribers to notify and sends
+  the messages itself: email, SMS, push or anything else. Nobody is subscribed by default, not even the assignee or the owner.
+- New endpoints, the same two in each API. Anyone that can view the case can use them (a customer needs the `Reader` permission), for
+  themselves only. A system client cannot subscribe.
+
+  | Endpoint | Does |
+  |---|---|
+  | `GET /my/cases/{caseId}/subscription`, `GET /manage/cases/{caseId}/subscription` | Returns `isSubscribed` and `isMuted` |
+  | `PUT` on the same paths with `{ "isMuted": false }` | Subscribes the user, or unmutes them. Also refreshes their name and email |
+  | `PUT` on the same paths with `{ "isMuted": true }` | Mutes the user. Does nothing when they never subscribed |
+
+- `CreateDraftCaseRequest.Subscribe` (`false`) subscribes the user that creates the case, in the same save. `POST /manage/cases` answers
+  `403 Forbidden` when it is `true` and the caller is a system client, which has no user to subscribe.
+- A subscription is never deleted while the case exists. Unsubscribing mutes it, and the row keeps the date of the last change.
+  Deleting the case deletes its subscriptions.
+- `DELETE /manage/cases/{caseId}/co-owners/{userId}` also mutes the subscription that the co-owner has as a customer.
+  If they are added back they stay muted, until they unmute it themselves.
 - New event `CaseCommentAddedEvent`, published after a comment is stored on a case, whoever wrote it: a customer, the back-office,
   the integration API or a workflow. The comment that accompanies the upload of an attachment publishes it too, with `AttachmentId`
   set. It carries the case id, the comment id, the text, `IsCustomer`, `Private`, `ReplyToCommentId` and who wrote it.
-- New handler `CaseCommentAddedEmailHandler`, not registered by default. Add it with
-  `services.AddCaseEventHandler<CaseCommentAddedEvent, CaseCommentAddedEmailHandler>()`.
-  - It sends an email only for a comment that a customer wrote (`IsCustomer`, no attachment).
-  - The email goes to the user the case is assigned to. When the case is not assigned it goes to the user that created the case,
-    unless that user wrote the comment. With no address to send to, nothing is sent.
-  - It uses the `IEmailService` of the host and does nothing when none is registered.
-  - The subject and the body come from `CasesMessageDescriber.CommentAddedEmailSubject` and `CommentAddedEmailBody`. Override them
-    to change the text. The body is HTML; the name and the comment reach the describer HTML encoded.
-  - With the default event service the email is sent inside the request that adds the comment. A failure is logged and the comment
-    stays.
+- New event `CaseCommentNotificationEvent`, with the comment, the reference number of the case and the subscribers (user id, name, email,
+  customer or not). It is published only when the host opts in with `options.UseCommentNotifications<THandler>()`. `THandler` is an
+  `IPlatformEventHandler<CaseCommentNotificationEvent>` of the host.
+  - A public comment, whoever wrote it: every subscriber.
+  - A private comment: the back-officers only, never a customer.
+  - Muted subscribers and the user that wrote the comment are left out. With nobody left the event is not published.
+  - The name and the email are the ones of the last time the user subscribed, and the email can be empty. Use the user id to find the
+    current ones.
+  - With the default event service the handler runs inside the request that adds the comment. A failure is logged and the comment stays.
+- A back-officer that loses access to a case stays subscribed, and can no longer open the case to mute it. For a private comment, send a
+  link to the case instead of the text.
+- The subscriptions to case types (`/manage/my/notifications`) are not affected, and do not publish this event.
+- `IMyCaseService` and `IAdminCaseService` have the new members `GetSubscription` and `UpdateSubscription`, and `CreateDraft` takes a
+  `subscribe` parameter.
+- The `my` and the back-office OpenAPI documents have two new operations each, and `subscribe` on the request that creates a case.
+- Before deploying to an existing database, run the matching one-time script below. Replace the `case` schema if necessary.
+
+```sql
+-- SQL Server
+CREATE TABLE [case].[CaseSubscription] (
+    [CaseId] uniqueidentifier NOT NULL,
+    [UserId] nvarchar(64) NOT NULL,
+    [IsCustomer] bit NOT NULL,
+    [Name] nvarchar(128) NULL,
+    [Email] nvarchar(128) NULL,
+    [IsMuted] bit NOT NULL,
+    [UpdatedAt] datetimeoffset NOT NULL,
+    CONSTRAINT [PK_CaseSubscription] PRIMARY KEY ([CaseId], [UserId], [IsCustomer]),
+    CONSTRAINT [FK_CaseSubscription_Case_CaseId] FOREIGN KEY ([CaseId]) REFERENCES [case].[Case] ([Id]) ON DELETE CASCADE
+);
+```
+
+```sql
+-- PostgreSQL
+CREATE TABLE "case"."CaseSubscription" (
+    "CaseId" uuid NOT NULL,
+    "UserId" character varying(64) NOT NULL,
+    "IsCustomer" boolean NOT NULL,
+    "Name" character varying(128) NULL,
+    "Email" character varying(128) NULL,
+    "IsMuted" boolean NOT NULL,
+    "UpdatedAt" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_CaseSubscription" PRIMARY KEY ("CaseId", "UserId", "IsCustomer"),
+    CONSTRAINT "FK_CaseSubscription_Case_CaseId" FOREIGN KEY ("CaseId") REFERENCES "case"."Case" ("Id") ON DELETE CASCADE
+);
+```
 
 ### Added removal of an attachment by the customer
 - New endpoint in the My cases API, for the owner of the case and the co-owners with the `Contributor` permission or higher:
