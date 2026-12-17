@@ -28,21 +28,13 @@ public class ClientIpRestrictionMiddleware
     /// <summary>Invokes the middleware.</summary>
     /// <param name="httpContext">Encapsulates all HTTP-specific information about an individual HTTP request.</param>
     public async Task Invoke(HttpContext httpContext) {
-        if (!_options.Disabled && _options.TryMatch(httpContext, out var ipSafeList)) {
-            var remoteIp = httpContext.Connection.RemoteIpAddress!;
+        if (!_options.Disabled && _options.TryMatchRanges(httpContext, out var ipSafeList)) {
+            var remoteIp = httpContext.Connection.RemoteIpAddress;
 
             _logger.LogDebug("Request from Remote IP address: {RemoteIp}", remoteIp);
 
-            var bytes = remoteIp?.GetAddressBytes();
-            var badIp = true;
-            foreach (var address in ipSafeList!) {
-                if (address.SequenceEqual(bytes!)) {
-                    badIp = false;
-                    break;
-                }
-            }
-
-            if (badIp) {
+            var isAllowed = IpAddressRange.ContainsAny(ipSafeList!, remoteIp);
+            if (!isAllowed) {
                 _logger.LogWarning(
                     "Forbidden Request from Remote IP address: {RemoteIp}", remoteIp);
                 httpContext.Response.StatusCode = (int)_options.HttpStatusCode;

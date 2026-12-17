@@ -10,6 +10,7 @@ public class IpOverrideMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly IpOverrideMiddlewareOptions _options;
+    private readonly IPAddress? _ipAddress;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IpOverrideMiddleware"/> class.
@@ -19,6 +20,9 @@ public class IpOverrideMiddleware
     public IpOverrideMiddleware(RequestDelegate next, IpOverrideMiddlewareOptions options) {
         _next = next;
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _ipAddress = IpAddressRange.TryParse(_options.IpAddress, out var ipAddressRange)
+            ? ipAddressRange!.NetworkAddress
+            : null;
     }
 
     /// <summary>
@@ -26,17 +30,17 @@ public class IpOverrideMiddleware
     /// </summary>
     /// <param name="context">The HTTP context for the current request.</param>
     public Task Invoke(HttpContext context) {
-        var ipAddressOption = _options.IpAddress;
-        if (!string.IsNullOrWhiteSpace(ipAddressOption)) {
-            var isValidIp = IPAddress.TryParse(ipAddressOption, out var ipAddress);
-            if (isValidIp) {
-                if (_options.UseForwardedFor && context.Request.Headers.TryGetValue("X-Forwarded-For", out var xForwardedFor)) {
-                    var ips = xForwardedFor.ToArray();
-                    ips[0] = ipAddress!.ToString();
+        if (_ipAddress is not null) {
+            if (_options.UseForwardedFor && context.Request.Headers.TryGetValue("X-Forwarded-For", out var xForwardedFor)) {
+                var ips = xForwardedFor.ToArray();
+                if (ips.Length > 0) {
+                    ips[0] = _ipAddress.ToString();
                     context.Request.Headers["X-Forwarded-For"] = new StringValues(ips);
                 } else {
-                    context.Connection.RemoteIpAddress = ipAddress;
+                    context.Request.Headers["X-Forwarded-For"] = _ipAddress.ToString();
                 }
+            } else {
+                context.Connection.RemoteIpAddress = _ipAddress;
             }
         }
         return _next(context);
@@ -46,7 +50,10 @@ public class IpOverrideMiddleware
 /// <summary>Options for the configuring the <see cref="IpOverrideMiddleware"/></summary>
 public class IpOverrideMiddlewareOptions
 {
-    /// <summary>The client IP address that is impersonated</summary>
+    /// <summary>
+    /// The client IP address or CIDR range to impersonate. When a CIDR range is supplied,
+    /// its network address (the first address in the range) is used as the override IP.
+    /// </summary>
     public string IpAddress { get; set; } = null!;
     /// <summary>
     /// True, when behind proxy
