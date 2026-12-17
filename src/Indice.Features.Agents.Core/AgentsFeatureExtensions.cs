@@ -168,7 +168,7 @@ public static class AgentsFeatureExtensions
                 InputContentTypes: ["text/plain"],
                 OutputContentTypes: ["text/markdown", AgentsConstants.MediaTypes.MultipleChoice, AgentsConstants.MediaTypes.Callout,
                                      AgentsConstants.MediaTypes.Image, AgentsConstants.MediaTypes.Confirmation, "image/png"],
-                Capabilities: [new AgentCapability("Knowledge retrieval", "Answers questions based on a knowledge base.")],
+                Capabilities: [new AgentCapability("Knowledge retrieval", "Answers questions based on a knowledge base, including when, how, what and where something is done.")],
                 Domains: [],
                 Tags: ["Knowledge", "FAQ"],
                 Links: [],
@@ -303,21 +303,26 @@ public static class AgentsFeatureExtensions
         if (configureOptions is not null) {
             optionsBuilder.Configure(configureOptions);
         }
-        // The meta "auto" router advertises itself for discovery but has no workflow of its own — it runs the
-        // IntentRouterService to pick one of the routable agents registered below.
-        services.AddSingleton(new AgentInfo(
+        // The router tells this agent from the knowledge agent by what a message asks for: a request to do something on the user's own
+        // case ("help me pick up my car") comes here; a question of when, how or where something is done goes to the knowledge agent.
+        var info = new AgentInfo(
             Name: AgentsConstants.AgentNames.Operator,
-            Description: "Retrieves and handles a case by its case or reference ID, using tools and predefined rules.",
+            Description: "Carries out tasks on the user's own car service case when the user asks for help with them or says they want them done " +
+                         "(e.g. \"Can you help me pick up my car?\", \"I want to pick up my car\"): finds the case by its case or reference ID, " +
+                         "verifies the user with a one-time code, and arranges the pickup and the payment. " +
+                         "Not for questions about when, how or where something is done (e.g. \"When can I pick up my car?\") or other general information.",
             InputContentTypes: ["text/plain"],
-             OutputContentTypes: ["text/markdown", "text/html", 
-                                  AgentsConstants.MediaTypes.FunctionCallPort.Request],
-            Capabilities: [new AgentCapability("Tool invocation", "Run tools and strong customer authentication"),
-                           new AgentCapability("Strong customer authentication", "Authenticate customers using strong methods"),
-                           new AgentCapability("Data presentation", "Present data to users in the form of html smart cards")],
-            Domains: [],
+            OutputContentTypes: ["text/markdown", "text/html", AgentsConstants.MediaTypes.FunctionCallPort.Request],
+            Capabilities: [new AgentCapability("Case lookup", "Finds the user's own car service case by its case or reference ID and shows its details"),
+                           new AgentCapability("Pickup and payment", "Arranges the pickup of the user's car and the payment of its service when the user asks for it")],
+            Domains: ["helping me pick up my car after its service",
+                      "looking up my car service case by its case or reference number",
+                      "paying for my car service"],
             Tags: ["operator", "workflow"],
             Links: [],
-            Icon: AgentsConstants.AgentIcons.Gear));
+            Icon: AgentsConstants.AgentIcons.Gear,
+            Starters: [new AgentStarter("I want to pick up my car", "en"),
+                       new AgentStarter("Θέλω να παραλάβω το αυτοκίνητό μου", "el")]);
 
 
         services.AddClientCredentialsTokenManagement()
@@ -351,7 +356,7 @@ public static class AgentsFeatureExtensions
         services.TryAddTransient<CaseReferenceResolverStep>();
         services.TryAddTransient<UserInputCollector>();
 
-        services.AddKeyedScoped(AgentsConstants.AgentNames.Operator, (sp, key) => {
+        services.AddRoutableAgent(info, (sp, key) => {
             var operationClassifier = sp.GetRequiredService<OperationSelectionStep>();
             var userInputRetriever = sp.GetRequiredService<CaseReferenceResolverStep>();
 
@@ -374,6 +379,7 @@ public static class AgentsFeatureExtensions
             var builder = new WorkflowBuilder(operationClassifier);
             builder.AddSwitch(operationClassifier, sw => sw
                 .AddCase<OperationRequestPort.OperationRequest>(request => request is not null, operationPort)
+                .AddCase<OperationRequestPort.OperationResponse>(response => response is not null, userInputRetriever)
                 .WithDefault(retriever));
             builder.AddEdge(operationPort, userInputRetriever);
             builder.AddSwitch(userInputRetriever, sw => sw

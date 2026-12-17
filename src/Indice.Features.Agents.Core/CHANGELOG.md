@@ -70,6 +70,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > prompts should update their copies.** Add the domains rule of the default router prompts, join the domains with `; `, and tell
 > the classifier and the purpose responder that the outline lists `CATEGORIES:` (judge what is in scope by them too).
 
+### Changed the master intent router to tell the `operator` agent from the `knowledge` agent by what a message asks for.
+- A question of when, how or where something is done ("When can I pick up my car?", "Where can I pick up my car from?") goes to
+  the `knowledge` agent, even when it says "my"; a request to do something ("Can you help me pick up my car?", "I want to pick up my
+  car") or to look up the user's own case by its case or reference ID goes to the agent that carries it out.
+- The `operator` agent (`AddOperatorWorkflow`) describes what it does instead of how it works: tasks on the user's own car service
+  case when asked for them (case lookup, pickup, payment), and not questions of when, how or where, with matching capabilities
+  (`Case lookup`, `Pickup and payment`), `Domains` and conversation starters (`en`, `el`). It previously listed only mechanisms
+  (`Tool invocation`, `Strong customer authentication`, `Data presentation`) and no domains.
+- The `knowledge` agent's capability says it answers when, how and where something is done.
+- The `IntentRouter` prompt replaces the rule that named the `operator` agent with two that name no agent, applied in order before
+  the domains rule: a when/how/where question goes to the `knowledge` agent; a request to act, or to look up the user's own case,
+  goes to the agent whose description or domains cover it. The `IntentRouterSystemOne` prompt states the same distinction.
+- `AddOperatorWorkflow` registers the agent through the same `AddRoutableAgent` helper as the other agents.
+- When the `cases` service has a single case type, the `operator` workflow selects it instead of asking the user to choose an
+  operation, and goes straight to asking for the reference number.
+
+> **Action required: hosts that override the `IntentRouter` or `IntentRouterSystemOne` prompts (`Prompts/IntentRouter.txt`,
+> `Prompts/IntentRouterSystemOne.txt`) should update their copies** with the when/how/where and request-to-act rules of the defaults.
+
 ### Changed knowledge retrieval to search the closest categories first.
 - Without a category to stay in, or within a category with subcategories, the retriever matches each query to the categories
   below the conversation's category and searches the closest ones (at most `Dex:Retrieval:CategoryRouting:MaxCategories`, default 3,

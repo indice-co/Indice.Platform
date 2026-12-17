@@ -8,6 +8,7 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using static Indice.Features.Agents.Core.Workflows.Ports.OperationRequestPort;
 
 namespace Indice.Features.Agents.Core.Workflows.Steps.Operator;
 
@@ -16,6 +17,7 @@ namespace Indice.Features.Agents.Core.Workflows.Steps.Operator;
 /// The MCP service key is fixed, while the model decides which discovered tool to call.
 /// </summary>
 [SendsMessage(typeof(OperationRequestPort.OperationRequest))]
+[SendsMessage(typeof(OperationRequestPort.OperationResponse))]
 [SendsMessage(typeof(ChatMessage))]
 public class OperationSelectionStep : Executor<ChatMessage>
 {
@@ -80,7 +82,12 @@ public class OperationSelectionStep : Executor<ChatMessage>
             });
 
         var response = await agent.RunAsync<List<CaseTypePartial>>("Retrieve all case types.", cancellationToken: cancellationToken);
-        var caseTypes = response.Result;
+        var caseTypes = response.Result ?? [];
+        // With a single case type there is nothing to choose: select it and let CaseReferenceResolverStep ask for the reference number.
+        if (caseTypes.Count == 1) {
+            await context.SendMessageAsync(new OperationRequestPort.OperationResponse(caseTypes[0].Code), cancellationToken);
+            return;
+        }
         await context.Say(Id, _messageLocalizer.OperatorWelcomeUknownCase);
         await context.SendMessageAsync(new OperationRequestPort.OperationRequest([.. caseTypes.Select(x => new OperationRequestPort.AllowedOperation(x.Code, x.Title ?? x.Code))]), cancellationToken);
     }
