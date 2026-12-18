@@ -47,7 +47,8 @@ internal class MyCaseService : BaseCaseService, IMyCaseService
         Dictionary<string, string> metadata,
         string? channel,
         string? referenceNumber = null,
-        string? relationKey = null) {
+        string? relationKey = null,
+        bool subscribe = false) {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(caseTypeCode);
         // A customer always creates a case for themselves: the request describes the owner, it does not choose who it is.
@@ -58,7 +59,9 @@ internal class MyCaseService : BaseCaseService, IMyCaseService
         var entity = await CreateDraftInternal(_caseMessageService, user, caseType, groupId, customer, metadata,
             string.IsNullOrEmpty(channel) ? CasesCoreConstants.Channels.External : channel,
             referenceNumber: referenceNumber,
-            relationKey: relationKey);
+            relationKey: relationKey,
+            subscribe: subscribe,
+            isCustomer: true);
 
         return new CreateCaseResponse {
             Id = entity.Id,
@@ -530,5 +533,22 @@ internal class MyCaseService : BaseCaseService, IMyCaseService
         caseType.Layout = _jsonTranslationService.Translate(caseType.Layout, caseTypePartial.LayoutTranslations, CultureInfo.CurrentCulture.TwoLetterISOLanguageName);
         caseType.DataSchema = _jsonTranslationService.Translate(caseType.DataSchema, caseTypePartial.LayoutTranslations, CultureInfo.CurrentCulture.TwoLetterISOLanguageName)!;
         return caseType;
+    }
+
+    /// <inheritdoc/>
+    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId, isCustomer: true);
+
+    /// <inheritdoc/>
+    public async Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted) {
+        // Checked again here: the authorization answers from a cache, and a subscription outlives it.
+        var canView = await DbContext.Cases
+            .Where(x => x.Id == caseId)
+            .Where(DbCase.CustomerChannelPredicate())
+            .AnyAsync(DbCase.OwnerAccessPredicate(user.Id, ContactPermission.Reader));
+        if (!canView) {
+            return false;
+        }
+        await UpdateSubscriptionInternal(user, caseId, isCustomer: true, isMuted);
+        return true;
     }
 }

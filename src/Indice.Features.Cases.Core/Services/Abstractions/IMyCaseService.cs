@@ -20,7 +20,8 @@ public interface IMyCaseService
     /// <param name="channel">The channel the case was created from.</param>
     /// <param name="referenceNumber">The reference number the case might have.</param>
     /// <param name="relationKey">The key that correlates the case with other cases. Falls back to the <c>ExternalCorrelationKey</c> metadata entry and is stored there too.</param>
-    Task<CreateCaseResponse> CreateDraft(UserActor user, string caseTypeCode, string? groupId, ContactMeta? customer, Dictionary<string, string> metadata, string? channel, string? referenceNumber, string? relationKey = null);
+    /// <param name="subscribe">Whether the user subscribes to the new comments of the case.</param>
+    Task<CreateCaseResponse> CreateDraft(UserActor user, string caseTypeCode, string? groupId, ContactMeta? customer, Dictionary<string, string> metadata, string? channel, string? referenceNumber, string? relationKey = null, bool subscribe = false);
 
     /// <summary>Update the case with the case data and does a json instance-schema validation of the case type's schema (<see cref="CaseType.DataSchema"/>).</summary>
     /// <param name="user">The user that will update the case.</param>
@@ -100,4 +101,19 @@ public interface IMyCaseService
     /// <param name="caseId">The Id of the case.</param>
     /// <returns>The co-owners, empty when the case has none or does not exist.</returns>
     Task<ResultSet<CaseCoOwnerBase>> GetCoOwners(Guid caseId);
+
+    /// <summary>Gets the subscription of the user, as a customer, to the new comments of a case. The caller must authorize case access.</summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId);
+
+    /// <summary>
+    /// Subscribes the user, as a customer, to the new comments of a case, or mutes their subscription. The caller must authorize case access.
+    /// Muting does nothing when the user never subscribed.
+    /// </summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="isMuted">False to subscribe, or to unmute and refresh the name and the email. True to mute.</param>
+    /// <returns>False when the user has no such case.</returns>
+    Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted);
 }

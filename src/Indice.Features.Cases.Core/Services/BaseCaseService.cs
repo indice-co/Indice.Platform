@@ -300,6 +300,8 @@ internal abstract class BaseCaseService
     /// <param name="assignee">The assigned of the case (optional).</param>
     /// <param name="referenceNumber">The reference number of the case</param>
     /// <param name="relationKey">The key that correlates the case with other cases. Falls back to the <c>ExternalCorrelationKey</c> metadata entry.</param>
+    /// <param name="subscribe">Whether the user subscribes to the new comments of the case.</param>
+    /// <param name="isCustomer">Whether the user creates the case as a customer or as a back-officer.</param>
     /// <returns></returns>
     protected async Task<DbCase> CreateDraftInternal(
         ICaseMessageService caseMessageService,
@@ -311,7 +313,9 @@ internal abstract class BaseCaseService
         string channel,
         UserActor? assignee = null,
         string? referenceNumber = null,
-        string? relationKey = null) {
+        string? relationKey = null,
+        bool subscribe = false,
+        bool isCustomer = false) {
         if (user is null) throw new ArgumentNullException(nameof(user));
         if (caseType == null) throw new ArgumentNullException(nameof(caseType));
         if (string.IsNullOrEmpty(channel)) throw new ArgumentNullException(nameof(channel));
@@ -339,6 +343,9 @@ internal abstract class BaseCaseService
             ReferenceNumber = referenceNumber
         };
         SetRelationKey(entity, relationKey);
+        if (subscribe) {
+            entity.Subscriptions.Add(NewSubscription(user, entity.Id, isCustomer));
+        }
 
         // If enabled get a new reference number from the sequence.
         if (Options.ReferenceNumberEnabled && string.IsNullOrWhiteSpace(referenceNumber)) {
@@ -353,6 +360,50 @@ internal abstract class BaseCaseService
         await caseMessageService.Send(entity.Id, user, new Message { CheckpointTypeName = "Submitted" });
         return entity;
     }
+
+    /// <summary>Gets the subscription of the user to the new comments of a case.</summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="isCustomer">Whether the user acts as a customer or as a back-officer.</param>
+    protected async Task<CaseSubscription> GetSubscriptionInternal(UserActor user, Guid caseId, bool isCustomer) =>
+        await DbContext.CaseSubscriptions
+            .Where(x => x.CaseId == caseId && x.UserId == user.Id && x.IsCustomer == isCustomer)
+            .Select(x => new CaseSubscription { IsSubscribed = true, IsMuted = x.IsMuted })
+            .SingleOrDefaultAsync() ?? new CaseSubscription();
+
+    /// <summary>Subscribes the user to the new comments of a case, or mutes their subscription. The caller checks that the user can view the case.</summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="isCustomer">Whether the user acts as a customer or as a back-officer.</param>
+    /// <param name="isMuted">True to mute the subscription, if there is one. False to subscribe or unmute.</param>
+    protected async Task UpdateSubscriptionInternal(UserActor user, Guid caseId, bool isCustomer, bool isMuted) {
+
+        var updated = await DbContext.CaseSubscriptions
+            .Where(x => x.CaseId == caseId && x.UserId == user.Id && x.IsCustomer == isCustomer)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.IsMuted, isMuted)
+                .SetProperty(x => x.Name, user.Name)
+                .SetProperty(x => x.Email, user.Email)
+                .SetProperty(x => x.UpdatedAt, DateTimeOffset.UtcNow));
+        if (updated > 0 || isMuted) {
+            return;
+        }
+        await DbContext.CaseSubscriptions.AddAsync(NewSubscription(user, caseId, isCustomer));
+        try {
+            await DbContext.SaveChangesAsync();
+        } catch (DbUpdateException exception) when (exception.InnerException?.Message.Contains("PK_CaseSubscription", StringComparison.OrdinalIgnoreCase) == true) {
+        }
+    }
+
+    private DbCaseSubscription NewSubscription(UserActor user, Guid caseId, bool isCustomer) =>
+        new() {
+            CaseId = caseId,
+            UserId = user.Id,
+            IsCustomer = isCustomer,
+            Name = user.Name,
+            Email = user.Email,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
 
     /// <summary>
     /// Sets the relation key of the case and its <c>ExternalCorrelationKey</c> metadata entry to the same value.

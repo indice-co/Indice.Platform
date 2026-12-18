@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before it is confirmed, and every change ends with a toast.
   Co-owners are picked with the contact search of the case type; a contact without a user id cannot be added.
   Translation keys: `customerAccess.*`, `contactPermissions.*`, `breadcrumb.caseCustomerAccess`.
+- Comment notifications: `CasesUIOptions.CommentNotificationsEnabled` (off by default). Set it when the host sends notifications
+  about new comments (`UseCommentNotifications` of the case server):
+  ```csharp
+  app.UseCasesUI(options => options.CommentNotificationsEnabled = true);
+  ```
+  The "New case" side pane then has a "Notify me about new comments" checkbox, not ticked, and the case details page has a bell
+  button in its header. The bell is on while the user is subscribed to the case and has not muted it; a click subscribes or mutes,
+  and ends with a toast. While the option is off neither is shown, and the subscription of the case is not requested.
+  Translation keys: `cases.create.subscribe`, `caseDetails.subscription.*`, `toasts.caseSubscribed.body`, `toasts.caseUnsubscribed.body`.
 - Attachment scanning: `CasesUIOptions.AttachmentScanningEnabled` (off by default). Set it when the API scans the attachments
   (`AttachmentScanning.Enabled` of the case server):
   ```csharp
