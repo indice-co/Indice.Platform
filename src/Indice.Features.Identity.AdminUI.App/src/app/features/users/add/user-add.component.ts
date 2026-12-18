@@ -230,7 +230,10 @@ export class UserAddComponent {
   protected readonly claims = signal<BasicClaimInfo[]>([]);
   protected readonly newClaim = this._fb.group({ type: ['', Validators.required], value: ['', Validators.required] });
   protected readonly selectedClaimType = signal<ClaimTypeInfo | undefined>(undefined);
-  protected readonly assignableClaimTypes = computed(() => this._claimTypes().filter(isAssignableClaimType));
+  protected readonly assignableClaimTypes = computed(() => {
+    const queued = this.claims().map(c => c.type);
+    return this._claimTypes().filter(type => isAssignableClaimType(type, queued));
+  });
 
   protected readonly roles = toSignal(
     this._api.getRoles(1, 2147483647, 'name+', undefined).pipe(map(result => result.items ?? [])), { initialValue: [] as RoleInfo[] });

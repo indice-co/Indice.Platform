@@ -74,7 +74,8 @@ export class UserClaimEditComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly types = signal<ClaimTypeInfo[]>([]);
-  protected readonly assignable = computed(() => this.types().filter(isAssignableClaimType));
+  private readonly _userClaimTypes = signal<(string | undefined)[]>([]);
+  protected readonly assignable = computed(() => this.types().filter(type => isAssignableClaimType(type, this._userClaimTypes())));
   protected readonly selectedType = signal<ClaimTypeInfo | undefined>(undefined);
   protected readonly form = inject(NonNullableFormBuilder).group({
     type: ['', Validators.required],
@@ -89,6 +90,7 @@ export class UserClaimEditComponent implements OnInit {
     ]).subscribe({
       next: ([types, user]) => {
         this.types.set(types);
+        this._userClaimTypes.set(user.claims?.map(c => c.type) ?? []);
         if (claimId) {
           const claim = user.claims?.find(c => String(c.id) === claimId);
           if (!claim) {
