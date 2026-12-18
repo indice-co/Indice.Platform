@@ -24,18 +24,16 @@ internal static class IpNetworkHelper
             return true;
         }
 
-#if NET8_0 || NET9_0
-        // .NET 8 and 9 reject CIDR addresses containing host bits. Let IPNetwork handle
-        // canonical ranges and normalize only inputs those runtimes cannot parse.
-        if (!value.Contains('%') && IPNetwork.TryParse(value, out network)) {
-            return true;
+        // Preserve IPv6 ScopeId during network normalization.
+        if (value.Contains('%')) {
+            return TryParseAndNormalize(value, out network);
         }
-        return TryParseAndNormalize(value, out network);
+
+#if NET10_0_OR_GREATER
+        return IPNetwork.TryParse(value, out network);
 #else
-        // Keep scoped IPv6 network addresses on this path so their ScopeId is preserved.
-        return value.Contains('%')
-            ? TryParseAndNormalize(value, out network)
-            : IPNetwork.TryParse(value, out network);
+        // .NET 8/9 compatibility: normalize CIDR inputs rejected by IPNetwork.TryParse.
+        return IPNetwork.TryParse(value, out network) || TryParseAndNormalize(value, out network);
 #endif
     }
 
@@ -53,18 +51,17 @@ internal static class IpNetworkHelper
                 continue;
             }
 
+            if (mappedAddress is null) {
+                if (address.AddressFamily == AddressFamily.InterNetwork) {
+                    mappedAddress = address.MapToIPv6();
+                }
 #if NET8_0
-            // .NET 8 requires matching address families in IPNetwork.Contains.
-            mappedAddress ??= address.AddressFamily == AddressFamily.InterNetwork
-                ? address.MapToIPv6()
-                : address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : null;
-#else
-            // .NET 9+ handles IPv4-mapped IPv6 addresses for IPv4 networks itself.
-            // The reverse direction still needs an IPv4-to-mapped-IPv6 conversion.
-            mappedAddress ??= address.AddressFamily == AddressFamily.InterNetwork
-                ? address.MapToIPv6()
-                : null;
+                else if (address.IsIPv4MappedToIPv6) {
+                    // .NET 8 requires explicit IPv4 conversion for matching.
+                    mappedAddress = address.MapToIPv4();
+                }
 #endif
+            }
             if (mappedAddress is not null && network.Contains(mappedAddress)) {
                 return true;
             }
