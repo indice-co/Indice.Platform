@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { HitlRequest } from './part-contracts';
 
@@ -21,11 +22,12 @@ let nextGroupId = 0;
 @Component({
   selector: 'app-chat-hitl-payment',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @if (methods().length > 0) {
       <div class="flex flex-col items-start gap-3">
         <fieldset class="flex w-full max-w-xs flex-col gap-2" [disabled]="locked()" [class.opacity-60]="locked()">
-          <legend class="mb-2 text-sm text-base-content/70">{{ request()?.text || 'Επιλέξτε τρόπο πληρωμής' }}</legend>
+          <legend class="mb-2 text-sm text-base-content/70">{{ request()?.text || ('hitl.paymentMethod' | translate) }}</legend>
           @for (method of methods(); track method) {
             <label
               class="flex cursor-pointer items-center gap-3 rounded-field border bg-base-100 px-4 py-2.5 text-sm
@@ -68,7 +70,7 @@ let nextGroupId = 0;
           }
         </fieldset>
         <button type="button" class="btn btn-primary btn-sm" [disabled]="locked() || !selected()" (click)="open()">
-          Πληρωμή
+          {{ 'hitl.pay' | translate }}
         </button>
       </div>
       <dialog #sheet class="modal" (close)="onClosed()">
@@ -76,12 +78,12 @@ let nextGroupId = 0;
           <!-- The radius matches the popup's own corners in the picture, so the page behind it is clipped away. -->
           <img
             src="apple-pay-scan.png"
-            alt="Scan the code with your iPhone to pay with {{ selected() }}"
+            [alt]="'hitl.paymentScan' | translate: { method: selected() }"
             class="block w-full rounded-[7%]"
           />
         </div>
         <form method="dialog" class="modal-backdrop">
-          <button type="submit" aria-label="Close">close</button>
+          <button type="submit" [attr.aria-label]="'common.close' | translate">close</button>
         </form>
       </dialog>
     }

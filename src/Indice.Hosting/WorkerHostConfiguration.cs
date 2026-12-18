@@ -56,6 +56,9 @@ public static class WorkerHostConfiguration
             [ StdSchedulerFactory.PropertySchedulerInterruptJobsOnShutdown ] = "true",
             [ StdSchedulerFactory.PropertySchedulerInterruptJobsOnShutdownWithWait ] = "true",
         };
+        if (!string.IsNullOrWhiteSpace(workerHostOptions.SchedulerName)) {
+            quartzConfiguration[StdSchedulerFactory.PropertySchedulerInstanceName] = workerHostOptions.SchedulerName;
+        }
         services.AddSingleton<ISchedulerFactory>(serviceProvider => new StdSchedulerFactory(quartzConfiguration));
         services.AddSingleton<IJobFactory, QuartzJobFactory>();
         services.AddTransient<QuartzJobRunner>();

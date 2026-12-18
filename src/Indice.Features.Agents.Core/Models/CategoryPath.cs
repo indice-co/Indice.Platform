@@ -58,6 +58,50 @@ public static class CategoryPath
     public static IQueryable<DbPromptSuggestion> WithinCategory(this IQueryable<DbPromptSuggestion> suggestions, string? scope) =>
         Normalize(scope) is { } path ? suggestions.Where(IsWithin<DbPromptSuggestion>(suggestion => suggestion.Category, path)) : suggestions;
 
+    /// <summary>Keeps the cataloged categories within <paramref name="scope"/> (the scope itself included); see <see cref="WithinCategory(IQueryable{DbDocument}, string?)"/>.</summary>
+    public static IQueryable<DbKnowledgeCategory> WithinCategory(this IQueryable<DbKnowledgeCategory> categories, string? scope) =>
+        Normalize(scope) is { } path ? categories.Where(IsWithin<DbKnowledgeCategory>(category => category.Path, path)) : categories;
+
+    /// <summary>Keeps the cataloged categories nested under <paramref name="scope"/>, the scope itself excluded; all of them without a scope.</summary>
+    public static IQueryable<DbKnowledgeCategory> BelowCategory(this IQueryable<DbKnowledgeCategory> categories, string? scope) {
+        if (Normalize(scope) is not { } path) {
+            return categories;
+        }
+        var nestedPrefix = path + Separator;
+        return categories.Where(category => category.Path.StartsWith(nestedPrefix));
+    }
+
+    /// <summary>The path of the parent of <paramref name="path"/> (<c>Acme</c> for <c>Acme/Faq</c>); <c>null</c> for a top level path or no path.</summary>
+    public static string? GetParent(string? path) {
+        path = Normalize(path);
+        var index = path?.LastIndexOf(Separator) ?? -1;
+        return index > 0 ? path![..index] : null;
+    }
+
+    /// <summary>The number of segments of <paramref name="path"/>; <c>0</c> for no path.</summary>
+    public static int GetDepth(string? path) => Normalize(path) is { } normalized ? normalized.Count(c => c == Separator) + 1 : 0;
+
+    /// <summary>
+    /// <paramref name="path"/> and its ancestors, top level first (<c>Acme</c>, <c>Acme/Faq</c>, <c>Acme/Faq/Cards</c> for <c>Acme/Faq/Cards</c>);
+    /// empty for no path.
+    /// </summary>
+    public static IReadOnlyList<string> GetChain(string? path) {
+        if (Normalize(path) is not { } normalized) {
+            return [];
+        }
+        var segments = normalized.Split(Separator);
+        var chain = new string[segments.Length];
+        for (var i = 0; i < segments.Length; i++) {
+            chain[i] = string.Join(Separator, segments, 0, i + 1);
+        }
+        return chain;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is <paramref name="ancestor"/> or nested under it, case-insensitively.</summary>
+    public static bool IsWithin(string? path, string? ancestor) =>
+        string.IsNullOrEmpty(ancestor) ||
+        (!string.IsNullOrEmpty(path) && (string.Equals(path, ancestor, StringComparison.OrdinalIgnoreCase) || path.StartsWith(ancestor + Separator, StringComparison.OrdinalIgnoreCase)));
+
     private static Expression<Func<T, bool>> IsWithin<T>(Expression<Func<T, string?>> category, string path) {
         var nestedPrefix = path + Separator;
         Expression<Func<string?, bool>> isWithin = value => value == path || value!.StartsWith(nestedPrefix);

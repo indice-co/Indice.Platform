@@ -32,7 +32,7 @@ public class InboxNotificationTests
         var notifier = new InboxNotifierSignalR(broadcastService.Object, Options.Create(new MessageInboxNotificationOptions { HubName = "my-hub", MethodName = "newMessage" }));
         var messageId = Guid.NewGuid();
 
-        await notifier.NotifyUserAsync(RecipientId, new InboxMessageNotification { Id = messageId, Title = "Hello" });
+        await notifier.NotifyUserAsync(RecipientId, new InboxMessageNotification { Id = messageId, Title = "Hello" }, TestContext.Current.CancellationToken);
 
         broadcastService.Verify(x => x.BroadcastToUserAsync("my-hub", RecipientId, It.IsAny<SignalRBroadcastCommand>(), It.IsAny<CancellationToken>()), Times.Once);
         Assert.NotNull(command);
@@ -48,8 +48,8 @@ public class InboxNotificationTests
         var enabled = new InboxNotifierSignalR(broadcastService.Object, Options.Create(new MessageInboxNotificationOptions()));
         var disabled = new InboxNotifierSignalR(broadcastService.Object, Options.Create(new MessageInboxNotificationOptions { NotifyGlobalMessages = false }));
 
-        await enabled.NotifyAllAsync(new InboxMessageNotification { Id = Guid.NewGuid(), IsGlobal = true });
-        await disabled.NotifyAllAsync(new InboxMessageNotification { Id = Guid.NewGuid(), IsGlobal = true });
+        await enabled.NotifyAllAsync(new InboxMessageNotification { Id = Guid.NewGuid(), IsGlobal = true }, TestContext.Current.CancellationToken);
+        await disabled.NotifyAllAsync(new InboxMessageNotification { Id = Guid.NewGuid(), IsGlobal = true }, TestContext.Current.CancellationToken);
 
         broadcastService.Verify(x => x.BroadcastToUsersAsync(
             MessageInboxNotificationOptions.DefaultHubName,

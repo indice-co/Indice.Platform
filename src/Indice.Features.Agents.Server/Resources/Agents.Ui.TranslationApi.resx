@@ -1,0 +1,477 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="account.guest" xml:space="preserve">
+    <value>Guest</value>
+  </data>
+  <data name="account.menu" xml:space="preserve">
+    <value>{{name}} — account menu</value>
+  </data>
+  <data name="account.notSignedIn" xml:space="preserve">
+    <value>Not signed in</value>
+  </data>
+  <data name="account.profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="account.signOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="account.you" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="auth.continueAsGuest" xml:space="preserve">
+    <value>Continue as guest</value>
+  </data>
+  <data name="auth.signIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="auth.signInAgain" xml:space="preserve">
+    <value>Sign in again to continue chatting with {{name}}.</value>
+  </data>
+  <data name="auth.signedOut" xml:space="preserve">
+    <value>You've been signed out</value>
+  </data>
+  <data name="auth.signingIn" xml:space="preserve">
+    <value>Signing you in…</value>
+  </data>
+  <data name="chat.copyright" xml:space="preserve">
+    <value>© {{year}} Indice. All rights reserved.</value>
+  </data>
+  <data name="chat.disclaimer" xml:space="preserve">
+    <value>Dex by Indice is AI and can make mistakes.</value>
+  </data>
+  <data name="chat.hero" xml:space="preserve">
+    <value>What can I help with?</value>
+  </data>
+  <data name="chat.suggestedQuestions" xml:space="preserve">
+    <value>Suggested questions</value>
+  </data>
+  <data name="chat.working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="citations.countMany" xml:space="preserve">
+    <value>{{count}} sources</value>
+  </data>
+  <data name="citations.countOne" xml:space="preserve">
+    <value>{{count}} source</value>
+  </data>
+  <data name="citations.open" xml:space="preserve">
+    <value>Open source</value>
+  </data>
+  <data name="citations.openNumbered" xml:space="preserve">
+    <value>Open source {{number}}</value>
+  </data>
+  <data name="citations.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="citations.sources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="citations.toggle" xml:space="preserve">
+    <value>Toggle sources</value>
+  </data>
+  <data name="common.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="common.close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="common.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="common.dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="common.poweredBy" xml:space="preserve">
+    <value>Powered by</value>
+  </data>
+  <data name="common.retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="composer.chooseMode" xml:space="preserve">
+    <value>Choose a mode</value>
+  </data>
+  <data name="composer.closeModes" xml:space="preserve">
+    <value>Close modes</value>
+  </data>
+  <data name="composer.hint" xml:space="preserve">
+    <value>Enter to send · Shift + Enter for a new line</value>
+  </data>
+  <data name="composer.messageLabel" xml:space="preserve">
+    <value>Message {{name}}</value>
+  </data>
+  <data name="composer.mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="composer.placeholder" xml:space="preserve">
+    <value>Ask {{name}} anything…</value>
+  </data>
+  <data name="composer.readOnlyHint" xml:space="preserve">
+    <value>This conversation is read-only and cannot be continued</value>
+  </data>
+  <data name="composer.readOnlyPlaceholder" xml:space="preserve">
+    <value>This conversation is read-only</value>
+  </data>
+  <data name="composer.selectMode" xml:space="preserve">
+    <value>Select mode</value>
+  </data>
+  <data name="composer.send" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="composer.sendMessage" xml:space="preserve">
+    <value>Send message</value>
+  </data>
+  <data name="composer.stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="composer.stopGenerating" xml:space="preserve">
+    <value>Stop generating</value>
+  </data>
+  <data name="embed.closeChat" xml:space="preserve">
+    <value>Close chat</value>
+  </data>
+  <data name="errors.answerFailed" xml:space="preserve">
+    <value>The assistant could not complete the answer.</value>
+  </data>
+  <data name="errors.connectionClosed" xml:space="preserve">
+    <value>The connection closed before the conversation could start.</value>
+  </data>
+  <data name="errors.deleteFailed" xml:space="preserve">
+    <value>Could not delete the conversation.</value>
+  </data>
+  <data name="errors.feedbackFailed" xml:space="preserve">
+    <value>Could not save your feedback.</value>
+  </data>
+  <data name="errors.guestExpired" xml:space="preserve">
+    <value>Your guest session has expired. Start a new chat to continue.</value>
+  </data>
+  <data name="errors.loadConversationFailed" xml:space="preserve">
+    <value>Could not load this conversation.</value>
+  </data>
+  <data name="errors.requestFailed" xml:space="preserve">
+    <value>The request failed.</value>
+  </data>
+  <data name="errors.sessionNotFound" xml:space="preserve">
+    <value>Session not found.</value>
+  </data>
+  <data name="errors.startFailed" xml:space="preserve">
+    <value>The assistant could not start the conversation.</value>
+  </data>
+  <data name="errors.streamFailed" xml:space="preserve">
+    <value>Streaming request failed.</value>
+  </data>
+  <data name="errors.unauthorized" xml:space="preserve">
+    <value>Unauthorized.</value>
+  </data>
+  <data name="hitl.chooseOperation" xml:space="preserve">
+    <value>Choose an operation</value>
+  </data>
+  <data name="hitl.otpChecking" xml:space="preserve">
+    <value>Checking code…</value>
+  </data>
+  <data name="hitl.otpHint" xml:space="preserve">
+    <value>Enter the {{length}}-digit code — it is sent automatically.</value>
+  </data>
+  <data name="hitl.otpLabel" xml:space="preserve">
+    <value>Enter the {{length}}-digit code</value>
+  </data>
+  <data name="hitl.pay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="hitl.paymentMethod" xml:space="preserve">
+    <value>Choose a payment method</value>
+  </data>
+  <data name="hitl.paymentScan" xml:space="preserve">
+    <value>Scan the code with your iPhone to pay with {{method}}</value>
+  </data>
+  <data name="hitl.sendAnswer" xml:space="preserve">
+    <value>Send answer</value>
+  </data>
+  <data name="hitl.sending" xml:space="preserve">
+    <value>Sending…</value>
+  </data>
+  <data name="hitl.yourAnswer" xml:space="preserve">
+    <value>Your answer</value>
+  </data>
+  <data name="nav.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="profile.admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="profile.answerLanguage" xml:space="preserve">
+    <value>Answer language</value>
+  </data>
+  <data name="profile.conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="profile.emailVerified" xml:space="preserve">
+    <value>Email verified</value>
+  </data>
+  <data name="profile.eyebrow" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="profile.languages.el" xml:space="preserve">
+    <value>Greek</value>
+  </data>
+  <data name="profile.languages.en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="profile.lastSeen" xml:space="preserve">
+    <value>last seen {{date}}</value>
+  </data>
+  <data name="profile.memberSince" xml:space="preserve">
+    <value>Member since</value>
+  </data>
+  <data name="profile.noRoles" xml:space="preserve">
+    <value>No roles assigned</value>
+  </data>
+  <data name="profile.notSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="profile.openChat" xml:space="preserve">
+    <value>Open chat →</value>
+  </data>
+  <data name="profile.preferences" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="profile.reasoning7d" xml:space="preserve">
+    <value>Reasoning · 7d</value>
+  </data>
+  <data name="profile.recent" xml:space="preserve">
+    <value>Recent conversations</value>
+  </data>
+  <data name="profile.responseStyle" xml:space="preserve">
+    <value>Response style</value>
+  </data>
+  <data name="profile.startChat" xml:space="preserve">
+    <value>Start a chat</value>
+  </data>
+  <data name="profile.subjectId" xml:space="preserve">
+    <value>Subject ID</value>
+  </data>
+  <data name="profile.title" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="profile.tokensInOut" xml:space="preserve">
+    <value>{{in}} in · {{out}} out</value>
+  </data>
+  <data name="profile.tokensLast7Days" xml:space="preserve">
+    <value>tokens, last 7 days</value>
+  </data>
+  <data name="profile.tokensShort" xml:space="preserve">
+    <value>{{count}} tok</value>
+  </data>
+  <data name="profile.totalTokens" xml:space="preserve">
+    <value>Total tokens</value>
+  </data>
+  <data name="profile.usage" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="profile.usageFailed" xml:space="preserve">
+    <value>Couldn't load your usage right now.</value>
+  </data>
+  <data name="profile.usageFailedHint" xml:space="preserve">
+    <value>Your identity is shown above; usage needs an authenticated session.</value>
+  </data>
+  <data name="profile.username" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="shell.conversations" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="shell.guestNotice" xml:space="preserve">
+    <value>You're chatting as a guest.</value>
+  </data>
+  <data name="shell.openConversations" xml:space="preserve">
+    <value>Open conversations</value>
+  </data>
+  <data name="sidebar.collapse" xml:space="preserve">
+    <value>Collapse sidebar</value>
+  </data>
+  <data name="sidebar.delete" xml:space="preserve">
+    <value>Delete conversation</value>
+  </data>
+  <data name="sidebar.deleteBody" xml:space="preserve">
+    <value>“{{title}}” will be removed permanently. This cannot be undone.</value>
+  </data>
+  <data name="sidebar.deleteTitle" xml:space="preserve">
+    <value>Delete conversation?</value>
+  </data>
+  <data name="sidebar.empty" xml:space="preserve">
+    <value>No conversations yet.</value>
+  </data>
+  <data name="sidebar.expand" xml:space="preserve">
+    <value>Expand sidebar</value>
+  </data>
+  <data name="sidebar.history" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="sidebar.newChat" xml:space="preserve">
+    <value>New chat</value>
+  </data>
+  <data name="sidebar.noMatches" xml:space="preserve">
+    <value>No matches.</value>
+  </data>
+  <data name="sidebar.recentConversations" xml:space="preserve">
+    <value>Recent conversations</value>
+  </data>
+  <data name="sidebar.recents" xml:space="preserve">
+    <value>Recents</value>
+  </data>
+  <data name="sidebar.search" xml:space="preserve">
+    <value>Search conversations</value>
+  </data>
+  <data name="sidebar.tagline" xml:space="preserve">
+    <value>knowledge assistant</value>
+  </data>
+  <data name="sidebar.untitled" xml:space="preserve">
+    <value>Untitled conversation</value>
+  </data>
+  <data name="thread.badAnswer" xml:space="preserve">
+    <value>Bad answer</value>
+  </data>
+  <data name="thread.goodAnswer" xml:space="preserve">
+    <value>Good answer</value>
+  </data>
+  <data name="thread.questionsUsed" xml:space="preserve">
+    <value>Questions used in this conversation</value>
+  </data>
+  <data name="thread.tryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="weather.disclaimer" xml:space="preserve">
+    <value>Weather information displayed here is provided for general informational purposes only.</value>
+  </data>
+  <data name="weather.feelsLike" xml:space="preserve">
+    <value>Feels like</value>
+  </data>
+  <data name="weather.freeApi" xml:space="preserve">
+    <value>Free Weather API</value>
+  </data>
+  <data name="weather.humidity" xml:space="preserve">
+    <value>Humidity</value>
+  </data>
+  <data name="weather.label" xml:space="preserve">
+    <value>Weather in {{city}}</value>
+  </data>
+  <data name="weather.wind" xml:space="preserve">
+    <value>Wind</value>
+  </data>
+</root>

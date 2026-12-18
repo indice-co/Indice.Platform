@@ -37,3 +37,17 @@ public class PromptSuggestionCreateRequest
     /// <summary>The position among the other suggestions of its kind (scoped or general), ascending; defaults to 0.</summary>
     public int? Order { get; set; }
 }
+
+/// <summary>A request to curate what a category of the knowledge base covers.</summary>
+public class KnowledgeCategoryUpdateRequest
+{
+    /// <summary>
+    /// What the documents of the category cover, in a single phrase of at most 512 characters, in the default language of discovery. Leave it
+    /// empty on an unlocked category to have it regenerated.
+    /// </summary>
+    public string? Description { get; set; }
+    /// <summary>At most 12 terms of at most 64 characters each that a user would name when asking about the category (product names, codes, subjects).</summary>
+    public List<string>? Keywords { get; set; }
+    /// <summary>Whether the description and keywords are kept whatever the documents of the category; a locked category needs a description.</summary>
+    public bool IsLocked { get; set; }
+}

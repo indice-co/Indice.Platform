@@ -85,7 +85,7 @@ public class MyCaseAttachmentTests
                 app.UseAuthorization();
                 app.UseEndpoints(endpoints => endpoints.MapMyCases());
             });
-        }).StartAsync();
+        }).StartAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Guid attachmentId;
         Guid otherAttachmentId;
@@ -127,7 +127,7 @@ public class MyCaseAttachmentTests
             otherAttachmentId = otherAttachment.Id;
             version.Data = System.Text.Json.Nodes.JsonNode.Parse($"{{\"document\":\"{attachment.Id}\"}}");
             db.Attachments.AddRange(attachment, otherAttachment);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         using var client = host.GetTestClient();
@@ -153,23 +153,23 @@ public class MyCaseAttachmentTests
                     Assert.Equal(content, (await admin.GetAttachmentByField(new UserActor { Id = "owner" }, caseId, "document"))!.Data);
                 }
             }
-            var blockedDownload = await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}");
+            var blockedDownload = await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}", TestContext.Current.CancellationToken);
             Assert.Equal(scanningEnabled ? HttpStatusCode.Conflict : HttpStatusCode.OK, blockedDownload.StatusCode);
             if (scanningEnabled) {
                 Assert.Equal("application/problem+json", blockedDownload.Content.Headers.ContentType!.MediaType);
             }
             // The list shows every uploaded file with its status and never the content, whether scanning is on or off.
-            var listResponse = await client.GetAsync($"/my/cases/{caseId}/attachments");
+            var listResponse = await client.GetAsync($"/my/cases/{caseId}/attachments", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
-            var listed = Assert.Single((await listResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray());
+            var listed = Assert.Single((await listResponse.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("items").EnumerateArray());
             Assert.Equal(attachmentId, listed.GetProperty("id").GetGuid());
             Assert.Equal("document.txt", listed.GetProperty("fileName").GetString());
             Assert.Equal("text/plain", listed.GetProperty("contentType").GetString());
             Assert.Equal(status.ToString(), listed.GetProperty("scanStatus").GetString());
             Assert.True(!listed.TryGetProperty("data", out var listedData) || listedData.ValueKind == JsonValueKind.Null);
-            var detailsResponse = await client.GetAsync($"/my/cases/{caseId}");
+            var detailsResponse = await client.GetAsync($"/my/cases/{caseId}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
-            var details = await detailsResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var details = await detailsResponse.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
             var item = Assert.Single(details.GetProperty("attachments").EnumerateArray());
             Assert.Equal(status.ToString(), item.GetProperty("scanStatus").GetString());
             if (scanningEnabled) {
@@ -187,7 +187,7 @@ public class MyCaseAttachmentTests
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => scanner.SetStatus(attachmentId, (AttachmentScanStatus)999, "scanner"));
             await Assert.ThrowsAsync<ArgumentException>(() => scanner.SetStatus(attachmentId, AttachmentScanStatus.Safe, " "));
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
-            var scanned = await db.Attachments.SingleAsync(x => x.Id == attachmentId);
+            var scanned = await db.Attachments.SingleAsync(x => x.Id == attachmentId, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("clean again", scanned.ScanDescription);
             Assert.NotNull(scanned.ScannedAt);
             var events = scope.ServiceProvider.GetRequiredService<IPlatformEventService>();
@@ -204,17 +204,17 @@ public class MyCaseAttachmentTests
                 ((CaseAttachmentScannedEvent)e).Status == AttachmentScanStatus.Safe &&
                 ((CaseAttachmentScannedEvent)e).Description == "clean again"));
         }
-        var download = await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}");
+        var download = await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
-        Assert.Equal(content, await download.Content.ReadAsByteArrayAsync());
+        Assert.Equal(content, await download.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal("text/plain", download.Content.Headers.ContentType!.MediaType);
         Assert.Contains("document.txt", download.Content.Headers.ContentDisposition!.ToString());
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/my/cases/{caseId}/attachments/{otherAttachmentId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/my/cases/{caseId}/attachments/{Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/my/cases/{caseId}/attachments/{otherAttachmentId}", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/my/cases/{caseId}/attachments/{Guid.NewGuid()}", TestContext.Current.CancellationToken)).StatusCode);
         foreach (var query in new[] { "", "?includeAttachmentData=true", "?includeAttachmentData=false" }) {
-            var response = await client.GetAsync($"/my/cases/{caseId}{query}");
+            var response = await client.GetAsync($"/my/cases/{caseId}{query}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
             var checkpoint = body.GetProperty("checkpointType");
             Assert.Equal("Translated draft", checkpoint.GetProperty("title").GetString());
             Assert.Equal("Translated draft description", checkpoint.GetProperty("description").GetString());
@@ -227,9 +227,9 @@ public class MyCaseAttachmentTests
                 Assert.Equal(content, attachment.GetProperty("data").GetBytesFromBase64());
             }
         }
-        var publicResponse = await client.GetAsync($"/my/cases/{otherCaseId}?includeAttachmentData=false");
+        var publicResponse = await client.GetAsync($"/my/cases/{otherCaseId}?includeAttachmentData=false", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, publicResponse.StatusCode);
-        var publicBody = await publicResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var publicBody = await publicResponse.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         var publicCheckpointResponse = publicBody.GetProperty("checkpointType");
         Assert.Equal("PUBLIC", publicCheckpointResponse.GetProperty("code").GetString());
         Assert.Equal("Translated public", publicCheckpointResponse.GetProperty("title").GetString());
@@ -237,18 +237,18 @@ public class MyCaseAttachmentTests
 
         client.DefaultRequestHeaders.AcceptLanguage.Clear();
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US");
-        var fallbackResponse = await client.GetAsync($"/my/cases/{otherCaseId}?includeAttachmentData=false");
+        var fallbackResponse = await client.GetAsync($"/my/cases/{otherCaseId}?includeAttachmentData=false", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, fallbackResponse.StatusCode);
-        var fallbackBody = await fallbackResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var fallbackBody = await fallbackResponse.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken);
         var fallbackCheckpoint = fallbackBody.GetProperty("checkpointType");
         Assert.Equal("Public title", fallbackCheckpoint.GetProperty("title").GetString());
         Assert.Equal("Public description", fallbackCheckpoint.GetProperty("description").GetString());
 
         client.DefaultRequestHeaders.Remove("X-Test-User");
         client.DefaultRequestHeaders.Add("X-Test-User", "other");
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}/attachments")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}?includeAttachmentData=false")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}/attachments/{attachmentId}", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}/attachments", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/my/cases/{caseId}?includeAttachmentData=false", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     private sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

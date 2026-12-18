@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { LucideArrowUp } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { HitlRequest } from './part-contracts';
 
@@ -17,15 +18,15 @@ import { HitlRequest } from './part-contracts';
  */
 @Component({
   selector: 'app-chat-hitl',
-  imports: [LucideArrowUp],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [LucideArrowUp, TranslatePipe],
   template: `
     @if (request(); as ask) {
       <div class="flex w-full max-w-sm items-center gap-2 rounded-[min(2rem,calc(var(--radius-box)*2))]
                   border border-base-300 bg-base-100 p-1 ps-4 transition-[border-color,box-shadow]
                   focus-within:border-primary/55 focus-within:ring-3 focus-within:ring-primary/10">
         <label class="flex min-w-0 flex-1">
-          <span class="sr-only">{{ ask.text || 'Your answer' }}</span>
+          <span class="sr-only">{{ ask.text || ('hitl.yourAnswer' | translate) }}</span>
           <input
             type="text"
             class="h-9 min-w-0 flex-1 bg-transparent text-base text-base-content outline-none disabled:text-base-content/60"
@@ -39,8 +40,8 @@ import { HitlRequest } from './part-contracts';
           type="button"
           class="btn btn-circle btn-primary size-9 shrink-0 shadow-none pointer-coarse:size-11
                  disabled:bg-base-200 disabled:text-base-content/35"
-          aria-label="Send answer"
-          title="Send answer"
+          [attr.aria-label]="'hitl.sendAnswer' | translate"
+          [title]="'hitl.sendAnswer' | translate"
           [disabled]="locked() || !canSubmit()"
           (click)="submit()"
         >

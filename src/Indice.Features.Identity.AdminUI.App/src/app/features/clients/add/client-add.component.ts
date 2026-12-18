@@ -15,7 +15,7 @@ import { PageHeaderComponent } from 'src/app/ui/page-header/page-header.componen
 import { StepperComponent } from 'src/app/ui/stepper/stepper.component';
 import { ToastService } from 'src/app/ui/toast/toast.service';
 import { TransferListComponent } from 'src/app/ui/transfer/transfer-list.component';
-import { CLIENT_TYPES, ClientTypeOption, STEP_TITLES, URL_PATTERN, WizardStep, newGuid, newSecret } from '../client-utils';
+import { CLIENT_TYPES, ClientTypeOption, STEP_TITLES, WizardStep, newGuid, newSecret, redirectUrlValidator } from '../client-utils';
 
 type SecretKind = 'SharedSecret' | 'X509CertificateBase64';
 
@@ -339,8 +339,8 @@ export class ClientAddComponent {
     logoUrl: ['', Validators.maxLength(2000)],
     description: ['', Validators.maxLength(1000)],
     requireConsent: [false],
-    callbackUrl: ['', [Validators.maxLength(2000), Validators.pattern(URL_PATTERN)]],
-    postLogoutUrl: ['', [Validators.maxLength(2000), Validators.pattern(URL_PATTERN)]]
+    callbackUrl: ['', [Validators.maxLength(2000), redirectUrlValidator]],
+    postLogoutUrl: ['', [Validators.maxLength(2000), redirectUrlValidator]]
   });
   protected readonly secretForm = this._fb.group({
     value: ['', [Validators.required, Validators.maxLength(4000)]],
@@ -371,8 +371,8 @@ export class ClientAddComponent {
     this.stepTouched.set(false);
     const callback = this.form.controls.callbackUrl;
     callback.setValidators(option.steps.includes('urls')
-      ? [Validators.required, Validators.maxLength(2000), Validators.pattern(URL_PATTERN)]
-      : [Validators.maxLength(2000), Validators.pattern(URL_PATTERN)]);
+      ? [Validators.required, Validators.maxLength(2000), redirectUrlValidator]
+      : [Validators.maxLength(2000), redirectUrlValidator]);
     callback.updateValueAndValidity();
     if (option.steps.includes('identity') && this.identity().length === 0) {
       this.identity.set(['openid']);
