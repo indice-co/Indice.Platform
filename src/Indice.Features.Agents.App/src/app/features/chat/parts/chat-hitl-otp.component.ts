@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { HitlRequest } from './part-contracts';
 
@@ -34,6 +35,7 @@ const OTP_LENGTH = 6;
 @Component({
   selector: 'app-chat-hitl-otp',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @if (request(); as ask) {
       <div class="flex flex-col items-start gap-2">
@@ -75,7 +77,7 @@ const OTP_LENGTH = 6;
             [attr.maxlength]="length"
             [value]="code()"
             [disabled]="locked()"
-            [attr.aria-label]="ask.text || 'Enter the ' + length + '-digit code'"
+            [attr.aria-label]="ask.text || ('hitl.otpLabel' | translate: { length: length })"
             (input)="onInput($event)"
             (focus)="onFocus()"
             (blur)="focused.set(false)"
@@ -87,10 +89,10 @@ const OTP_LENGTH = 6;
         @if (sending()) {
           <p class="flex items-center gap-1.5 text-xs text-base-content/60" role="status">
             <span class="loading loading-spinner loading-xs"></span>
-            Checking code…
+            {{ 'hitl.otpChecking' | translate }}
           </p>
         } @else if (!disabled()) {
-          <p class="text-xs text-base-content/60">Enter the {{ length }}-digit code — it is sent automatically.</p>
+          <p class="text-xs text-base-content/60">{{ 'hitl.otpHint' | translate: { length: length } }}</p>
         }
       </div>
     }

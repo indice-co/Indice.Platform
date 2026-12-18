@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 import { AgentInfo, ChatMessagePart, ChatTopic, DexApiService, DexChatResponse, IChatMessagePart, LikeRequest } from '../../core/services/dex-api.service';
 import { AuthGuestService } from '../../core/auth/auth-guest.service';
+import { AppLanguagesService } from '../../core/services/app-languages.service';
 import { ChatStreamFrame, ChatStreamService } from '../../core/services/chat-stream.service';
 import { EmbedBridgeService } from '../../core/embed/embed-bridge.service';
 import { EMBED_MODE } from '../../core/embed/embed-mode';
-import { assistantName, brandLogo, hideWelcomeLogo } from '../../core/models/brand';
+import { brandLogo, hideWelcomeLogo } from '../../core/models/brand';
 import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { JsonPointerPatch } from '../../core/services/json-pointer-patch';
@@ -23,16 +25,18 @@ import { HITL_REQUEST_MEDIA_TYPE, hitlResponseParts, parseHitlRequest, textParts
  * Which conversation is open is owned by `ConversationsStore` — the rail (in the shell) sets it,
  * this page renders it. `loadedId` records the thread actually fetched so a session the stream
  * just created is adopted without a redundant round-trip.
+ *
+ * `error` and `currentStep` hold translation keys (or server-provided text, which the `translate` pipe passes through).
  */
 @Component({
   selector: 'app-chat-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChatThreadComponent, ChatComposerComponent],
+  imports: [ChatThreadComponent, ChatComposerComponent, TranslatePipe],
   templateUrl: './chat-page.component.html',
 })
 export class ChatPageComponent {
-  /** Display name of the assistant. */
-  protected readonly assistantName = assistantName;
+  /** Year shown in the footer copyright notice. */
+  protected readonly copyrightYear = new Date().getFullYear();
   protected readonly logo = brandLogo;
   protected readonly hideWelcomeLogo = hideWelcomeLogo;
 
@@ -42,6 +46,7 @@ export class ChatPageComponent {
   private readonly store = inject(ConversationsStore);
   private readonly router = inject(Router);
   private readonly guest = inject(AuthGuestService);
+  private readonly languages = inject(AppLanguagesService);
   /** The widget frame's channel to the hosting page — only in embed mode, where the shell has already created it. */
   private readonly bridge = inject(EMBED_MODE) ? inject(EmbedBridgeService) : null;
 
@@ -91,7 +96,8 @@ export class ChatPageComponent {
   /** The modes discovered from GET /agents; empty (picker hidden) when discovery fails. */
   protected readonly agents = signal<AgentInfo[]>([]);
   /** The composer's picked mode; `null` falls back to the first discovered agent. */
-  protected readonly selectedAgentName = signal<string | null>(null);  /**
+  protected readonly selectedAgentName = signal<string | null>(null);
+  /**
    * The record this visit is about, deep-linked as `?refid=...&reftype=...`. It is sent once, with the
    * conversation-creating turn, and grounds the server-side workflow so it can skip asking what the visit is
    * about. Follow-up turns carry nothing: the conversation is already grounded.
@@ -115,6 +121,8 @@ export class ChatPageComponent {
   private patcher = new JsonPointerPatch();
   private streamSub?: Subscription;
   private threadSub?: Subscription;
+  private agentsSub?: Subscription;
+  private suggestionsSub?: Subscription;
   /** The conversation whose thread is on screen — `null` for an unsent new chat. */
   private loadedId: string | null = null;
   /** The store's `newChatGeneration` this page last acted on — a newer one is a new chat even when no id changed. */
@@ -158,6 +166,19 @@ export class ChatPageComponent {
     });
     this.loadAgents();
     this.loadSuggestions();
+    // The modes and the starter prompts are localized by the server: fetch them again in the new UI language.
+    let initialLanguage = true;
+    effect(() => {
+      this.languages.current();
+      if (initialLanguage) {
+        initialLanguage = false;
+        return;
+      }
+      untracked(() => {
+        this.loadAgents();
+        this.loadSuggestions();
+      });
+    });
     this.autostart();
   }
 
@@ -177,7 +198,7 @@ export class ChatPageComponent {
       .subscribe({
         error: () => {
           this.messages.set(previous);
-          this.error.set('Could not save your feedback.');
+          this.error.set('errors.feedbackFailed');
         },
       });
   }
@@ -269,7 +290,7 @@ export class ChatPageComponent {
   private startTurn(parts: IChatMessagePart[], agentName: string | null): void {
     this.isStreaming.set(true);
     this.streamResponse.set(null);
-    this.currentStep.set('Working…');
+    this.currentStep.set('chat.working');
     this.streamDocument = {};
     this.patcher = new JsonPointerPatch();
 
@@ -282,7 +303,7 @@ export class ChatPageComponent {
       error: (err: unknown) => {
         this.isStreaming.set(false);
         this.currentStep.set(null);
-        const message = err instanceof Error ? err.message : 'The request failed.';
+        const message = err instanceof Error ? err.message : 'errors.requestFailed';
         if (this.startupReference) {
           this.failStartup(message);
         } else {
@@ -291,7 +312,7 @@ export class ChatPageComponent {
       },
       complete: () => {
         if (this.isStreaming() && this.startupReference) {
-          this.failStartup('The connection closed before the conversation could start.');
+          this.failStartup('errors.connectionClosed');
         }
         this.finalizeIfStreaming();
       },
@@ -343,9 +364,9 @@ export class ChatPageComponent {
       case 'error':
         // The document is abandoned per protocol — the server persisted no answer.
         if (this.startupReference) {
-          this.failStartup(frame.reason ?? 'The assistant could not start the conversation.');
+          this.failStartup(frame.reason ?? 'errors.startFailed');
         } else {
-          this.error.set(frame.reason ?? 'The assistant could not complete the answer.');
+          this.error.set(frame.reason ?? 'errors.answerFailed');
         }
         this.resetStreamingState();
         break;
@@ -411,7 +432,7 @@ export class ChatPageComponent {
         },
         error: () => {
           this.threadLoading.set(false);
-          this.error.set('Could not load this conversation.');
+          this.error.set('errors.loadConversationFailed');
         },
       });
   }
@@ -433,7 +454,8 @@ export class ChatPageComponent {
   }
 
   private loadAgents(): void {
-    this.dex
+    this.agentsSub?.unsubscribe();
+    this.agentsSub = this.dex
       .discovery()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -445,7 +467,8 @@ export class ChatPageComponent {
 
   private loadSuggestions(): void {
     // The server answers in the request's culture (the host's request localization middleware).
-    this.dex
+    this.suggestionsSub?.unsubscribe();
+    this.suggestionsSub = this.dex
       .suggestions(this.knowledgeCategory)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

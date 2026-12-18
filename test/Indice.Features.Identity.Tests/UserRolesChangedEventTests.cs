@@ -200,8 +200,8 @@ public class UserRolesChangedEventTests : IDisposable
         Assert.Equal("developer", changed.Role);
         using var verificationScope = _services.CreateScope();
         var verification = verificationScope.ServiceProvider.GetRequiredService<ExtendedIdentityDbContext<User, Role>>();
-        Assert.Equal(!removeOriginalRole, await verification.UserRoles.AnyAsync(x => x.UserId == user.Id && x.RoleId == developer.Id));
-        Assert.Equal(!removeOriginalRole, await verification.UserRoles.AnyAsync(x => x.UserId == user.Id && x.RoleId == reviewer.Id));
+        Assert.Equal(!removeOriginalRole, await verification.UserRoles.AnyAsync(x => x.UserId == user.Id && x.RoleId == developer.Id, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(!removeOriginalRole, await verification.UserRoles.AnyAsync(x => x.UserId == user.Id && x.RoleId == reviewer.Id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]

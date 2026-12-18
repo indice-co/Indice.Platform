@@ -34,7 +34,7 @@ public class IntentRouterPromptTests
         });
 
         Assert.Contains("- knowledge: Answers questions grounded in the configured knowledge base. Capabilities: Knowledge retrieval (Answers questions based on a knowledge base). It also has tools: get_weather (Current weather of a city).", prompt);
-        Assert.Contains("- demo: A demo agent. Used only when the user explicitly asks for the demo agent. Capabilities: Demo Agent (Tests new workflow interactions); Second (Another one). Domains: sales, appointments.\n", prompt.ReplaceLineEndings("\n"));
+        Assert.Contains("- demo: A demo agent. Used only when the user explicitly asks for the demo agent. Capabilities: Demo Agent (Tests new workflow interactions); Second (Another one). Domains: sales; appointments.\n", prompt.ReplaceLineEndings("\n"));
         Assert.Contains("used only when asked explicitly", prompt);
         Assert.Contains("- AgentName:", prompt);
     }

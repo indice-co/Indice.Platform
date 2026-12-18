@@ -76,6 +76,32 @@ internal static class IngestionApi
              .WithName(nameof(IngestionHandlers.DeleteSuggestion))
              .WithSummary("Removes a curated conversation starter.");
 
+        group.MapGet("categories", IngestionHandlers.ListCategories)
+             .WithName(nameof(IngestionHandlers.ListCategories))
+             .WithSummary("Lists the categories of the knowledge base.")
+             .WithDescription("Lists the category paths of the knowledge base, with what their documents cover (a description and keywords, " +
+                              "generated from the documents unless curated), ordered by path. `category` keeps the ones of that path or nested " +
+                              "under it; `search` matches the path, the description and the keywords.");
+
+        group.MapPut("categories/{categoryId:guid}", IngestionHandlers.UpdateCategory)
+             .WithName(nameof(IngestionHandlers.UpdateCategory))
+             .WithSummary("Curates a category of the knowledge base.")
+             .WithDescription("Sets what the documents of a category cover and embeds it again. A locked category keeps its description and " +
+                              "keywords whatever its documents; an unlocked one has them regenerated once its documents change.")
+             .WithExampleRequestBody(JsonNode.Parse("""
+                 {
+                   "description": "Debit and credit cards: issuing, activation, limits, fees and lost or stolen cards.",
+                   "keywords": [ "cards", "debit card", "credit card", "κάρτες" ],
+                   "isLocked": true
+                 }
+                 """)!);
+
+        group.MapPost("categories/refresh", IngestionHandlers.RefreshCategories)
+             .WithName(nameof(IngestionHandlers.RefreshCategories))
+             .WithSummary("Regenerates the categories of the knowledge base.")
+             .WithDescription("Synchronizes the categories with the documents, then regenerates the description and keywords (unless curated) " +
+                              "and the embedding of the stale ones, or of every one with `force`. Runs in the request; it may take a while.");
+
         return group;
     }
 }

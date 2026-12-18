@@ -108,7 +108,7 @@ describe('ConversationsStore', () => {
     s.remove('c1');
 
     expect(s.sessions().map((x) => x.id)).withContext('rolled back').toEqual(['c1']);
-    expect(s.error()).toBe('Could not delete the conversation.');
+    expect(s.error()).toBe('errors.deleteFailed');
   });
 
   it('empties the rail and starts a new chat when the guest session is cleared', () => {
