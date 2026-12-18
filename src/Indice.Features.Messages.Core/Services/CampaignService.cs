@@ -375,6 +375,10 @@ public class CampaignService : ICampaignService
     public async Task<ResultSet<Recipient>> GetCampaignRecipients(Guid campaignId, ListOptions options) {
         var createdType = MessageEventType.Created.ToString();
         var events = DbContext.MessageEvents.Where(x => x.CampaignId == campaignId && x.Type == createdType);
+        if (!string.IsNullOrWhiteSpace(options.Search)) {
+            var searchTerm = options.Search.Trim().ToLowerInvariant();
+            events = events.Where(x => (x.Recipient != null && x.Recipient.ToLower().Contains(searchTerm)));
+        }
         var query = events
             .GroupBy(x => x.ContactId)
             .Select(g => new { ContactId = g.Key, CreatedOn = g.Min(x => x.CreatedOn) })
