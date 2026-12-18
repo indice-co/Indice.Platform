@@ -5,6 +5,7 @@ using Indice.Features.Agents.Core.Workflows.Ingestion;
 using Indice.Features.Agents.Server;
 using Indice.Features.Agents.Server.Endpoints;
 using Indice.Features.Agents.Server.Services;
+using Indice.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -35,6 +36,7 @@ public static class AgentsServerFeatureExtensions
         services.AddEndpointParameterFluentValidation(typeof(AgentsServerFeatureExtensions).Assembly);
         services.AddMagicBytesValidator();
         services.AddTransient<ISourceLinkGenerator, SourceLinkGenerator>();
+        services.TryAddKeyedSingleton<IMarkdownProcessor, SourceMarkdownProcessor>(SourceMarkdownProcessor.ServiceKey);
         services.AddAgentsCore(configuration, options.ConfigureAgents);
         services.AddMyProfileFeature();
         services.AddChatsFeature();
