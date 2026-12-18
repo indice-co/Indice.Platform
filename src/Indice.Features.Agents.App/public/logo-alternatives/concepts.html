@@ -24,7 +24,7 @@
   .card__name { margin: 0; font-size: 16px; }
   .card__family { color: #666970; font-size: 12px; }
   .card__idea { margin: 0; color: #3c3d42; }
-  .card__sizes { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f5f5f6; }
+  .card__sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f5f5f6; }
   .card__sizes--dark { background: #17171c; }
   .card__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: auto; }
   .card__states { display: flex; gap: 20px; }
@@ -109,10 +109,10 @@
 </head>
 <body>
 <h1>Dex mark concepts</h1>
-<p class="hint">Eight marks instead of more recolours. Each is a full-bleed badge, cropped to a circle as in the app, shown at 56, 44, 32, 28 and 16 px on a light and a dark surface. The recolours of the current robot are in <a href="preview.html">preview.html</a>.</p>
+<p class="hint">Nine marks instead of more recolours. Each is a full-bleed badge, cropped to a circle as in the app, shown at 56, 44, 32, 28 and 16 px on a light and a dark surface. The recolours of the current robot are in <a href="preview.html">preview.html</a>.</p>
 
 <h2>Flat faces</h2>
-<p class="hint">One shape in one colour, built from the eyes Dex already has. The colour and the state are part of the address: <code>concept-eyes.svg#mint</code> is the mint badge, <code>#mint-blink</code> blinks every few seconds and <code>#mint-thinking</code> looks from side to side. Without one the mark is lime and still.</p>
+<p class="hint">One shape in one colour, built from the eyes Dex already has. The colour and the state are part of the address: <code>concept-eyes.svg#mint</code> is the mint badge, <code>#mint-blink</code> is the idle state (it blinks at an uneven pace and now and then looks around or squints) and <code>#mint-thinking</code> reads from side to side. Without one the mark is still and in its own colour: lime, or ink for Slashes.</p>
 <div id="flat-marks" class="marks"></div>
 
 <h2>Earlier concepts</h2>
@@ -120,7 +120,7 @@
 <div id="marks" class="marks"></div>
 
 <h2>Try it in the app</h2>
-<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so what you see is what the snippet below produces. <b>Brand accents</b> is the exception: it puts the mark's colour on the send button, a headline word and the composer border, which needs a little new CSS in the app. A flat mark blinks on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
+<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so what you see is what the snippet below produces. <b>Brand accents</b> is the exception: it puts the mark's colour on the send button, a headline word and the composer border, which needs a little new CSS in the app. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
 <fieldset class="picker" id="mark-picker"><legend class="picker__legend">Mark</legend></fieldset>
 <fieldset class="picker" id="colour-picker" hidden><legend class="picker__legend">Colour</legend></fieldset>
 <fieldset class="picker" id="look-picker"><legend class="picker__legend">Look</legend></fieldset>
@@ -199,15 +199,18 @@
     { id: 'mint', name: 'Mint', fill: '#2dd4a7', on: '#17171c', accent: '#0a7559', accentDark: '#2dd4a7' },
     { id: 'iris', name: 'Iris', fill: '#6d4aff', on: '#ffffff', accent: '#6d4aff', accentDark: '#a48bff' },
     { id: 'ink', name: 'Ink', fill: '#17171c', on: '#ffffff', accent: '#29292d', accentDark: '#ececee', actionDark: ['#ececee', '#17171c'] },
+    { id: 'chalk', name: 'Chalk', fill: '#ffffff', on: '#17171c', accent: '#29292d', accentDark: '#ececee', actionLight: ['#17171c', '#ffffff'] },
   ];
 
   const marks = [
-    { id: 'eyes', name: 'Eyes', family: 'Flat face', flat: true, file: 'concept-eyes.svg', logo: 'logo-alternatives/concept-eyes.svg', look: 'paper',
+    { id: 'eyes', name: 'Eyes', family: 'Flat face', flat: true, colour: 'lime', file: 'concept-eyes.svg', logo: 'logo-alternatives/concept-eyes.svg', look: 'paper',
       idea: 'Just the two slash eyes of the current robot on one colour. The simplest of the three.' },
-    { id: 'smile', name: 'Smile', family: 'Flat face', flat: true, file: 'concept-eyes-smile.svg', logo: 'logo-alternatives/concept-eyes-smile.svg', look: 'paper',
+    { id: 'smile', name: 'Smile', family: 'Flat face', flat: true, colour: 'lime', file: 'concept-eyes-smile.svg', logo: 'logo-alternatives/concept-eyes-smile.svg', look: 'paper',
       idea: 'The eyes plus the robot\'s smile. Warmer and harder to mistake for anything but a face.' },
-    { id: 'dee', name: 'Dee', family: 'Flat face and monogram', flat: true, file: 'concept-eyes-dee.svg', logo: 'logo-alternatives/concept-eyes-dee.svg', look: 'paper',
+    { id: 'dee', name: 'Dee', family: 'Flat face and monogram', flat: true, colour: 'lime', file: 'concept-eyes-dee.svg', logo: 'logo-alternatives/concept-eyes-dee.svg', look: 'paper',
       idea: 'A head shaped like a D, flat on the left and round on the right, with the eyes cut into it. The colour sits on graphite.' },
+    { id: 'slashes', name: 'Slashes', family: 'Flat face, INDICE family', flat: true, colour: 'ink', file: 'concept-eyes-slashes.svg', logo: 'logo-alternatives/concept-eyes-slashes.svg', look: 'paper',
+      idea: 'The INDICE favicon with the red taken out: the same two cut slashes, moved to the centre and read as eyes. Ink on light pages, chalk on dark ones.' },
     { id: 'ribbon', name: 'Ribbon', family: 'Monogram', file: 'concept-ribbon.svg', logo: 'logo-alternatives/concept-ribbon.svg', look: 'night',
       idea: 'A D folded from one ribbon: under the stem at the foot, back over it at the head, with a point resting in the counter.' },
     { id: 'buddy', name: 'Buddy', family: 'Monogram and character', file: 'concept-buddy.svg', logo: 'logo-alternatives/concept-buddy.svg', look: 'day',
@@ -272,7 +275,7 @@
   };
 
   const sizes = [56, 44, 32, 28, 16];
-  const states = [['', 'Still'], ['blink', 'Blinking'], ['thinking', 'Thinking']];
+  const states = [['', 'Still'], ['blink', 'Idle'], ['thinking', 'Thinking']];
   const row = (mark, dark) => `<div class="card__sizes${dark ? ' card__sizes--dark' : ''}">${sizes.map((size) =>
     `<img class="mark" src="${mark.file}" alt="" width="${size}" height="${size}">`).join('')}</div>`;
   const card = (mark) => `
@@ -325,7 +328,7 @@
     const tokens = tokensOf(look, colour);
     const accent = tokens['--color-accent'];
     const [action, actionContent] = look.marked
-      ? (look.scheme === 'dark' && colour.actionDark) || [colour.fill, colour.on]
+      ? (look.scheme === 'dark' ? colour.actionDark : colour.actionLight) || [colour.fill, colour.on]
       : [look.action, '#ffffff'];
     for (const [token, value] of Object.entries(tokens)) mock.style.setProperty(token, value);
     mock.style.setProperty('--brand-gradient', look.marked ? `linear-gradient(${accent}, ${accent})` : look.gradient);
@@ -358,7 +361,7 @@
 
   function choose(markId, lookId, gradientOn, colourId) {
     pick('mark', markId) || pick('mark', marks[0].id);
-    pick('colour', colourId) || picked('colour') || pick('colour', colours[0].id);
+    pick('colour', colourId) || picked('colour') || pick('colour', byId(marks, picked('mark')).colour) || pick('colour', colours[0].id);
     pick('look', lookId) || pick('look', byId(marks, picked('mark')).look);
     gradient.checked = gradientOn ?? byId(looks, picked('look')).gradientOn;
     render();
@@ -371,7 +374,7 @@
   document.addEventListener('click', (event) => {
     const id = event.target.closest('[data-try]')?.dataset.try;
     if (!id) return;
-    choose(id, byId(marks, id).look);
+    choose(id, byId(marks, id).look, undefined, byId(marks, id).colour);
     mock.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   document.getElementById('copy').addEventListener('click', async (event) => {
