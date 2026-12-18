@@ -94,15 +94,17 @@ public class PromptSuggestionsTests : IDisposable
 
     [Fact]
     public async Task GetSuggestions_SharesTheStartersThroughTheDistributedCache() {
-        var distributed = new TestDiscoveryCache.DistributedCache();
+        var distributed = new TestDiscoveryCache.DistributedCache(expectedWrites: 2);
         KnowledgeDiscoveryService Instance() => new(_db, TestDiscoveryCache.Create(_options, distributed), Options.Create(_options));
         await _suggestions.CreateAsync("General", cancellationToken: Token);
         AddFaqQuestion("Acme", "How do I pay?");
         await _db.SaveChangesAsync(Token);
 
         var first = await Instance().GetSuggestionsAsync("Acme", "en", includePurposePrompt: false, Token);
+        await distributed.Written.WaitAsync(TimeSpan.FromSeconds(10), Token);
         // Changed behind the cache's back: another instance reads what the first one cached.
         _db.RemoveRange(_db.Set<DbPromptSuggestion>());
+        _db.RemoveRange(_db.Set<DbChunk>());
         await _db.SaveChangesAsync(Token);
         var second = await Instance().GetSuggestionsAsync("Acme", "en", includePurposePrompt: false, Token);
 
