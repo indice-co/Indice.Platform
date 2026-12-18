@@ -5,30 +5,65 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [8.68.0]
 ### Added
 - Added nullable `EventKind` to `MessageEvent` to store provider-independent event classifications (`Unknown`, `Sent`, `Delivered`, `Opened`, `Clicked`), defaulting to `Unknown`.
-- Added `IX_MessageEvent_CampaignId_EventKind` with included columns to optimize campaign event analytics.
+- Added `CreatedOn` and `EventKind` to the included columns of `IX_MessageEvent_CampaignId_Type`, so the campaign recipients list and the recipient/channel metrics read only the index.
 - Added migration support for both Azure SQL and PostgreSQL.
+
+### Changed
+- Campaign recipient and channel metrics are calculated in a single pass over the campaign events instead of one correlated subquery per metric.
+
+Run the following migration script. It can safely run more than once.<br/>
+**Caution!** Update table schema if not [cmp]. Rebuilding the index on a large table takes time and blocks writes to it, so run it off-peak (or add `ONLINE = ON` where the edition supports it).
 
 Azure SQL:
 ```sql
-ALTER TABLE [cmp].[MessageEvent]
-ADD [EventKind] TINYINT NULL
-    CONSTRAINT [DF_MessageEvent_EventKind] DEFAULT (0) WITH VALUES;
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'[cmp].[MessageEvent]')
+      AND name = N'EventKind'
+)
+BEGIN
+    ALTER TABLE [cmp].[MessageEvent]
+    ADD [EventKind] TINYINT NULL
+        CONSTRAINT [DF_MessageEvent_EventKind] DEFAULT (0) WITH VALUES;
+END;
+GO
 
-CREATE INDEX [IX_MessageEvent_CampaignId_EventKind]
-ON [cmp].[MessageEvent] ([CampaignId], [EventKind])
-INCLUDE ([Channel], [MessageId], [ContactId], [Orphan]);
+-- Superseded by the included EventKind column of the campaign index.
+DROP INDEX IF EXISTS [IX_MessageEvent_CampaignId_EventKind] ON [cmp].[MessageEvent];
+GO
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'[cmp].[MessageEvent]')
+      AND name = N'IX_MessageEvent_CampaignId_Type'
+)
+    CREATE NONCLUSTERED INDEX [IX_MessageEvent_CampaignId_Type]
+        ON [cmp].[MessageEvent]([CampaignId] ASC, [Type] ASC)
+        INCLUDE ([Channel], [MessageId], [ContactId], [Success], [Orphan], [CreatedOn], [EventKind])
+        WITH (DROP_EXISTING = ON);
+ELSE
+    CREATE NONCLUSTERED INDEX [IX_MessageEvent_CampaignId_Type]
+        ON [cmp].[MessageEvent]([CampaignId] ASC, [Type] ASC)
+        INCLUDE ([Channel], [MessageId], [ContactId], [Success], [Orphan], [CreatedOn], [EventKind]);
+GO
 ```
 
-PostgreSQL:
+PostgreSQL (11 or later):
 ```sql
-ALTER TABLE "cmp"."MessageEvent"
-ADD COLUMN "EventKind" SMALLINT DEFAULT 0;
+ALTER TABLE cmp."MessageEvent" ADD COLUMN IF NOT EXISTS "EventKind" SMALLINT DEFAULT 0;
 
-CREATE INDEX "IX_MessageEvent_CampaignId_EventKind"
-ON "cmp"."MessageEvent" ("CampaignId", "EventKind")
-INCLUDE ("Channel", "MessageId", "ContactId", "Orphan");
+-- Superseded by the included EventKind column of the campaign index.
+DROP INDEX IF EXISTS cmp."IX_MessageEvent_CampaignId_EventKind";
+
+-- Included columns cannot be altered, so the campaign index is created again with the new columns.
+DROP INDEX IF EXISTS cmp."IX_MessageEvent_CampaignId_Type";
+CREATE INDEX "IX_MessageEvent_CampaignId_Type" ON cmp."MessageEvent" ("CampaignId", "Type") INCLUDE ("Channel", "MessageId", "ContactId", "Success", "Orphan", "CreatedOn", "EventKind");
 ```
 
 ## [8.65.0]
