@@ -74,10 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A question of when, how or where something is done ("When can I pick up my car?", "Where can I pick up my car from?") goes to
   the `knowledge` agent, even when it says "my"; a request to do something ("Can you help me pick up my car?", "I want to pick up my
   car") or to look up the user's own case by its case or reference ID goes to the agent that carries it out.
-- The `operator` agent (`AddOperatorWorkflow`) describes what it does instead of how it works: tasks on the user's own car service
-  case when asked for them (case lookup, pickup, payment), and not questions of when, how or where, with matching capabilities
-  (`Case lookup`, `Pickup and payment`), `Domains` and conversation starters (`en`, `el`). It previously listed only mechanisms
-  (`Tool invocation`, `Strong customer authentication`, `Data presentation`) and no domains.
+- The `operator` agent (`AddOperatorWorkflow`) describes what it does instead of how it works, in terms of any domain: tasks on the
+  user's own case when asked for them (case lookup, payment), and not questions of when, how or where, with matching capabilities
+  (`Case lookup`, `Payment`) and `Domains`. It previously listed only mechanisms (`Tool invocation`, `Strong customer
+  authentication`, `Data presentation`) and no domains. Its conversation starters come from the new
+  `CustomerWorkflowOptions.Starters` (none by default).
+- New overload `AddOperatorWorkflow(configuration, AgentInfo info, configureOptions)`: a host describes the cases of its own domain
+  (e.g. a car service) with its own description, capabilities, domains and starters. `AgentsFeatureExtensions.CreateOperatorAgentInfo()`
+  returns the generic metadata, to change only part of it (`CreateOperatorAgentInfo() with { Description = ... }`). The name is always
+  `operator`; without starters in `info`, those of `CustomerWorkflowOptions.Starters` apply.
 - The `knowledge` agent's capability says it answers when, how and where something is done.
 - The `IntentRouter` prompt replaces the rule that named the `operator` agent with two that name no agent, applied in order before
   the domains rule: a when/how/where question goes to the `knowledge` agent; a request to act, or to look up the user's own case,

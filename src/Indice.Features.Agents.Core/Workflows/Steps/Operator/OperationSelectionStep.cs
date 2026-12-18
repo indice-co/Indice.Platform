@@ -8,7 +8,6 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using static Indice.Features.Agents.Core.Workflows.Ports.OperationRequestPort;
 
 namespace Indice.Features.Agents.Core.Workflows.Steps.Operator;
 

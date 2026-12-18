@@ -290,7 +290,8 @@ public static class AgentsFeatureExtensions
 
 
     /// <summary>
-    /// Registers the Cases workflow steps and the composed Cases workflow.
+    /// Registers the Cases workflow steps and the composed Cases workflow, described to the router by the generic
+    /// <see cref="CreateOperatorAgentInfo"/>.
     /// <para>
     /// The OTP verification leg is handled by a single LLM-powered step
     /// that uses the <c>"otp"</c> MCP service tools at runtime, guided by the
@@ -298,32 +299,32 @@ public static class AgentsFeatureExtensions
     /// </para>
     /// Call after <c>AddAgentsCore(...)</c>.
     /// </summary>
-    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, Action<CustomerWorkflowOptions>? configureOptions = null) {
+    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, Action<CustomerWorkflowOptions>? configureOptions = null) =>
+        services.AddOperatorWorkflow(configuration, CreateOperatorAgentInfo(), configureOptions);
+
+    /// <summary>
+    /// Registers the Cases workflow steps and the composed Cases workflow, described to the router by <paramref name="info"/>: a host
+    /// describes the cases of its own domain (e.g. a car service) with its own description, capabilities, domains and starters. Start
+    /// from <see cref="CreateOperatorAgentInfo"/> to change only some of them (<c>CreateOperatorAgentInfo() with { Description = ... }</c>).
+    /// Call after <c>AddAgentsCore(...)</c>.
+    /// </summary>
+    /// <param name="services">The service collection to add the workflow to.</param>
+    /// <param name="configuration">The configuration with the endpoints and secrets of the MCP services.</param>
+    /// <param name="info">
+    /// The metadata of the agent. Its name is always <see cref="AgentsConstants.AgentNames.Operator"/>, as the router finds the agent by it;
+    /// </param>
+    /// <param name="configureOptions">Changes the settings of the workflow.</param>
+    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, AgentInfo info, Action<CustomerWorkflowOptions>? configureOptions = null) {
+        ArgumentNullException.ThrowIfNull(info);
         var optionsBuilder = services.AddOptions<CustomerWorkflowOptions>();
         if (configureOptions is not null) {
             optionsBuilder.Configure(configureOptions);
         }
-        // The router tells this agent from the knowledge agent by what a message asks for: a request to do something on the user's own
-        // case ("help me pick up my car") comes here; a question of when, how or where something is done goes to the knowledge agent.
-        var info = new AgentInfo(
-            Name: AgentsConstants.AgentNames.Operator,
-            Description: "Carries out tasks on the user's own car service case when the user asks for help with them or says they want them done " +
-                         "(e.g. \"Can you help me pick up my car?\", \"I want to pick up my car\"): finds the case by its case or reference ID, " +
-                         "verifies the user with a one-time code, and arranges the pickup and the payment. " +
-                         "Not for questions about when, how or where something is done (e.g. \"When can I pick up my car?\") or other general information.",
-            InputContentTypes: ["text/plain"],
-            OutputContentTypes: ["text/markdown", "text/html", AgentsConstants.MediaTypes.FunctionCallPort.Request],
-            Capabilities: [new AgentCapability("Case lookup", "Finds the user's own car service case by its case or reference ID and shows its details"),
-                           new AgentCapability("Pickup and payment", "Arranges the pickup of the user's car and the payment of its service when the user asks for it")],
-            Domains: ["helping me pick up my car after its service",
-                      "looking up my car service case by its case or reference number",
-                      "paying for my car service"],
-            Tags: ["operator", "workflow"],
-            Links: [],
-            Icon: AgentsConstants.AgentIcons.Gear,
-            Starters: [new AgentStarter("I want to pick up my car", "en"),
-                       new AgentStarter("Θέλω να παραλάβω το αυτοκίνητό μου", "el")]);
-
+        var options = new CustomerWorkflowOptions();
+        configureOptions?.Invoke(options);
+        info = info with {
+            Name = AgentsConstants.AgentNames.Operator
+        };
 
         services.AddClientCredentialsTokenManagement()
                 .AddClient("mcpsecurity", credentials => {
@@ -414,6 +415,30 @@ public static class AgentsFeatureExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// The generic metadata of the <c>operator</c> agent, for any kind of case: what <see cref="AddOperatorWorkflow(IServiceCollection, IConfiguration, Action{CustomerWorkflowOptions}?)"/>
+    /// registers. A new instance on every call, so a host can change it with <c>with { ... }</c>.
+    /// </summary>
+    /// <remarks>
+    /// The router tells this agent from the knowledge agent by what a message asks for: a request to do something on the user's own case
+    /// comes here; a question of when, how or where something is done goes to the knowledge agent. A host's own description should say both.
+    /// </remarks>
+    public static AgentInfo CreateOperatorAgentInfo() => new(
+        Name: AgentsConstants.AgentNames.Operator,
+        Description: "Carries out tasks on the user's own case when the user asks for help with them or says they want them done " +
+                     "(e.g. \"Can you help me with my case?\", \"I want to pay for my case\"): finds the case by its case or reference ID, " +
+                     "verifies the user with a one-time code, shows its details and arranges the payment. " +
+                     "Not for questions about when, how or where something is done or other general information.",
+        InputContentTypes: ["text/plain"],
+        OutputContentTypes: ["text/markdown", "text/html", AgentsConstants.MediaTypes.FunctionCallPort.Request],
+        Capabilities: [new AgentCapability("Case lookup", "Finds the user's own case by its case or reference ID and shows its details"),
+                       new AgentCapability("Payment", "Arranges the payment of the user's case when the user asks for it")],
+        Domains: ["looking up my case by its case or reference number",
+                  "paying for my case"],
+        Tags: ["operator", "workflow"],
+        Links: [],
+        Icon: AgentsConstants.AgentIcons.Gear);
 
     /// <summary>Adds an overridden implementation of <see cref="AgentMessageLocalizer"/>.</summary>
     /// <typeparam name="TDescriber">The type of labels describer.</typeparam>
