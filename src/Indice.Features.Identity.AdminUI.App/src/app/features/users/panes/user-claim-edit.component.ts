@@ -8,7 +8,7 @@ import { SidePaneLayoutComponent, SidePaneService } from 'src/app/ui/side-pane/s
 import { ToastService } from 'src/app/ui/toast/toast.service';
 import { ClaimValueInputComponent } from '../claim-value-input.component';
 import { USER_REFRESH_SCOPE } from '../user-store';
-import { claimValueValidators, isAssignableClaimType } from '../user-utils';
+import { claimValueValidators, isAssignableToUser } from '../user-utils';
 
 /** Side pane that adds a claim to the user in `userId`, or edits the value of the claim in `claimId`. */
 @Component({
@@ -74,7 +74,8 @@ export class UserClaimEditComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly types = signal<ClaimTypeInfo[]>([]);
-  protected readonly assignable = computed(() => this.types().filter(isAssignableClaimType));
+  private readonly _userClaimTypes = signal<ReadonlySet<string>>(new Set());
+  protected readonly assignable = computed(() => this.types().filter(type => isAssignableToUser(type, this._userClaimTypes())));
   protected readonly selectedType = signal<ClaimTypeInfo | undefined>(undefined);
   protected readonly form = inject(NonNullableFormBuilder).group({
     type: ['', Validators.required],
@@ -89,6 +90,7 @@ export class UserClaimEditComponent implements OnInit {
     ]).subscribe({
       next: ([types, user]) => {
         this.types.set(types);
+        this._userClaimTypes.set(new Set((user.claims ?? []).map(claim => claim.type ?? '')));
         if (claimId) {
           const claim = user.claims?.find(c => String(c.id) === claimId);
           if (!claim) {
