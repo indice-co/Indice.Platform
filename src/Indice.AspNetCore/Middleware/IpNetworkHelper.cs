@@ -51,17 +51,15 @@ internal static class IpNetworkHelper
                 continue;
             }
 
-            if (mappedAddress is null) {
-                if (address.AddressFamily == AddressFamily.InterNetwork) {
-                    mappedAddress = address.MapToIPv6();
-                }
-#if NET8_0
-                else if (address.IsIPv4MappedToIPv6) {
-                    // .NET 8 requires explicit IPv4 conversion for matching.
-                    mappedAddress = address.MapToIPv4();
-                }
-#endif
+            if (mappedAddress is null && address.AddressFamily == AddressFamily.InterNetwork) {
+                mappedAddress = address.MapToIPv6();
             }
+#if NET8_0
+            else if (mappedAddress is null && address.IsIPv4MappedToIPv6) {
+                // .NET 8 requires explicit IPv4 conversion for matching.
+                mappedAddress = address.MapToIPv4();
+            }
+#endif
             if (mappedAddress is not null && network.Contains(mappedAddress)) {
                 return true;
             }
