@@ -159,54 +159,32 @@ public class CampaignService : ICampaignService
         const string created = nameof(MessageEventType.Created);
         const string inbox = nameof(MessageChannelKind.Inbox);
 
-        if (campaignId.HasValue) {
-            var campaignIdValue = campaignId.Value;
-            var events = DbContext.MessageEvents.AsNoTracking()
-                .Where(x => !x.Orphan && x.CampaignId == campaignIdValue);
-            return await DbContext.Campaigns
-                .Where(campaign => campaign.Id == campaignIdValue)
-                .Select(campaign => new RecipientMetrics {
-                    TotalCampaigns = 1,
-                    Total = campaign.RecipientCount ?? 0,
-                    TotalMessages = events.Count(x => x.Type == sent || (x.Channel == inbox && x.Type == created)),
-                    Reached = events
-                        .Where(x => x.Type == sent || (x.Channel == inbox && x.Type == created))
-                        .Select(x => x.MessageId)
-                        .Distinct()
-                        .Count(),
-                    Delivered = events
-                        .Where(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created))
-                        .Select(x => x.MessageId)
-                        .Distinct()
-                        .Count(),
-                    Engaged = events
-                        .Where(x => x.EventKind == WebhookEventKind.Opened || x.EventKind == WebhookEventKind.Clicked ||
-                                    (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) ||
-                                                            x.Type == nameof(MessageEventType.Read) ||
-                                                            x.Type == nameof(MessageEventType.UnRead) ||
-                                                            x.Type == nameof(MessageEventType.Deleted))))
-                        .Select(x => x.ContactId)
-                        .Distinct()
-                        .Count(),
-                    Acted = events
-                        .Where(x => x.EventKind == WebhookEventKind.Clicked)
-                        .Select(x => x.ContactId)
-                        .Distinct()
-                        .Count(),
-                    Clicks = events.Count(x => x.EventKind == WebhookEventKind.Clicked)
-                })
+        var events = DbContext.MessageEvents.AsNoTracking().Where(x => !x.Orphan);
+        int campaignCount;
+        int recipientCount;
+        if (campaignId is Guid id) {
+            var campaign = await DbContext.Campaigns
+                .Where(x => x.Id == id)
+                .Select(x => new { x.RecipientCount })
                 .SingleOrDefaultAsync();
-        }
-
-        var campaignCount = await DbContext.Campaigns.CountAsync();
-        if (campaignCount == 0) {
-            return new RecipientMetrics();
+            if (campaign is null) {
+                return null;
+            }
+            campaignCount = 1;
+            recipientCount = campaign.RecipientCount ?? 0;
+            events = events.Where(x => x.CampaignId == id);
+        } else {
+            campaignCount = await DbContext.Campaigns.CountAsync();
+            if (campaignCount == 0) {
+                return new RecipientMetrics();
+            }
+            recipientCount = await DbContext.Campaigns.SumAsync(x => x.RecipientCount ?? 0);
         }
 
         // Totals are calculated per campaign first so distinct message/contact IDs remain scoped to a campaign,
-        // then summed for the dashboard. Orphan provider events never contribute to campaign analytics.
-        var perCampaign = DbContext.MessageEvents.AsNoTracking()
-            .Where(x => !x.Orphan)
+        // then summed for the dashboard. A single grouped pass reads the events once instead of once per metric.
+        // Orphan provider events never contribute to campaign analytics.
+        var perCampaign = events
             .GroupBy(x => x.CampaignId)
             .Select(g => new {
                 Messages = g.Count(x => x.Type == sent || (x.Channel == inbox && x.Type == created)),
@@ -238,7 +216,7 @@ public class CampaignService : ICampaignService
         return new RecipientMetrics {
             TotalCampaigns = campaignCount,
             TotalMessages = totals?.Messages ?? 0,
-            Total = await DbContext.Campaigns.SumAsync(x => x.RecipientCount ?? 0),
+            Total = recipientCount,
             Reached = totals?.Reached ?? 0,
             Delivered = totals?.Delivered ?? 0,
             Engaged = totals?.Engaged ?? 0,
@@ -260,30 +238,31 @@ public class CampaignService : ICampaignService
 
         // Collapse retry attempts and provider callbacks into one row per message/channel/campaign.
         // A successful delivery callback is deliberately not treated as a successful send attempt.
+        // Flags use MAX(CASE ...) aggregates; g.Any(...) would translate to a correlated EXISTS per group and re-scan the events.
         var perMessage = events
             .GroupBy(x => new { x.Channel, x.CampaignId, x.MessageId })
             .Select(g => new {
                 g.Key.Channel,
                 g.Key.CampaignId,
-                IsSent = g.Any(x => x.Type == sent || (x.Channel == inbox && x.Type == created)),
-                HasSuccessfulSend = g.Any(x => (x.Type == sent || (x.Channel == inbox && x.Type == created)) && x.Success),
-                IsDelivered = g.Any(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created)),
-                IsOpened = g.Any(x => x.EventKind == WebhookEventKind.Opened ||
-                                      (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) || x.Type == nameof(MessageEventType.Read)))),
-                IsClicked = g.Any(x => x.EventKind == WebhookEventKind.Clicked)
+                IsSent = g.Max(x => x.Type == sent || (x.Channel == inbox && x.Type == created) ? 1 : 0),
+                HasSuccessfulSend = g.Max(x => (x.Type == sent || (x.Channel == inbox && x.Type == created)) && x.Success ? 1 : 0),
+                IsDelivered = g.Max(x => x.EventKind == WebhookEventKind.Delivered || (x.Channel == inbox && x.Type == created) ? 1 : 0),
+                IsOpened = g.Max(x => x.EventKind == WebhookEventKind.Opened ||
+                                      (x.Channel == inbox && (x.Type == nameof(MessageEventType.Opened) || x.Type == nameof(MessageEventType.Read))) ? 1 : 0),
+                IsClicked = g.Max(x => x.EventKind == WebhookEventKind.Clicked ? 1 : 0)
             });
 
         // Aggregate within each campaign first; the dashboard then sums those per-campaign counts.
         var perCampaign = await perMessage
-            .Where(x => x.IsSent)
+            .Where(x => x.IsSent == 1)
             .GroupBy(x => new { x.Channel, x.CampaignId })
             .Select(g => new {
                 g.Key.Channel,
                 Total = g.Count(),
-                Failures = g.Count(x => !x.HasSuccessfulSend),
-                Delivered = g.Count(x => x.IsDelivered),
-                Opened = g.Count(x => x.IsOpened),
-                Clicked = g.Count(x => x.IsClicked)
+                Failures = g.Count(x => x.HasSuccessfulSend == 0),
+                Delivered = g.Sum(x => x.IsDelivered),
+                Opened = g.Sum(x => x.IsOpened),
+                Clicked = g.Sum(x => x.IsClicked)
             })
             .ToListAsync();
 
@@ -394,18 +373,29 @@ public class CampaignService : ICampaignService
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RecipientCount, recipientCount));
     ///<inheritdoc/>
     public async Task<ResultSet<Recipient>> GetCampaignRecipients(Guid campaignId, ListOptions options) {
-        var query = from messageEvent in DbContext.MessageEvents
-                    join contact in DbContext.Contacts
-                        on messageEvent.ContactId equals contact.Id
-                    where messageEvent.CampaignId == campaignId && messageEvent.Type == MessageEventType.Created.ToString()
-                    group new { contact, messageEvent } by new {
-                        messageEvent.ContactId
-                    } into g
-                    select new Recipient {
-                        Contact = Mapper.ToContact(g.First().contact),
-                        CreatedOn = g.First().messageEvent.CreatedOn,
-                        Channels = g.Select(x => x.messageEvent).Select(x => x.Channel).ToList()
-                    };
+        var createdType = MessageEventType.Created.ToString();
+        var events = DbContext.MessageEvents.Where(x => x.CampaignId == campaignId && x.Type == createdType);
+        var query = events
+            .GroupBy(x => x.ContactId)
+            .Select(g => new { ContactId = g.Key, CreatedOn = g.Min(x => x.CreatedOn) })
+            .Join(DbContext.Contacts, recipient => recipient.ContactId, contact => contact.Id, (recipient, contact) => new Recipient {
+                Contact = new Contact {
+                    Email = contact.Email,
+                    FirstName = contact.FirstName,
+                    FullName = contact.FullName,
+                    Id = contact.Id,
+                    LastName = contact.LastName,
+                    PhoneNumber = contact.PhoneNumber,
+                    RecipientId = contact.RecipientId,
+                    Salutation = contact.Salutation,
+                    UpdatedAt = contact.UpdatedAt,
+                    Resolved = contact.Resolved == true,
+                    LastResolutionDate = contact.LastResolutionDate,
+                    Unsubscribed = contact.DistributionListContacts.Any() && contact.DistributionListContacts[0].Unsubscribed
+                },
+                CreatedOn = recipient.CreatedOn,
+                Channels = events.Where(x => x.ContactId == recipient.ContactId).Select(x => x.Channel).ToList()
+            });
         return await query.ToResultSetAsync(options);
     }
 
