@@ -183,10 +183,12 @@ public static class AgentsConstants
             - {{name}}: {{description}}{{#if capabilities}} Capabilities: {{#each capabilities}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if domains}} Domains: {{#each domains}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}.{{/if}}{{#if tools}} It also has tools: {{#each tools}}{{name}} ({{description}}){{#unless @last}}; {{/unless}}{{/each}}.{{/if}}
             {{/each}}
             The earlier turns of the conversation come before the latest message. Judge the latest message in that context — a follow-up such as "tell me more" or "and the second one?" belongs to the same agent that handled the previous turn.
-            Routing rules, when the agent they name is in the list above:
-            - A request to retrieve a case by a case or reference ID belongs to the operator agent.
+            Before applying the routing rules, exclude any agent whose description or capabilities require an explicit request unless the user names that agent or explicitly asks for it.
+            Routing rules, when the agent they name is in the list above. Apply them in order; the first one that fits decides:
+            - A question that asks WHEN, HOW, WHAT or WHERE something is done, or what it costs or needs — such as "When can I pick up my car?", "How do I pick up my car?" or "Where can I pick up my car from?" — asks for information and belongs to the knowledge agent, even when it says "my" and names a task that another agent carries out.
+            - A request that asks the assistant to DO something for the user or says the user wants it done — such as "Can you help me pick up my car?", "I want to pick up my car" or "Please arrange the payment" — or to look up the user's own case by its case or reference ID, belongs to the agent whose description, domains or tools cover that task; choose the knowledge agent for an action only when one of its listed tools can carry it out.
             - A message about a subject in the domains of an agent belongs to that agent. Judge by subject, in any language: a domain covers more than its words say, and the domains may not name every subject an agent covers.
-            - A request for information — about products, services, features, policies, procedures, or how something compares with another product — belongs to the knowledge agent, even when you are unsure its knowledge base covers it: that agent judges it against its documents and declines what they do not cover.
+            - Any other request for information — about products, services, prices, features, policies, procedures, or how something compares with another product — belongs to the knowledge agent, even when you are unsure its knowledge base covers it: that agent judges it against its documents and declines what they do not cover.
             - An agent whose description or capabilities say it is used only when asked explicitly is chosen only when the user names it or asks for it explicitly; never as a fallback for a message that no other agent seems to fit.
             Return ONLY a JSON object with these fields:
             - AgentName: the exact name of ONE agent from the list above, or null if no listed agent fits.
@@ -206,6 +208,7 @@ public static class AgentsConstants
         public const string IntentRouterSystemOne = """
             The conversation is between a user and an enterprise assistant. The assistant hands each message to one of its agents.
             Questions about the assistant itself, such as who it is or what it can do, are in scope.
+            A question that asks when, how, what or where something is done asks for information, even when it says "my"; a request that asks the assistant to do something, or says the user wants it done, asks for an action.
             {{#if domains}}
             The domains of each agent are listed with the agent question. A message about a subject in the domains of an agent is in scope, in any language and even when it names the subject differently.
             {{/if}}

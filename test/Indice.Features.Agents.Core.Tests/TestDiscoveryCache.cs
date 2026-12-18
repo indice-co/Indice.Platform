@@ -34,13 +34,14 @@ internal static class TestDiscoveryCache
     /// A distributed cache in memory that <see cref="HybridCache"/> uses as its L2; it ignores a plain <see cref="MemoryDistributedCache"/>,
     /// as redundant with its local cache.
     /// </summary>
-    public sealed class DistributedCache : IDistributedCache
+    public sealed class DistributedCache(int expectedWrites = 1) : IDistributedCache
     {
         private readonly MemoryDistributedCache _inner = new(Options.Create(new MemoryDistributedCacheOptions()));
         private readonly TaskCompletionSource _written = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _writeCount;
 
         /// <summary>
-        /// Completes once an entry is written; <see cref="HybridCache"/> writes to its L2 in the background, after handing out the value.
+        /// Completes once the expected entries are written; <see cref="HybridCache"/> writes to its L2 in the background.
         /// </summary>
         public Task Written => _written.Task;
 
@@ -52,12 +53,16 @@ internal static class TestDiscoveryCache
         public Task RemoveAsync(string key, CancellationToken token = default) => _inner.RemoveAsync(key, token);
         public void Set(string key, byte[] value, DistributedCacheEntryOptions options) {
             _inner.Set(key, value, options);
-            _written.TrySetResult();
+            if (Interlocked.Increment(ref _writeCount) >= expectedWrites) {
+                _written.TrySetResult();
+            }
         }
 
         public async Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) {
             await _inner.SetAsync(key, value, options, token);
-            _written.TrySetResult();
+            if (Interlocked.Increment(ref _writeCount) >= expectedWrites) {
+                _written.TrySetResult();
+            }
         }
     }
 }
