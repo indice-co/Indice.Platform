@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Smile</title>
+    <style>
+        /* Colour and state come from the address: concept-eyes-smile.svg#mint-blink. Without one the mark is lime and still. */
+        #Art { --c: #C8F031; --on: #17171C; }
+        [id^="sun"]:target ~ #Art { --c: #FFD23F; }
+        [id^="coral"]:target ~ #Art { --c: #FF6B4A; }
+        [id^="mint"]:target ~ #Art { --c: #2DD4A7; }
+        [id^="iris"]:target ~ #Art { --c: #6D4AFF; --on: #FFFFFF; }
+        [id^="ink"]:target ~ #Art { --c: #17171C; --on: #FFFFFF; }
+        .badge { fill: var(--c); }
+        .eye, .mouth { fill: none; stroke: var(--on); stroke-linecap: round; }
+        .eye { stroke-width: 48px; transform-box: fill-box; transform-origin: center; }
+        .mouth { stroke-width: 44px; }
+        [id$="blink"]:target ~ #Art .eye { animation: blink 4.8s infinite; }
+        [id$="thinking"]:target ~ #Art .eye { animation: look 1.8s ease-in-out infinite alternate; }
+        @keyframes blink { 0%, 90%, 100% { transform: none; } 95% { transform: scaleY(0.08); } }
+        @keyframes look { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+        @media (prefers-reduced-motion: reduce) { .eye { animation: none !important; } }
+    </style>
+    <g id="blink"/><g id="thinking"/>
+    <g id="lime"/><g id="lime-blink"/><g id="lime-thinking"/>
+    <g id="sun"/><g id="sun-blink"/><g id="sun-thinking"/>
+    <g id="coral"/><g id="coral-blink"/><g id="coral-thinking"/>
+    <g id="mint"/><g id="mint-blink"/><g id="mint-thinking"/>
+    <g id="iris"/><g id="iris-blink"/><g id="iris-thinking"/>
+    <g id="ink"/><g id="ink-blink"/><g id="ink-thinking"/>
+    <!-- The slash eyes and the smile of the original Dex robot. -->
+    <g id="Art">
+        <circle class="badge" cx="256" cy="256" r="256"/>
+        <path class="eye" d="M176 150L212 254"/>
+        <path class="eye" d="M300 150L336 254"/>
+        <path class="mouth" d="M186 330Q256 398 326 330"/>
+    </g>
+</svg>

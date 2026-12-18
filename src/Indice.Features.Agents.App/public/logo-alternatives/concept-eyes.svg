@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Eyes</title>
+    <style>
+        /* Colour and state come from the address: concept-eyes.svg#mint-blink. Without one the mark is lime and still. */
+        #Art { --c: #C8F031; --on: #17171C; }
+        [id^="sun"]:target ~ #Art { --c: #FFD23F; }
+        [id^="coral"]:target ~ #Art { --c: #FF6B4A; }
+        [id^="mint"]:target ~ #Art { --c: #2DD4A7; }
+        [id^="iris"]:target ~ #Art { --c: #6D4AFF; --on: #FFFFFF; }
+        [id^="ink"]:target ~ #Art { --c: #17171C; --on: #FFFFFF; }
+        .badge { fill: var(--c); }
+        .eye { fill: none; stroke: var(--on); stroke-width: 56px; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
+        [id$="blink"]:target ~ #Art .eye { animation: blink 4.8s infinite; }
+        [id$="thinking"]:target ~ #Art .eye { animation: look 1.8s ease-in-out infinite alternate; }
+        @keyframes blink { 0%, 90%, 100% { transform: none; } 95% { transform: scaleY(0.08); } }
+        @keyframes look { from { transform: translateX(-44px); } to { transform: translateX(44px); } }
+        @media (prefers-reduced-motion: reduce) { .eye { animation: none !important; } }
+    </style>
+    <g id="blink"/><g id="thinking"/>
+    <g id="lime"/><g id="lime-blink"/><g id="lime-thinking"/>
+    <g id="sun"/><g id="sun-blink"/><g id="sun-thinking"/>
+    <g id="coral"/><g id="coral-blink"/><g id="coral-thinking"/>
+    <g id="mint"/><g id="mint-blink"/><g id="mint-thinking"/>
+    <g id="iris"/><g id="iris-blink"/><g id="iris-thinking"/>
+    <g id="ink"/><g id="ink-blink"/><g id="ink-thinking"/>
+    <!-- The two slashes of the original Dex robot, and nothing else. -->
+    <g id="Art">
+        <circle class="badge" cx="256" cy="256" r="256"/>
+        <path class="eye" d="M160 180L212 332"/>
+        <path class="eye" d="M300 180L352 332"/>
+    </g>
+</svg>
