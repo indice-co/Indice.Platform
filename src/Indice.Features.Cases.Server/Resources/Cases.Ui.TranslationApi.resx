@@ -1695,4 +1695,22 @@
   <data name="contactPermissions.owner.label" xml:space="preserve">
     <value>Owner</value>
   </data>
+  <data name="cases.create.subscribe" xml:space="preserve">
+    <value>Notify me about new comments</value>
+  </data>
+  <data name="caseDetails.subscription.label" xml:space="preserve">
+    <value>Notify me</value>
+  </data>
+  <data name="caseDetails.subscription.offHint" xml:space="preserve">
+    <value>Get notified about new comments on this case.</value>
+  </data>
+  <data name="caseDetails.subscription.onHint" xml:space="preserve">
+    <value>You are notified about new comments on this case. Click to stop.</value>
+  </data>
+  <data name="toasts.caseSubscribed.body" xml:space="preserve">
+    <value>You will be notified about new comments on this case.</value>
+  </data>
+  <data name="toasts.caseUnsubscribed.body" xml:space="preserve">
+    <value>You will no longer be notified about new comments on this case.</value>
+  </data>
 </root>

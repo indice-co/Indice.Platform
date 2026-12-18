@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A back-officer that loses access to a case stays subscribed, and can no longer open the case to mute it. For a private comment, send a
   link to the case instead of the text.
 - The subscriptions to case types (`/manage/my/notifications`) are not affected, and do not publish this event.
+- The back-office UI has its own switch, `CasesUIOptions.CommentNotificationsEnabled` in `UseCasesUI`. Set it together with
+  `UseCommentNotifications`, so that nobody subscribes on a host that sends nothing.
 - `IMyCaseService` and `IAdminCaseService` have the new members `GetSubscription` and `UpdateSubscription`, and `CreateDraft` takes a
   `subscribe` parameter.
 - The `my` and the back-office OpenAPI documents have two new operations each, and `subscribe` on the request that creates a case.

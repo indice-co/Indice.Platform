@@ -430,6 +430,8 @@ builder.AddCaseServer(options => {
   `PUT my/cases/{id}/subscription` and `PUT manage/cases/{id}/subscription` (`{ "isMuted": false }`), or with `subscribe` when they
   create it. Nobody is subscribed by default. `options.UseCommentNotifications<THandler>()` hands every new comment and its subscribers
   to your handler with the `CaseCommentNotificationEvent`; the handler sends the messages. Customers never hear about private comments.
+  For the back-office, also set `CommentNotificationsEnabled = true` in `UseCasesUI`: it shows a checkbox when creating a case and a
+  bell on the case page.
 - **Attachment storage** — by default the attachment binaries are stored in the `Data` column of the `Attachment` table.
   Call `options.UseFileServiceAzure()` (Azure Blob Storage, container `{environment}-cases`, connection string `StorageConnection`)
   or `options.UseFileServiceLocal()` (local file system) to store them in a file service instead; only the metadata stay in the

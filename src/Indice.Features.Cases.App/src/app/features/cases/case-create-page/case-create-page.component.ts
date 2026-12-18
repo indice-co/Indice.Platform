@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { settings } from 'src/app/core/models/settings';
 import { CasesApiService, CaseTypePartial, Contact, ContactMeta, CreateDraftCaseRequest } from 'src/app/core/services/cases-api.service';
 import { SearchContactComponent } from 'src/app/shared/components/search-contact/search-contact.component';
 import { SelectCaseTypeComponent } from 'src/app/shared/components/select-case-type/select-case-type.component';
@@ -26,8 +27,15 @@ import { SIDE_PANE_OUTLET, SidePaneLayoutComponent } from 'src/app/ui/side-pane/
           </li>
         }
       </ol>
-      <div footer class="flex justify-end gap-2 border-t border-base-300 px-6 py-4">
-        <button type="button" class="btn btn-primary" [disabled]="!canCreate() || creating()" (click)="createDraft()">
+      <div footer class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-base-300 px-6 py-4">
+        @if (commentNotificationsEnabled) {
+          <label class="label cursor-pointer gap-2 text-sm text-base-content">
+            <input type="checkbox" class="checkbox checkbox-sm checkbox-primary" [checked]="subscribe()"
+              (change)="subscribe.set($any($event.target).checked)" />
+            {{ 'cases.create.subscribe' | translate }}
+          </label>
+        }
+        <button type="button" class="btn btn-primary ml-auto" [disabled]="!canCreate() || creating()" (click)="createDraft()">
           @if (creating()) { <span class="loading loading-spinner loading-xs"></span> }
           {{ 'cases.create.submit' | translate }}
         </button>
@@ -45,6 +53,10 @@ export class CaseCreatePageComponent {
   protected readonly caseType = signal<CaseTypePartial | undefined>(undefined);
   protected readonly contact = signal<Contact | undefined>(undefined);
   protected readonly creating = signal(false);
+  /** The host sends notifications about new comments (`CasesUIOptions.CommentNotificationsEnabled`): the checkbox is shown. */
+  protected readonly commentNotificationsEnabled = settings.commentNotificationsEnabled;
+  /** Whether the user subscribes to the new comments of the case they create. */
+  protected readonly subscribe = signal(false);
   protected readonly canCreate = computed(() => !!this.caseType()?.code && !!this.contact());
 
   protected onCaseType(caseType: CaseTypePartial | undefined): void {
@@ -64,7 +76,8 @@ export class CaseCreatePageComponent {
         tin: contact?.tin
       }),
       groupId: contact?.groupId,
-      metadata: contact?.metadata
+      metadata: contact?.metadata,
+      subscribe: this.subscribe()
     });
     this.creating.set(true);
     this._api.createDraftAdminCase(request).subscribe({

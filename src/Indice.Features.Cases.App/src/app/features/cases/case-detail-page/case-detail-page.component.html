@@ -44,6 +44,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        @if (commentNotificationsEnabled) {
+          <app-case-comment-subscription [caseId]="caseModel.id!" />
+        }
         @for (action of headerActions(); track trackAction(action)) {
           <app-case-custom-action [action]="action" [compact]="true" (actionTriggered)="onCustomActionTrigger($event)" />
         }

@@ -388,7 +388,7 @@ internal abstract class BaseCaseService
         if (updated > 0 || isMuted) {
             return;
         }
-        var entry = DbContext.CaseSubscriptions.Add(NewSubscription(user, caseId, isCustomer));
+        await DbContext.CaseSubscriptions.AddAsync(NewSubscription(user, caseId, isCustomer));
         try {
             await DbContext.SaveChangesAsync();
         } catch (DbUpdateException exception) when (exception.InnerException?.Message.Contains("PK_CaseSubscription", StringComparison.OrdinalIgnoreCase) == true) {

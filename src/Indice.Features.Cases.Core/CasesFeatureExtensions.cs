@@ -197,6 +197,7 @@ public static class CasesFeatureExtensions
         return options;
     }
 
+
     /// <summary>
     /// Stores the binary data of the case attachments to the local file system instead of the <c>Data</c> column of the <c>Attachment</c> table.
     /// Only the attachment metadata are persisted to the database.
