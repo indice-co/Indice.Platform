@@ -18,8 +18,8 @@ public class ClientIpRestrictionOptions
     internal Dictionary<string, string> IgnoredPaths { get; } = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
     /// <summary>Map of route paths and client ips that will excluded from any restrictions.</summary>
     internal Dictionary<string, string> Mappings { get; } = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
-    /// <summary>Name value pair for lists of safe ips (in byte array format) and their friendly names.</summary>
-    internal Dictionary<string, byte[][]> IpAddressLists { get; } = new Dictionary<string, byte[][]>(StringComparer.InvariantCultureIgnoreCase);
+    /// <summary>Name value pair for lists of safe IP addresses and CIDR ranges and their friendly names.</summary>
+    internal Dictionary<string, IPNetwork[]> IpAddressLists { get; } = new Dictionary<string, IPNetwork[]>(StringComparer.InvariantCultureIgnoreCase);
 
     /// <summary>Status code to use when a client ip is dened access. Defaults to <see cref="HttpStatusCode.Forbidden"/></summary>
     /// <remarks>For example this could be a <strong>404</strong> Not found as well as a <strong>403</strong> Forbidden.</remarks>
@@ -30,28 +30,19 @@ public class ClientIpRestrictionOptions
 
     /// <summary>Adds new list of ips under a given name.</summary>
     /// <param name="name">The list name.</param>
-    /// <param name="ipAddresses">A semicolon delimited string of ips.</param>
+    /// <param name="ipAddresses">A semicolon-delimited list of IP addresses and/or CIDR ranges, or the name of an existing list.</param>
     public ClientIpRestrictionOptions AddIpAddressList(string name, string ipAddresses) {
-        byte[][] ipsBytes;
+        IPNetwork[] ipRanges;
         if (IsIpList(ipAddresses)) {
-            var ips = ipAddresses.Split(';');
-            ipsBytes = new byte[ips.Length][];
-            for (var i = 0; i < ips.Length; i++) {
-                ipsBytes[i] = IPAddress.Parse(ips[i]).GetAddressBytes();
-            }
+            ipRanges = ipAddresses.Split(';').Select(IpNetworkHelper.Parse).ToArray();
         } else {
-            ipsBytes = IpAddressLists[ipAddresses];
+            ipRanges = IpAddressLists[ipAddresses];
         }
-        if (!IpAddressLists.ContainsKey(name)) {
-            IpAddressLists.Add(name, ipsBytes);
+
+        if (!IpAddressLists.TryGetValue(name, out var existingRanges)) {
+            IpAddressLists.Add(name, ipRanges);
         } else {
-            var mergedList = IpAddressLists[name].ToList();
-            for (var i = 0; i < ipsBytes.Length; i++) {
-                if (!mergedList.Contains(ipsBytes[i], new SequenceEqualityComparer<byte>())) {
-                    mergedList.Add(ipsBytes[i]);
-                }
-            }
-            IpAddressLists[name] = mergedList.ToArray();
+            IpAddressLists[name] = existingRanges.Concat(ipRanges).Distinct().ToArray();
         }
         return this;
     }
@@ -64,7 +55,7 @@ public class ClientIpRestrictionOptions
 
     /// <summary>Adds a new map entry to the dictionary of mappings. This will be picked up by the <see cref="ClientIpRestrictionMiddleware"/> in order to determine which ips are exempted from the restrictions.</summary>
     /// <param name="path">The path to map.</param>
-    /// <param name="ipAddressesOrListName">An ip list name to use or a semicolon delimited string of ips.</param>
+    /// <param name="ipAddressesOrListName">An IP list name to use or a semicolon-delimited list of IP addresses and/or CIDR ranges.</param>
     /// <exception cref="ArgumentException">Thrown when the path ends with a '/'</exception>
     public ClientIpRestrictionOptions MapPath(PathString path, string ipAddressesOrListName) {
         if (path.HasValue && path.Value.EndsWith('/')) {
@@ -73,14 +64,21 @@ public class ClientIpRestrictionOptions
         if (path.HasValue) {
             var listName = ipAddressesOrListName;
             if (IsIpList(ipAddressesOrListName)) {
-                listName = ipAddressesOrListName.GetHashCode().ToString();
+                // Internal list names must never look like IP addresses. A numeric hash can
+                // be accepted by IPAddress.TryParse as a shorthand IPv4 address, causing a
+                // subsequent merge to parse the name instead of resolving the existing list.
+                listName = $"__ip-list-{Guid.NewGuid():N}";
                 AddIpAddressList(listName, ipAddressesOrListName);
             }
-            if (Mappings.ContainsKey(path.Value)) {
-                var oldListName = Mappings[path.Value];
-                var mergedListName = $"{oldListName}.{listName}";
-                AddIpAddressList(mergedListName, ipAddressesOrListName);
-                AddIpAddressList(mergedListName, oldListName);
+
+            if (Mappings.TryGetValue(path.Value, out var oldListName)) {
+                // Merge the already-parsed networks directly. This avoids re-interpreting
+                // internal list names as IP addresses and keeps each mapping immutable.
+                var mergedListName = $"__ip-list-{Guid.NewGuid():N}";
+                IpAddressLists[mergedListName] = IpAddressLists[oldListName]
+                    .Concat(IpAddressLists[listName])
+                    .Distinct()
+                    .ToArray();
                 Mappings[path.Value] = mergedListName;
             } else {
                 Mappings.Add(path.Value, listName);
@@ -123,8 +121,17 @@ public class ClientIpRestrictionOptions
     /// <param name="path">The path to match.</param>
     /// <param name="queryString">The request query string added to the specified path</param>
     /// <param name="httpMethod">The HTTP method of the specified path.</param>
-    /// <param name="ipSafeList">The ips to be whitelisted.</param>
+    /// <param name="ipSafeList">The network addresses to be whitelisted. For CIDR entries, each value is the network address.</param>
     public bool TryMatch(PathString path, string queryString, string httpMethod, out byte[][]? ipSafeList) {
+        ipSafeList = null;
+        if (!TryMatchRanges(path, queryString, httpMethod, out var ranges)) {
+            return false;
+        }
+        ipSafeList = ranges!.Select(network => network.BaseAddress.GetAddressBytes()).ToArray();
+        return true;
+    }
+
+    internal bool TryMatchRanges(PathString path, string queryString, string httpMethod, out IPNetwork[]? ipSafeList) {
         ipSafeList = null;
         if (Mappings.ContainsKey(path) && !InternalStringExtensions.IsIgnoredPath(IgnoredPaths, path, queryString, httpMethod)) {
             ipSafeList = IpAddressLists[Mappings[path]];
@@ -141,7 +148,7 @@ public class ClientIpRestrictionOptions
 
     /// <summary>Tries to find a matching path.</summary>
     /// <param name="httpContext">The path to match.</param>
-    /// <param name="ipSafeList">The ips to be whitelisted for the current path.</param>
+    /// <param name="ipSafeList">The network addresses to be whitelisted for the current path.</param>
     public bool TryMatch(HttpContext httpContext, out byte[][]? ipSafeList) {
         var path = httpContext.Request.Path;
         var queryString =
@@ -149,9 +156,17 @@ public class ClientIpRestrictionOptions
             HttpUtility.UrlDecode(httpContext.Request.QueryString.Value)
             : string.Empty;
         var httpMethod = httpContext.Request.Method;
-        var isMatch = TryMatch(path, queryString, httpMethod, out var ipsInner);
-        ipSafeList = ipsInner;
-        return isMatch;
+        return TryMatch(path, queryString, httpMethod, out ipSafeList);
+    }
+
+    internal bool TryMatchRanges(HttpContext httpContext, out IPNetwork[]? ipSafeList) {
+        var path = httpContext.Request.Path;
+        var queryString =
+            httpContext.Request.QueryString.HasValue ?
+            HttpUtility.UrlDecode(httpContext.Request.QueryString.Value)
+            : string.Empty;
+        var httpMethod = httpContext.Request.Method;
+        return TryMatchRanges(path, queryString, httpMethod, out ipSafeList);
     }
 
     /// <summary>Marks options to be loaded from from <see cref="IConfiguration"/>.</summary>
@@ -162,20 +177,8 @@ public class ClientIpRestrictionOptions
         return this;
     }
 
-    private static bool IsIpList(string ipAddressesOrListName) => ipAddressesOrListName.Contains(';') || IPAddress.TryParse(ipAddressesOrListName, out var _);
-    class SequenceEqualityComparer<T> : IEqualityComparer<IEnumerable<T>>
-    {
-        public bool Equals(IEnumerable<T>? a, IEnumerable<T>? b) {
-            if (a == null) return b == null;
-            if (b == null) return false;
-            return a.SequenceEqual(b);
-        }
-
-        public int GetHashCode(IEnumerable<T> val) {
-            return val.Where(v => v != null)
-                    .Aggregate(0, (h, v) => h ^ v!.GetHashCode());
-        }
-    }
+    private static bool IsIpList(string ipAddressesOrListName) =>
+        ipAddressesOrListName.Contains(';') || IpNetworkHelper.TryParse(ipAddressesOrListName, out _);
 }
 
 
