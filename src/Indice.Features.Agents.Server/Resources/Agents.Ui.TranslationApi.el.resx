@@ -250,6 +250,12 @@
   <data name="embed.closeChat" xml:space="preserve">
     <value>Κλείσιμο συνομιλίας</value>
   </data>
+  <data name="embed.expandChat" xml:space="preserve">
+    <value>Μεγέθυνση συνομιλίας</value>
+  </data>
+  <data name="embed.shrinkChat" xml:space="preserve">
+    <value>Σμίκρυνση συνομιλίας</value>
+  </data>
   <data name="errors.answerFailed" xml:space="preserve">
     <value>Ο βοηθός δεν μπόρεσε να ολοκληρώσει την απάντηση.</value>
   </data>

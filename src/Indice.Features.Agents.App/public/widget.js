@@ -4,11 +4,14 @@
  *
  *   <script src="https://<dex host>/widget.js" data-theme="acme" async></script>
  *
- * Draws a launcher in a corner of the page; the launcher opens a panel that frames the chat UI's compact `/embed`
- * route. Visitors chat as guests. Optional attributes on the script tag:
+ * Draws a launcher in a corner of the page; the launcher opens the chat UI's compact `/embed` route in a frame: a
+ * full-height drawer at the side of the page, or a floating panel above the launcher. On a phone it fills the screen
+ * either way. Visitors chat as guests. Optional attributes on the script tag:
  *
  *   data-theme     a theme the Dex host serves (colours + `{theme}-logo.svg` on the launcher; Dex's logo without one)
  *   data-position  `right` (default) or `left`
+ *   data-display   `drawer` (default) or `panel`; the visitor can switch with a button in the chat header, and that
+ *                  choice holds for the rest of the browser session
  *   data-label     accessible name and tooltip of the launcher (default `Chat`)
  *   data-open      open the panel straight away
  *   data-language  initial UI language (two-letter code supported by the Dex host, e.g. `el`)
@@ -44,6 +47,7 @@
   }
 
   const OPEN_STORAGE_KEY = 'dexwidget.open';
+  const DISPLAY_STORAGE_KEY = 'dexwidget.display';
   const ICON_BUBBLE =
     '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
   const ICON_CLOSE =
@@ -63,6 +67,29 @@
   const refType = (data.reftype || '').trim();
   const category = (data.category || '').trim();
   const language = (data.language || '').trim();
+
+  /**
+   * @param {unknown} value
+   * @returns {'drawer' | 'panel' | null}
+   */
+  function toDisplay(value) {
+    return value === 'drawer' || value === 'panel' ? value : null;
+  }
+
+  function rememberedDisplay() {
+    try {
+      return toDisplay(sessionStorage.getItem(DISPLAY_STORAGE_KEY));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // How the open chat is laid out above phone width: the visitor's own choice earlier in this browser session, else
+  // the page's `data-display`, else the drawer.
+  /** @type {'drawer' | 'panel'} */
+  let display = rememberedDisplay() || toDisplay((data.display || '').trim().toLowerCase()) || 'drawer';
+  // On a phone both layouts fill the screen, so there is nothing to switch between.
+  const phone = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width:639px)') : null;
 
   /** @returns {string} the address of the frame: the `/embed` route with the theme and the page's topic. */
   function embedUrl() {
@@ -88,6 +115,8 @@
   // ---- DOM: everything in a shadow root, so neither side's CSS reaches the other --------------------------------
   const host = document.createElement('div');
   host.setAttribute('data-dex-widget', '');
+  host.setAttribute('data-display', display);
+  const slideOut = side === 'left' ? '-100%' : '100%';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML =
     '<style>' +
@@ -112,7 +141,15 @@
     '.panel iframe{display:block;width:100%;height:100%;border:0}' +
     '@media (max-width:639px){.panel{inset:0;width:auto;height:auto;border-radius:0}' +
     ':host([data-open]) .launcher{display:none}}' +
-    '@media (prefers-reduced-motion:reduce){.launcher,.panel,.panel.open{transition:none}.launcher:hover{transform:none}}' +
+    // The drawer: the full height of the page at its side, over the page and without a backdrop, so the page stays usable.
+    '@media (min-width:640px){' +
+    ':host([data-display="drawer"]) .panel{top:0;bottom:0;' + side + ':0;height:auto;max-width:100vw;' +
+    'width:var(--agents-widget-width,clamp(400px,34vw,520px));border-radius:0;box-shadow:0 0 40px rgba(15,23,42,.18);' +
+    'opacity:1;transform:translateX(' + slideOut + ');transition:transform .22s ease,visibility 0s linear .22s}' +
+    ':host([data-display="drawer"]) .panel.open{transform:none;transition:transform .22s ease}' +
+    ':host([data-display="drawer"][data-open]) .launcher{display:none}}' +
+    '@media (prefers-reduced-motion:reduce){.launcher,.panel,.panel.open,:host([data-display="drawer"]) .panel,' +
+    ':host([data-display="drawer"]) .panel.open{transition:none}.launcher:hover{transform:none}}' +
     '</style>' +
     '<div class="panel" role="region"></div>' +
     '<button class="launcher" type="button" aria-expanded="false"><span class="face"></span>' + ICON_CLOSE + '</button>';
@@ -172,6 +209,31 @@
     if (frameReady) {
       post('identify', identity);
     }
+  }
+
+  /** Tells the frame how it is shown and whether the visitor can switch, so its header offers the right button. */
+  function sendDisplay() {
+    if (frameReady) {
+      post('display', { mode: display, resizable: !(phone && phone.matches) });
+    }
+  }
+
+  /** @param {'drawer' | 'panel'} value */
+  function setDisplay(value) {
+    if (value === display) {
+      return;
+    }
+    display = value;
+    host.setAttribute('data-display', value);
+    try {
+      sessionStorage.setItem(DISPLAY_STORAGE_KEY, value);
+    } catch (e) {
+      // Storage unavailable: the choice just won't carry over to the next page.
+    }
+    sendDisplay();
+  }
+  if (phone && typeof phone.addEventListener === 'function') {
+    phone.addEventListener('change', sendDisplay);
   }
 
   /** @param {boolean} value */
@@ -242,10 +304,19 @@
       case 'ready':
         frameReady = true;
         sendIdentity();
+        sendDisplay();
         break;
       case 'close':
         setOpen(false);
         break;
+      case 'display': {
+        // The expand / shrink button in the chat header.
+        const requested = toDisplay(message.payload);
+        if (requested) {
+          setDisplay(requested);
+        }
+        break;
+      }
     }
   });
 

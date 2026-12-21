@@ -59,7 +59,9 @@ At a chat width of 42rem or more the composer places actions beside the input. N
 
 The composer, prompts and mode picker inherit the active daisyUI theme's colours and `--radius-box`, `--radius-field` and `--radius-selector`. The sidebar and the top bar show the assistant's name without a logo; the mark appears on the welcome screen and beside each reply. Set `--hide-welcome-logo: true;` in the theme's `[data-theme]` rule to omit the welcome mark (for example, when the canvas already has a watermark).
 
-The floating panel lives outside the chat iframe. Set `--agents-widget-radius` on the embedding page to override its default `20px` corners. Full-screen panels have square corners.
+The widget shows the chat in a frame on the embedding page, outside the chat iframe's control. From 640 px up it opens as a drawer: the full height of the page at its side, over the page and without a backdrop, so the page stays usable. The drawer takes a third of the width, between 400 and 520 px; set `--agents-widget-width` on the embedding page to change that. With `data-display="panel"` on the script tag it opens as a floating panel above the launcher instead, 400 by 640 px, whose `20px` corners `--agents-widget-radius` overrides.
+
+A button in the chat header switches between the drawer and the panel, and the visitor's choice holds for the rest of the browser session. Below 640 px the chat fills the screen either way, with square corners and no switch button.
 
 ## Localization startup
 

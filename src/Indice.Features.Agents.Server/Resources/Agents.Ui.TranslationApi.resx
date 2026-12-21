@@ -250,6 +250,12 @@
   <data name="embed.closeChat" xml:space="preserve">
     <value>Close chat</value>
   </data>
+  <data name="embed.expandChat" xml:space="preserve">
+    <value>Expand chat</value>
+  </data>
+  <data name="embed.shrinkChat" xml:space="preserve">
+    <value>Shrink chat</value>
+  </data>
   <data name="errors.answerFailed" xml:space="preserve">
     <value>The assistant could not complete the answer.</value>
   </data>
