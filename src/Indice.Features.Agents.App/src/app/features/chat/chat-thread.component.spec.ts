@@ -5,6 +5,7 @@ import { provideMarkdown } from 'ngx-markdown';
 import { ChatMessageContent, ChatMessagePart } from '../../core/services/dex-api.service';
 import { ChatThreadComponent } from './chat-thread.component';
 import { ThreadMessage } from './chat.models';
+import { pinColourScheme } from '../../../testing/colour-testing';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   HITL_REQUEST_MEDIA_TYPE,
@@ -139,6 +140,31 @@ describe('ChatThreadComponent', () => {
     toggle.click();
     fixture.detectChanges();
     expect(host.querySelector('ul[aria-label="Sources"]')).toBeNull();
+  });
+
+  it('shows the still mark beside a finished reply and the thinking mark beside the one being written', () => {
+    fixture.componentRef.setInput('streaming', true);
+    const host = render([assistant([part('text/markdown', 'Done.')])]);
+
+    const marks = Array.from(host.querySelectorAll('img')).map((mark) => mark.getAttribute('src'));
+    expect(marks).toEqual(['dex-logo.svg', 'dex-logo.svg#thinking']);
+  });
+
+  it('colours the progress dots of the step chip with the accent', () => {
+    fixture.componentRef.setInput('streaming', true);
+    fixture.componentRef.setInput('step', 'chat.working');
+    const host = render([]);
+
+    expect(host.textContent).toContain('Working…');
+    const dots = host.querySelector('.loading')!;
+    const unpin = pinColourScheme('light');
+    try {
+      expect(getComputedStyle(dots).color).toBe('rgb(74, 104, 0)');
+      pinColourScheme('dark');
+      expect(getComputedStyle(dots).color).withContext('on the dark page').toBe('rgb(200, 240, 49)');
+    } finally {
+      unpin();
+    }
   });
 
   it('leaves no element in the stack for a part it cannot render', () => {

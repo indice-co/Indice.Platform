@@ -7,7 +7,7 @@
  * Draws a launcher in a corner of the page; the launcher opens a panel that frames the chat UI's compact `/embed`
  * route. Visitors chat as guests. Optional attributes on the script tag:
  *
- *   data-theme     a theme the Dex host serves (colours + `{theme}-logo.png` on the launcher; Dex's logo without one)
+ *   data-theme     a theme the Dex host serves (colours + `{theme}-logo.svg` on the launcher; Dex's logo without one)
  *   data-position  `right` (default) or `left`
  *   data-label     accessible name and tooltip of the launcher (default `Chat`)
  *   data-open      open the panel straight away
@@ -124,14 +124,15 @@
   launcher.setAttribute('aria-label', label);
   launcher.title = label;
 
-  // The theme's logo, or Dex's own mark (a full-bleed circle, so it fills the launcher); the bubble if it fails to load.
+  // The theme's logo, or Dex's own mark (a full-bleed circle, so it fills the launcher) in its idle state, where it
+  // blinks and looks around; the bubble if it fails to load.
   function showBubble() {
     launcher.classList.add('fallback');
     face.innerHTML = ICON_BUBBLE;
   }
   const logo = document.createElement('img');
   logo.alt = '';
-  logo.src = dexOrigin + basePath + '/' + (theme ? theme + '-logo.png' : 'dex-logo.svg');
+  logo.src = dexOrigin + basePath + '/' + (theme ? theme + '-logo.svg' : 'dex-logo.svg#blink');
   logo.addEventListener('error', showBubble, { once: true });
   face.appendChild(logo);
 

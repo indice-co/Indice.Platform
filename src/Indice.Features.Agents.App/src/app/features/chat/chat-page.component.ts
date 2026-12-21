@@ -10,7 +10,7 @@ import { AppLanguagesService } from '../../core/services/app-languages.service';
 import { ChatStreamFrame, ChatStreamService } from '../../core/services/chat-stream.service';
 import { EmbedBridgeService } from '../../core/embed/embed-bridge.service';
 import { EMBED_MODE } from '../../core/embed/embed-mode';
-import { brandLogo, hideWelcomeLogo } from '../../core/models/brand';
+import { brandLogoIdle, hideWelcomeLogo } from '../../core/models/brand';
 import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { JsonPointerPatch } from '../../core/services/json-pointer-patch';
@@ -37,8 +37,20 @@ import { HITL_REQUEST_MEDIA_TYPE, hitlResponseParts, parseHitlRequest, textParts
 export class ChatPageComponent {
   /** Year shown in the footer copyright notice. */
   protected readonly copyrightYear = new Date().getFullYear();
-  protected readonly logo = brandLogo;
+  /** The welcome mark: the theme's idle one, so it can look alive while it waits for a question. */
+  protected readonly logo = brandLogoIdle;
   protected readonly hideWelcomeLogo = hideWelcomeLogo;
+
+  /**
+   * Splits the welcome heading around the word its language accents (`chat.heroAccent`), which a theme with brand
+   * accents colours. A language without that word in its heading has no accent.
+   */
+  protected heroParts(hero: string, accent: string): { before: string; accent: string; after: string } {
+    const start = accent ? hero.indexOf(accent) : -1;
+    return start < 0
+      ? { before: hero, accent: '', after: '' }
+      : { before: hero.slice(0, start), accent, after: hero.slice(start + accent.length) };
+  }
 
   private readonly dex = inject(DexApiService);
   private readonly streamSvc = inject(ChatStreamService);

@@ -26,6 +26,7 @@ import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { DEX_API_BASE_URL, DexApiService } from '../../core/services/dex-api.service';
 import { ChatPageComponent } from './chat-page.component';
+import { pinColourScheme } from '../../../testing/colour-testing';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const API = 'https://dex.test';
@@ -260,6 +261,33 @@ describe('ChatPageComponent deep link startup', () => {
 
     expect(creates.length).toBe(0);
     expect(page().textContent).toContain('What can I help with?');
+  });
+
+  it('greets a new chat with the idle mark', async () => {
+    await open('/');
+    await harness.fixture.whenStable();
+
+    expect(page().querySelector('h1')?.previousElementSibling?.getAttribute('src')).toBe('dex-logo.svg#blink');
+  });
+
+  it('accents one word of the welcome heading without changing what it says', async () => {
+    await open('/');
+    await harness.fixture.whenStable();
+
+    const heading = page().querySelector('h1')!;
+    expect(heading.textContent?.trim()).toBe('What can I help with?');
+    const word = heading.querySelector('.dex-brand-word')!;
+    expect(word.textContent).toBe('help');
+    const unpin = pinColourScheme('light');
+    try {
+      expect(getComputedStyle(word).color).toBe('rgb(74, 104, 0)');
+      expect(getComputedStyle(heading).color).not.toBe('rgb(74, 104, 0)');
+      pinColourScheme('dark');
+      expect(getComputedStyle(word).color).withContext('on the dark page').toBe('rgb(200, 240, 49)');
+      expect(getComputedStyle(heading).color).withContext('on the dark page').toBe('rgb(236, 236, 238)');
+    } finally {
+      unpin();
+    }
   });
 
   it('shows the product disclaimer and the copyright notice under a new chat', async () => {

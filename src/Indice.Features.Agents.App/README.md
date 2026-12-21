@@ -10,7 +10,50 @@ Feedback controls stay visible below rateable replies. Expanding Sources shows e
 
 Phones use the conversation drawer. At 48rem the compact rail opens that drawer without shrinking chat. From 64rem the desktop rail expands inline and remembers its own collapsed preference. Search opens the field; History clears the filter and shows recents.
 
-Dex uses graphite actions with an iris accent (`--color-accent`), which colours the logo visor, inline code, link hover and syntax highlights. The in-app mark is `dex-logo.svg`: a graphite badge with a white robot and an iris visor. Set `--app-logo` to another image to change it, for example one of the candidates in `public/logo-alternatives/` (open `preview.html` there to compare the recolours of the robot, or `concepts.html` for the new `concept-*.svg` marks, shown in a mock of the app with a choice of theme palettes; the flat `concept-eyes*.svg` marks take a colour and a state from the address, for example `concept-eyes.svg#mint-blink`), `dex-original-logo.svg` (red badge) or `dex-original-logo.svg#mark` (monochrome). Use a bare image path, not `url()`. Without it, the usual theme PNG is used. The favicon and the widget launcher use the same mark: `dex-logo.png` is rendered from `dex-logo.svg`, so re-render it whenever the SVG changes. `logo-alternatives` is a working folder for choosing a mark and can be deleted once one is picked; its own `README.md` records what was designed and why. The optional `--sidebar-bg`, `--user-message-bg` and `--user-message-content` variables fall back to daisyUI base-100, primary and primary-content respectively.
+Dex uses graphite actions with one accent (`--color-accent`), the lime of its mark made dark or light enough to read as text, which colours inline code, link hover and syntax highlights. The optional `--sidebar-bg`, `--user-message-bg` and `--user-message-content` variables fall back to daisyUI base-100, primary and primary-content respectively.
+
+The Dex themes follow the system's light or dark preference: every colour of theirs in `src/styles.css` is a `light-dark()` pair. To pin one scheme, set `color-scheme` on the theme from a host stylesheet, for example `[data-theme='dex'] { color-scheme: light; }`. Other themes have the one palette they define.
+
+The in-app mark is `dex-logo.svg`: the two slashes of the INDICE favicon, read as eyes, on a lime badge. The part of its address after `#` picks a colour (`lime`, `sun`, `coral`, `mint`, `iris`, `ink` or `chalk`), a state (`blink` or `thinking`) or both, for example `dex-logo.svg#mint-blink`. `blink` is the idle state: the eyes blink at an uneven pace and now and then look around or squint. `thinking` moves them from side to side, as when reading. Nothing moves when the system asks for reduced motion.
+
+A theme chooses its mark with three variables in its `[data-theme]` rule. Use a bare image path, not `url()`.
+
+| Variable | Where it shows | Without it | Dex |
+|---|---|---|---|
+| `--app-logo` | Beside finished replies | `{theme}-logo.svg` | `dex-logo.svg` |
+| `--app-logo-idle` | The welcome screen | The `--app-logo` image | `dex-logo.svg#blink` |
+| `--app-logo-thinking` | Beside the reply being written | The `--app-logo` image | `dex-logo.svg#thinking` |
+
+Other marks that ship with the app are `dex-original-logo.svg` (the robot on a red badge), `dex-original-logo.svg#mark` (the robot in monochrome) and the candidates in `public/logo-alternatives/`. That folder is where the mark was chosen: its `README.md` records what was designed and why, and it can be deleted.
+
+The favicon of a theme is its `{theme}-logo.svg`, so `dex-logo.svg` for Dex. The widget launcher shows `dex-logo.svg#blink`, or `{theme}-logo.svg` when the widget is given a theme. `dex-logo.png` is a PNG copy of the mark that the app itself does not use.
+
+Dex also turns on brand accents, with `--brand-accents: true;` in its theme. Themes without the switch look as before.
+
+| Where | Colour with brand accents |
+|---|---|
+| The send arrow, in the composer and in the inline answer field | `--brand-bg` with `--brand-content` on it (lime and graphite in Dex), or `--color-accent` and `--color-accent-content` in a theme that sets neither |
+| One word of the welcome heading | `--color-accent` |
+| The border of the welcome composer | `--color-accent` |
+| The progress dots while a reply starts | `--color-accent` |
+
+The accented word of the heading comes from the `chat.heroAccent` translation, which must appear in `chat.hero` exactly as written (`help` in English). A language whose heading does not contain it has no accented word.
+
+Dex comes in seven colours, each a theme of its own. Pick one like any other theme: `AgentsUIOptions.Theme` on the host, `?uitheme=dex-coral` in the address, or `data-theme` on the widget script.
+
+| Theme | Mark | Accent on the light page | Accent on the dark page |
+|---|---|---|---|
+| `dex`, `dex-lime` | Lime `#c8f031` | `#4a6800` | `#c8f031` |
+| `dex-sun` | Yellow `#ffd23f` | `#8a5a00` | `#ffd23f` |
+| `dex-coral` | Coral `#ff6b4a` | `#c03a1c` | `#ff8266` |
+| `dex-mint` | Mint `#2dd4a7` | `#0a7559` | `#2dd4a7` |
+| `dex-iris` | Violet `#6d4aff`, white eyes | `#6d4aff` | `#a48bff` |
+| `dex-ink` | Graphite `#17171c`, white eyes | `#29292d` | `#ececee` |
+| `dex-chalk` | White, graphite eyes | `#29292d` | `#ececee` |
+
+The send arrow has the mark's colour, with a graphite arrow on it (white on iris). Ink and chalk are the exceptions: their send arrow is graphite on the light page, and light grey (ink) or white (chalk) on the dark one.
+
+The variants live in `src/styles.css`. A rule for `dex` and every theme named `dex-…` holds the shared tokens, and each variant overrides only `--color-accent`, `--brand-bg`, `--brand-content` and the three `--app-logo` variables. A host can add its own in the same way: a `[data-theme='dex-acme']` rule with those variables, plus a `dex-acme-logo.svg` for the favicon. Each built-in variant has its `{theme}-logo.svg` in `public/`: the still mark in that colour.
 
 At a chat width of 42rem or more the composer places actions beside the input. Narrower layouts keep the full-width input above the controls. The composer uses twice the theme box radius (up to 2rem) so a single line forms a capsule in Dex without over-rounding longer messages.
 

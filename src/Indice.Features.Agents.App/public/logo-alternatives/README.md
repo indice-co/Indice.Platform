@@ -1,9 +1,9 @@
 # Dex logo alternatives
 
-A working folder for choosing a new default mark, and look and feel, for the Dex assistant. Nothing here is wired into the app: the default logo and theme are unchanged. Delete the folder once a mark is picked, since everything under `public/` ships with the built app.
+The working folder where a new default mark, and look and feel, was chosen for the Dex assistant. The outcome: **Slashes in lime** became the default Dex mark on 21 December 2026, with its idle and thinking states (see [What was adopted](#what-was-adopted)). The folder is kept as a record and can be deleted, since everything under `public/` ships with the built app.
 
-- Open [concepts.html](concepts.html) to see the new marks and try them in a mock of the app.
-- Open [preview.html](preview.html) to see the earlier recolours of the current robot.
+- Open [concepts.html](concepts.html) to see the marks and try them in a mock of the app.
+- Open [preview.html](preview.html) to see the earlier recolours of the robot.
 
 Both pages work from disk; no build or server is needed.
 
@@ -80,7 +80,7 @@ The part after `#` selects a colour, a state or both:
 | `concept-eyes.svg#mint-thinking` | Mint, thinking |
 | `concept-eyes.svg#blink` | The file's own colour, idle |
 
-Eyes, Smile and Dee are lime without a colour in the address; Slashes is ink. This uses the same technique as `dex-original-logo.svg#mark`, and it works wherever the file is loaded as an image, including `--app-logo`.
+Eyes, Smile and Dee are lime without a colour in the address; Slashes is ink. The copy of Slashes that ships as the app's `dex-logo.svg` is lime instead. This uses the same technique as `dex-original-logo.svg#mark`, and it works wherever the file is loaded as an image, including `--app-logo`.
 
 ### Colours
 
@@ -122,20 +122,20 @@ How far the eyes travel is set per file by two variables on `#Art`: `--look` for
 
 | Control | What it does |
 |---|---|
-| Mark | Any of the nine marks, or today's mark as a baseline. |
+| Mark | Any of the nine marks, or the mark the app ships with. |
 | Colour | The colour of a flat mark. Hidden for the other marks. |
 | Look | A theme palette (see below). |
-| Brand accents | Puts the mark's colour on the send button, a headline word and the composer border. Mock only: the app has no CSS for this today. |
+| Brand accents | Puts the mark's colour on the send button, a headline word and the composer border. The app does the same for a theme that sets `--brand-accents: true`. |
 
 | Look | Scheme | Notes |
 |---|---|---|
 | Graphite + mark colour | Light | Neutral UI whose one accent follows the flat mark's colour. Flat marks only. |
 | Night + mark colour | Dark | The same idea on a dark page. Flat marks only. |
-| Graphite + Iris (current) | Light | Today's theme. |
+| Graphite + Iris (previous) | Light | The theme the app had before lime was adopted. |
 | Aurora Day | Light | Cool neutrals with a blue, violet and pink gradient. |
 | Aurora Night | Dark | The same gradient on near-black. |
 | Lagoon | Light | Teal neutrals with a cyan to violet gradient. |
-| Graphite Night | Dark | Today's theme, inverted. |
+| Graphite Night | Dark | That previous theme, inverted. |
 
 The page prints the `dex` theme block for the current selection, ready to paste over the matching lines in `src/styles.css`. The selection is kept in the address, so a combination can be shared, for example `concepts.html#mark=slashes&look=paper-night&colour=chalk&gradient`.
 
@@ -154,18 +154,26 @@ Copilot could not view images in the session, so every check was a measurement o
 ## Open questions
 
 - **Eyes as a pause icon.** Two bold parallel strokes could read as a tilted pause symbol when still. Smile avoids that.
-- **Pale colours.** Lime, sun and mint badges have a soft edge against a white page (under 2:1 contrast with it). Coral, iris and ink hold their edge better.
-- **Default colour.** Lime is a guess. The research only says to avoid blue-violet and to pick a colour the category does not use.
-- **Closeness to INDICE.** Without the red, Slashes is very nearly the company favicon. Whether Dex should sit that close is a brand decision. Moving the eyes back to the favicon's left-of-centre position is a one-number change in the file.
+- **Pale colours.** Lime, sun and mint badges have a soft edge against a white page (under 2:1 contrast with it). Coral, iris and ink hold their edge better. This applies to the adopted lime mark.
 - **Animation feel.** How often the mark looks around and squints has not been tuned by eye.
 - **Idle marks in unison.** Every idle mark on `concepts.html` shares one clock, so they blink together there. In the app only one mark would idle at a time.
 - **Earlier concepts.** Ribbon, Buddy, Orb, Index and Visor have no states.
 
-## Adopting a mark
+## What was adopted
 
-1. To try a mark in the app, set `--app-logo` in the `dex` theme in `src/styles.css`, for example `--app-logo: logo-alternatives/concept-eyes.svg#mint;`. This changes the welcome screen and the mark beside replies.
-2. The favicon and the widget launcher do not read `--app-logo`. The launcher loads `dex-logo.svg` and the favicon `dex-logo.png`, so adopting a mark for good means replacing those two files. A flat file copied to `dex-logo.svg` shows its own default colour; to fix another one, change `--c` and `--on` in its `#Art` rule.
-3. The app shows one logo everywhere, so the idle and thinking states need a small change: the welcome image in `chat-page.component.html` and the two reply images in `chat-thread.component.ts` would have to ask for a state.
-4. Brand accents need new CSS in the app.
-5. The dark looks need lighter info, success, warning and error colours. The current ones are tuned for a white page.
-6. Delete this folder and remove its mention from the app's `README.md`.
+@cleftheris chose Slashes, in lime, with its animation. On 21 December 2026 it became the default:
+
+- **The mark.** `public/dex-logo.svg` is now Slashes with lime as the colour it shows without one in its address. The other colours and both states are still available from the address.
+- **The states.** The `dex` theme sets `--app-logo-idle: dex-logo.svg#blink` and `--app-logo-thinking: dex-logo.svg#thinking` next to `--app-logo`. The app shows the idle mark on the welcome screen, the still mark beside finished replies and the thinking mark beside the reply being written. Both variables are optional, so a theme without them shows its one logo everywhere, as before.
+- **The accent.** `--color-accent` in the `dex` theme moved from iris `#6D4AFF` to `#4A6800`, the lime darkened until it works as text.
+- **The favicon.** A theme's favicon is now its `{theme}-logo.svg`, where it was `{theme}-logo.png`, so Dex's is the mark itself. `public/dex-logo.png` and the 128 px sample image embedded in `Indice.Features.Agents.Core` were rendered again from the new mark.
+- **The widget launcher.** It shows `dex-logo.svg#blink`, so it idles too.
+- **Brand accents.** The `dex` theme sets `--brand-accents: true`, with `--brand-bg: #C8F031` and `--brand-content: #17171C`. The send arrow is lime once there is something to send; one word of the welcome heading, the border of the welcome composer and the progress dots take the accent.
+- **Colour variants.** The other colours of Slashes became themes: `dex-sun`, `dex-coral`, `dex-mint`, `dex-iris`, `dex-ink` and `dex-chalk`, with `dex-lime` as another name for `dex`. Each takes its mark, send arrow and accent from the colours table above. Chalk uses ink's accent and send arrow on the light page, because a white arrow would vanish on the composer.
+- **Dark mode.** The Dex themes follow the system's light or dark preference. The dark palette is the Graphite Night look, with each colour's dark-page accent and lighter info, success, warning and error colours.
+
+The previous robot is still here as `dex-graphite-iris.svg`, and the red original as `../dex-original-logo.svg`.
+
+Not done:
+
+1. This folder has not been deleted. When it is, remove its mention from the app's `README.md`.

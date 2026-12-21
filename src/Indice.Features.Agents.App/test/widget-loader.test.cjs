@@ -17,6 +17,7 @@ function loadWidget(dataset) {
     focus() {}
     appendChild(child) {
       if (child.tagName === 'iframe') this.frame = child;
+      if (child.tagName === 'img') this.image = child;
     }
   }
   class HTMLScriptElement extends Element {
@@ -56,11 +57,16 @@ function loadWidget(dataset) {
   const sessionStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
   vm.runInNewContext(source, { window, document, sessionStorage, HTMLScriptElement, URL, URLSearchParams, CustomEvent: class {} });
   window.DexWidget.open();
-  return new URL(panel.frame.src);
+  return { url: new URL(panel.frame.src), launcherLogo: face.image.src };
 }
 
+test('puts the idle Dex mark on the launcher, or the logo of the theme it was given', () => {
+  assert.equal(loadWidget({}).launcherLogo, 'https://dex.test/chat/dex-logo.svg#blink');
+  assert.equal(loadWidget({ theme: 'acme' }).launcherLogo, 'https://dex.test/chat/acme-logo.svg');
+});
+
 test('passes the configured language to the widget iframe without disturbing other options', () => {
-  const url = loadWidget({ language: ' EL ', theme: 'acme', refid: 'car 123', category: 'Service/FAQ' });
+  const { url } = loadWidget({ language: ' EL ', theme: 'acme', refid: 'car 123', category: 'Service/FAQ' });
   assert.equal(url.origin + url.pathname, 'https://dex.test/chat/embed');
   assert.equal(url.searchParams.get('uilang'), 'EL');
   assert.equal(url.searchParams.get('uitheme'), 'acme');
@@ -70,14 +76,14 @@ test('passes the configured language to the widget iframe without disturbing oth
 
 test('leaves language selection unchanged when the attribute is absent or blank', () => {
   for (const language of [undefined, '   ']) {
-    const url = loadWidget({ language });
+    const { url } = loadWidget({ language });
     assert.equal(url.searchParams.has('uilang'), false);
     assert.equal(url.searchParams.get('category'), '');
   }
 });
 
 test('encodes an invalid language as a single parameter for the embed to validate', () => {
-  const url = loadWidget({ language: 'el&uitheme=other' });
+  const { url } = loadWidget({ language: 'el&uitheme=other' });
   assert.equal(url.searchParams.get('uilang'), 'el&uitheme=other');
   assert.equal(url.searchParams.has('uitheme'), false);
 });

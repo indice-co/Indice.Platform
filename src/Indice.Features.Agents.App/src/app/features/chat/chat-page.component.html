@@ -6,7 +6,8 @@
           <img [src]="logo()" alt="" class="mb-3 size-11 rounded-full object-contain @lg:size-13" />
         }
         <h1 class="text-[clamp(1.5rem,6cqi,2rem)] leading-tight font-semibold tracking-tight text-balance text-base-content">
-          {{ 'chat.hero' | translate }}
+          @let hero = heroParts('chat.hero' | translate, 'chat.heroAccent' | translate);
+          {{ hero.before }}<span class="dex-brand-word">{{ hero.accent }}</span>{{ hero.after }}
         </h1>
         <div class="mt-5 w-full @lg:mt-6">
           <app-chat-composer

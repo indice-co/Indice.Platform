@@ -120,12 +120,12 @@
 <div id="marks" class="marks"></div>
 
 <h2>Try it in the app</h2>
-<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so what you see is what the snippet below produces. <b>Brand accents</b> is the exception: it puts the mark's colour on the send button, a headline word and the composer border, which needs a little new CSS in the app. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
+<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so what you see is what the snippet below produces. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; in the app a theme turns this on with <code>--brand-accents: true</code>, which the snippet does not include. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
 <fieldset class="picker" id="mark-picker"><legend class="picker__legend">Mark</legend></fieldset>
 <fieldset class="picker" id="colour-picker" hidden><legend class="picker__legend">Colour</legend></fieldset>
 <fieldset class="picker" id="look-picker"><legend class="picker__legend">Look</legend></fieldset>
 <fieldset class="picker"><legend class="picker__legend">Feel</legend>
-  <label class="chip chip--plain"><input type="checkbox" id="gradient"> Brand accents <span style="color:#666970">(mock only)</span></label>
+  <label class="chip chip--plain"><input type="checkbox" id="gradient"> Brand accents</label>
 </fieldset>
 
 <div class="mock" id="mock">
@@ -188,7 +188,7 @@
   <pre id="snippet"></pre>
   <button type="button" class="button" id="copy">Copy</button>
 </div>
-<p class="hint" style="margin-top:12px">Paste over the matching lines of the <code>dex</code> theme in <code>src/styles.css</code>. The favicon and the widget launcher read <code>dex-logo.png</code>, so render that from the chosen SVG too. The app shows one logo everywhere today, so the blinking and thinking states need a small change in the chat page and thread to ask for them.</p>
+<p class="hint" style="margin-top:12px">Paste over the matching lines of the <code>dex</code> theme in <code>src/styles.css</code>. The favicon is <code>dex-logo.png</code> and the widget launcher shows <code>dex-logo.svg</code>, so replace those two files too. To give the mark its states, also set <code>--app-logo-idle</code> and <code>--app-logo-thinking</code>, for example to the same file with <code>#blink</code> and <code>#thinking</code>.</p>
 
 <script>
   // fill/on: the badge and what sits on it. accent/accentDark: the same hue, dark or light enough to be text on a light or dark page.
@@ -230,7 +230,7 @@
   const iris = 'linear-gradient(120deg, #6d4aff, #a48bff)';
   const irisAction = 'linear-gradient(135deg, #6d4aff, #8f6bff)';
   const looks = [
-    { id: 'graphite', name: 'Graphite + Iris (current)', scheme: 'light', gradientOn: false, gradient: iris, action: irisAction, tokens: {
+    { id: 'graphite', name: 'Graphite + Iris (previous)', scheme: 'light', gradientOn: false, gradient: iris, action: irisAction, tokens: {
       '--color-base-100': '#ffffff', '--color-base-200': '#fafafb', '--color-base-300': '#e5e5e7', '--color-base-content': '#202124',
       '--color-primary': '#29292d', '--color-primary-content': '#ffffff', '--color-secondary': '#666970', '--color-secondary-content': '#ffffff',
       '--color-accent': '#6d4aff', '--color-accent-content': '#ffffff', '--color-neutral': '#29292d', '--color-neutral-content': '#ffffff',

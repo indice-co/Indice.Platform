@@ -159,6 +159,10 @@
   <data name="chat.hero" xml:space="preserve">
     <value>Πώς μπορώ να βοηθήσω;</value>
   </data>
+  <data name="chat.heroAccent" xml:space="preserve">
+    <value>βοηθήσω</value>
+    <comment>The word of chat.hero that a theme with brand accents colours. It must appear in chat.hero exactly as written here.</comment>
+  </data>
   <data name="chat.suggestedQuestions" xml:space="preserve">
     <value>Προτεινόμενες ερωτήσεις</value>
   </data>

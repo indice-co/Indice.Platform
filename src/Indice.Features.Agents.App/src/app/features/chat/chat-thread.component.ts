@@ -11,7 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { assistantName, brandLogo } from '../../core/models/brand';
+import { assistantName, brandLogo, brandLogoThinking } from '../../core/models/brand';
 import { ChatCitationsComponent } from './chat-citations.component';
 import { ChatMessagePartComponent } from './chat-message-part.component';
 import { ThreadMessage } from './chat.models';
@@ -148,7 +148,7 @@ import { isTextPart } from './parts/part-contracts';
             @if (streaming()) {
               <div class="dex-rise flex gap-3">
                 <img
-                  [src]="logo()"
+                  [src]="thinkingLogo()"
                   [alt]="assistantName"
                     class="size-8 shrink-0 rounded-full object-contain"
                 />
@@ -158,7 +158,7 @@ import { isTextPart } from './parts/part-contracts';
                       class="inline-flex items-center gap-2 rounded-selector bg-base-100 px-3 py-1.5
                              text-sm text-base-content/60 ring-1 ring-base-300"
                     >
-                      <span class="loading loading-dots loading-xs text-primary"></span>
+                      <span class="dex-brand-dots loading loading-dots loading-xs text-primary"></span>
                       {{ step()! | translate }}
                     </div>
                   } @else if (streamingMessage(); as live) {
@@ -203,6 +203,8 @@ import { isTextPart } from './parts/part-contracts';
 export class ChatThreadComponent {
   /** Brand mark of the active theme, used as the assistant avatar. */
   protected readonly logo = brandLogo;
+  /** The same mark beside the reply being written, animated when the theme has a thinking version. */
+  protected readonly thinkingLogo = brandLogoThinking;
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
 
