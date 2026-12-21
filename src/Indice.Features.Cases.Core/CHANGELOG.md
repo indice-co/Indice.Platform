@@ -139,20 +139,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The back-office UI has its own switch, `CasesUIOptions.AttachmentScanningEnabled` in `UseCasesUI`. Set it together with `Enabled`:
   it makes the UI mark the files that are not `Safe` and disable their download buttons.
 - The scanner is wired by the host. Nothing scans an attachment by default. A scanner reports the status in either of two ways:
-  - Over HTTP: `PUT /attachments/{attachmentId}/scan-status` with `{ "status": "Safe", "description": "..." }`. The caller must be a
+  - Over HTTP: `PUT /attachments/{fileGuid}/scan-status` with `{ "status": "Safe", "description": "..." }`. The caller must be a
     system client with the `cases:scan` scope.
   - From code: `ICaseAttachmentScanService.SetStatus`, for example from a handler of the `CaseAttachmentAddedEvent`.
+  - Both find the attachment by the guid of its file, not by the attachment id. It is the name the file is stored with in the file
+    service (`attachments/ab/ab12...ef.pdf`), so a scanner that works on the storage reads it from the path. The guid is accepted
+    with or without dashes. The `CaseAttachmentAddedEvent` carries it as `FileGuid`.
+  - The file is stored before the attachment is saved, so a scanner that reacts to the storage may report a moment too early and get
+    `404 Not Found`. It should retry a few times before it gives up.
 - New events, handled with `AddCaseEventHandler`:
   - `CaseAttachmentAddedEvent` is published after a new attachment is stored, whether scanning is enabled or not. It carries the ids of
-    the case and the attachment, the file name, the content type and the size, not the content.
+    the case and the attachment, the file guid, the file name, the content type and the size, not the content.
   - `CaseAttachmentScannedEvent` is published every time a scanner reports the status of an attachment, also when the status is the same
-    as before. It carries the previous and reported status, the description and the scanner (the client id of the caller, or the
-    scanner id given to `SetStatus`). The report is also logged. The attachment keeps the time and description of the latest report.
+    as before. It carries the ids of the case and the attachment, the file guid, the previous and reported status, the description
+    and the scanner (the client id of the caller, or the scanner id given to `SetStatus`). The report is also logged. The attachment keeps the time and description of the latest report.
 - The scan status is returned with the attachments of a case (`scanStatus`), with the attachment of a comment in both timelines (`scanStatus`),
   and with its description in the back-office attachment list (`scanDescription`).
 - Before deploying to an existing database, run the matching one-time script below, even when scanning is disabled.
-  Replace the `case` schema if necessary. It adds the columns and marks the existing attachments `Safe` (`1`), with a description
-  that says they predate scanning.
+  Replace the `case` schema if necessary. It adds the columns, marks the existing attachments `Safe` (`1`), with a description
+  that says they predate scanning, and adds the index that finds an attachment by its file guid.
 
 ```sql
 -- SQL Server
@@ -162,6 +167,7 @@ ALTER TABLE [case].[Attachment] ADD
     [ScanDescription] nvarchar(max) NULL;
 GO
 UPDATE [case].[Attachment] SET [ScanStatus] = 1, [ScanDescription] = N'Uploaded before attachment scanning.';
+CREATE INDEX [IX_Attachment_Guid] ON [case].[Attachment] ([Guid]);
 ```
 
 ```sql
@@ -171,10 +177,11 @@ ALTER TABLE "case"."Attachment"
     ADD COLUMN "ScannedAt" timestamp with time zone NULL,
     ADD COLUMN "ScanDescription" text NULL;
 UPDATE "case"."Attachment" SET "ScanStatus" = 1, "ScanDescription" = 'Uploaded before attachment scanning.';
+CREATE INDEX "IX_Attachment_Guid" ON "case"."Attachment" ("Guid");
 ```
 
 - A host that owns its EF migrations does not run the script. It generates a migration (`dotnet ef migrations add`), which adds the three
-  columns with the status defaulting to `0` (`Pending`). Add the line of your database at the end of the generated `Up` method, after
+  columns with the status defaulting to `0` (`Pending`) and the index on the file guid. Add the line of your database at the end of the generated `Up` method, after
   the `AddColumn` calls, so that the existing attachments become `Safe` instead of staying `Pending`. `Down` needs nothing extra.
 
 ```csharp
