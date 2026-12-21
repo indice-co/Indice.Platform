@@ -39,8 +39,7 @@
     </div>
     <!-- The product-fixed disclaimer appears only on the blank slate. -->
     <footer class="shrink-0 px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-xs text-base-content/65 [overflow-wrap:anywhere]">
-      <p>{{ 'chat.disclaimer' | translate }}</p>
-      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }}</p>
+      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }} {{ 'chat.disclaimer' | translate }}</p>
     </footer>
   } @else {
     <div class="min-h-0 flex-1">
