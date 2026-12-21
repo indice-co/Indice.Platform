@@ -290,15 +290,12 @@ describe('ChatPageComponent deep link startup', () => {
     }
   });
 
-  it('shows the product disclaimer and the copyright notice under a new chat', async () => {
+  it('shows the copyright notice and the product disclaimer on one line under a new chat', async () => {
     await open('/?uitheme=acme');
     await harness.fixture.whenStable();
 
     const lines = Array.from(page().querySelectorAll('footer p')).map((line) => line.textContent?.trim());
-    expect(lines).toEqual([
-      'Dex by Indice is AI and can make mistakes.',
-      `© ${new Date().getFullYear()} Indice. All rights reserved.`,
-    ]);
+    expect(lines).toEqual([`© ${new Date().getFullYear()} Indice. Dex by Indice is AI and can make mistakes.`]);
   });
 
   it('grounds every conversation the page creates on the knowledge category, after the reference is spent too', async () => {

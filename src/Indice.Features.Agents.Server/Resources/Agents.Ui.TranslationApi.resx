@@ -151,7 +151,7 @@
     <value>Signing you in…</value>
   </data>
   <data name="chat.copyright" xml:space="preserve">
-    <value>© {{year}} Indice. All rights reserved.</value>
+    <value>© {{year}} Indice.</value>
   </data>
   <data name="chat.disclaimer" xml:space="preserve">
     <value>Dex by Indice is AI and can make mistakes.</value>
