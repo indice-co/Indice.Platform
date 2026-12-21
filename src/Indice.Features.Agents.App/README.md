@@ -61,7 +61,7 @@ The composer, prompts and mode picker inherit the active daisyUI theme's colours
 
 The widget shows the chat in a frame on the embedding page, outside the chat iframe's control. From 640 px up it opens as a drawer: the full height of the page at its side, over the page and without a backdrop, so the page stays usable. The drawer takes a third of the width, between 400 and 520 px; set `--agents-widget-width` on the embedding page to change that. With `data-display="panel"` on the script tag it opens as a floating panel above the launcher instead, 400 by 640 px, whose `20px` corners `--agents-widget-radius` overrides.
 
-A button in the chat header switches between the drawer and the panel, and the visitor's choice holds for the rest of the browser session. Below 640 px the chat fills the screen either way, with square corners and no switch button.
+A button in the chat header switches between the drawer and the panel, and the visitor's choice holds for the rest of the browser session. Below 640 px the chat fills the screen either way, with square corners and no switch button. While it is open there, the page behind it does not scroll; beside the drawer and the panel it stays scrollable.
 
 ## Localization startup
 

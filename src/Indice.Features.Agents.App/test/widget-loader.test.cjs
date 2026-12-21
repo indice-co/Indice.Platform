@@ -9,9 +9,9 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'widget.js')
 /**
  * Runs the loader on a page whose script tag has `dataset`, and opens the chat.
  * `storage` is the page's session storage (pass the same Map again for the next page of the site); `phone` makes the
- * page as narrow as a phone.
+ * page as narrow as a phone; `inlineStyle` is what the page itself has in `<html style>`.
  */
-function loadWidget(dataset, { storage = new Map(), phone = false } = {}) {
+function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle = {} } = {}) {
   class Element {
     constructor() {
       this.classList = { add() {}, toggle() {} };
@@ -48,9 +48,19 @@ function loadWidget(dataset, { storage = new Map(), phone = false } = {}) {
   host.attachShadow = () => root;
   /** What the loader posted to the frame, oldest first. */
   const posted = [];
+  /** The inline style of the page's <html>, as `name -> value[ !important]`. */
+  const pageStyle = new Map(Object.entries(inlineStyle));
   const document = {
     currentScript: new HTMLScriptElement(),
     body: new Element(),
+    documentElement: {
+      style: {
+        getPropertyValue: (name) => (pageStyle.get(name) || '').replace(' !important', ''),
+        getPropertyPriority: (name) => ((pageStyle.get(name) || '').endsWith(' !important') ? 'important' : ''),
+        setProperty: (name, value, priority) => pageStyle.set(name, value + (priority ? ' !' + priority : '')),
+        removeProperty: (name) => pageStyle.delete(name),
+      },
+    },
     createElement(tagName) {
       if (tagName === 'div') return host;
       const element = new Element();
@@ -63,13 +73,21 @@ function loadWidget(dataset, { storage = new Map(), phone = false } = {}) {
     },
   };
   const listeners = {};
+  /** The loader's phone-width media query. */
+  const media = {
+    matches: phone,
+    changed: [],
+    addEventListener(type, listener) {
+      this.changed.push(listener);
+    },
+  };
   const window = {
     location: { href: 'https://example.test/page' },
     addEventListener(type, listener) {
       listeners[type] = listener;
     },
     dispatchEvent() {},
-    matchMedia: () => ({ matches: phone, addEventListener() {} }),
+    matchMedia: () => media,
   };
   window.top = window.self = window;
   const sessionStorage = {
@@ -87,8 +105,47 @@ function loadWidget(dataset, { storage = new Map(), phone = false } = {}) {
     display: () => host.attributes['data-display'],
     /** Delivers a message from the chat frame to the page. */
     receive: (data) => listeners.message({ source: panel.frame.contentWindow, origin: 'https://dex.test', data }),
+    /** The page API, `window.DexWidget`. */
+    api: window.DexWidget,
+    /** The inline style of the page's <html> right now. */
+    pageStyle: () => Object.fromEntries(pageStyle),
+    /** Makes the window as narrow as a phone, or wide again. */
+    resize(narrow) {
+      media.matches = narrow;
+      media.changed.forEach((listener) => listener());
+    },
   };
 }
+
+const LOCKED = { 'overflow-x': 'hidden !important', 'overflow-y': 'hidden !important' };
+
+test('stops the page scrolling while the chat fills a phone screen, and gives it back as it was', () => {
+  const page = loadWidget({}, { phone: true, inlineStyle: { 'overflow-y': 'scroll' } });
+  assert.deepEqual(page.pageStyle(), LOCKED);
+
+  page.api.close();
+  assert.deepEqual(page.pageStyle(), { 'overflow-y': 'scroll' });
+
+  page.api.open();
+  assert.deepEqual(page.pageStyle(), LOCKED);
+});
+
+test('leaves the page scrolling beside the drawer and the panel, and follows the window across phone width', () => {
+  for (const display of ['drawer', 'panel']) {
+    const page = loadWidget({ display });
+    assert.deepEqual(page.pageStyle(), {}, display);
+
+    page.resize(true);
+    assert.deepEqual(page.pageStyle(), LOCKED, `${display}, narrowed to a phone`);
+
+    page.resize(false);
+    assert.deepEqual(page.pageStyle(), {}, `${display}, widened again`);
+
+    page.api.close();
+    page.resize(true);
+    assert.deepEqual(page.pageStyle(), {}, `${display}, closed on a phone`);
+  }
+});
 
 test('opens the chat as a drawer unless the page asks for the panel', () => {
   assert.equal(loadWidget({}).display(), 'drawer');

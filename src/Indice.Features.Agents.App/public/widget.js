@@ -6,7 +6,8 @@
  *
  * Draws a launcher in a corner of the page; the launcher opens the chat UI's compact `/embed` route in a frame: a
  * full-height drawer at the side of the page, or a floating panel above the launcher. On a phone it fills the screen
- * either way. Visitors chat as guests. Optional attributes on the script tag:
+ * either way, and the page behind it does not scroll while it is open. Visitors chat as guests. Optional attributes on
+ * the script tag:
  *
  *   data-theme     a theme the Dex host serves (colours + `{theme}-logo.svg` on the launcher; Dex's logo without one)
  *   data-position  `right` (default) or `left`
@@ -232,8 +233,44 @@
     }
     sendDisplay();
   }
+
+  /**
+   * The page's own inline overflow on <html>, kept while the lock below replaces it; null while the page scrolls freely.
+   * @type {{ name: string, value: string, priority: string }[] | null}
+   */
+  let pageOverflow = null;
+
+  /**
+   * While the chat fills the screen (phone width) the page behind it must not scroll: nothing of it shows, and its
+   * scrollbar would sit beside the chat's. Beside the drawer and the panel the page stays scrollable. The lock is set
+   * through the CSSOM, which a page's Content-Security-Policy does not block, and undone exactly as the page had it.
+   */
+  function syncPageScroll() {
+    const lock = open && !!phone && phone.matches;
+    const style = document.documentElement.style;
+    if (lock && !pageOverflow) {
+      pageOverflow = ['overflow-x', 'overflow-y'].map(function (name) {
+        const previous = { name: name, value: style.getPropertyValue(name), priority: style.getPropertyPriority(name) };
+        style.setProperty(name, 'hidden', 'important');
+        return previous;
+      });
+    } else if (!lock && pageOverflow) {
+      pageOverflow.forEach(function (previous) {
+        if (previous.value) {
+          style.setProperty(previous.name, previous.value, previous.priority);
+        } else {
+          style.removeProperty(previous.name);
+        }
+      });
+      pageOverflow = null;
+    }
+  }
+
   if (phone && typeof phone.addEventListener === 'function') {
-    phone.addEventListener('change', sendDisplay);
+    phone.addEventListener('change', function () {
+      sendDisplay();
+      syncPageScroll();
+    });
   }
 
   /** @param {boolean} value */
@@ -272,6 +309,7 @@
     host.toggleAttribute('data-open', value);
     launcher.setAttribute('aria-expanded', String(value));
     remember(value);
+    syncPageScroll();
     if (moveFocus !== false) {
       if (value && iframe) {
         iframe.focus();
