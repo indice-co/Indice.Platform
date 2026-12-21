@@ -375,7 +375,17 @@ public class CampaignService : ICampaignService
     public async Task<ResultSet<Recipient>> GetCampaignRecipients(Guid campaignId, ListOptions options) {
         var createdType = MessageEventType.Created.ToString();
         var events = DbContext.MessageEvents.Where(x => x.CampaignId == campaignId && x.Type == createdType);
-        var query = events
+        // Search only narrows down the recipients; channels are always projected from all campaign events.
+        var matchingEvents = events;
+        if (!string.IsNullOrWhiteSpace(options.Search)) {
+            var searchTerm = options.Search.Trim().ToLowerInvariant();
+            matchingEvents = events.Where(x => (x.Recipient != null && x.Recipient.ToLower().Contains(searchTerm)) ||
+                                               DbContext.Contacts.Any(c => c.Id == x.ContactId &&
+                                                                           ((c.Email != null && c.Email.ToLower().Contains(searchTerm)) ||
+                                                                            (c.PhoneNumber != null && c.PhoneNumber.Contains(searchTerm)) ||
+                                                                            (c.RecipientId != null && c.RecipientId.ToLower().Contains(searchTerm)))));
+        }
+        var query = matchingEvents
             .GroupBy(x => x.ContactId)
             .Select(g => new { ContactId = g.Key, CreatedOn = g.Min(x => x.CreatedOn) })
             .Join(DbContext.Contacts, recipient => recipient.ContactId, contact => contact.Id, (recipient, contact) => new Recipient {

@@ -11,7 +11,7 @@
     <VersionPrefixIdentity>$(VersionPrefixBase).0</VersionPrefixIdentity>
     <VersionPrefixIdentityUI>$(VersionPrefixBase).0</VersionPrefixIdentityUI>
     <VersionPrefixCases>$(VersionPrefixBase).0</VersionPrefixCases>
-    <VersionPrefixMessages>$(VersionPrefixBase).1</VersionPrefixMessages>
+    <VersionPrefixMessages>$(VersionPrefixBase).2</VersionPrefixMessages>
     <VersionPrefixMultitenancy>$(VersionPrefixBase).0</VersionPrefixMultitenancy>
     <VersionPrefixRisk>$(VersionPrefixBase).0</VersionPrefixRisk>
     <VersionPrefixMedia>$(VersionPrefixBase).0</VersionPrefixMedia>
@@ -21,7 +21,7 @@
     <VersionPrefixActivityLogs>$(VersionPrefixBase).0</VersionPrefixActivityLogs>
     <VersionPrefixFtpServer>$(VersionPrefixBase).0</VersionPrefixFtpServer>
     <VersionPrefixWorkers>$(VersionPrefixBase).0</VersionPrefixWorkers>
-    <VersionPrefixAgents>$(VersionPrefixBase).0</VersionPrefixAgents>
+    <VersionPrefixAgents>$(VersionPrefixBase).1</VersionPrefixAgents>
     <VersionPrefix>$(VersionPrefixBase).0</VersionPrefix>
 
     <!--<VersionSuffix>rc01</VersionSuffix>-->

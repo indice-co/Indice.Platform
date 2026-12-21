@@ -57,7 +57,8 @@ public class MessageEventService : IMessageEventService
                 query = query.Where(x => channels.Contains(x.Channel));
             }
             if (!string.IsNullOrWhiteSpace(options.Filter.Recipient)) {
-                query = query.Where(x => x.Recipient == options.Filter.Recipient);
+                var recipient = options.Filter.Recipient.Trim().ToLower();
+                query = query.Where(x => x.Recipient.ToLower().Contains(recipient));
             }
             if (options.Filter.Success is bool success) {
                 query = query.Where(x => x.Success == success);
