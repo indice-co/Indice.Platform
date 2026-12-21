@@ -10,7 +10,11 @@ Feedback controls stay visible below rateable replies. Expanding Sources shows e
 
 Phones use the conversation drawer. At 48rem the compact rail opens that drawer without shrinking chat. From 64rem the desktop rail expands inline and remembers its own collapsed preference. Search opens the field; History clears the filter and shows recents.
 
-Dex uses graphite actions with one accent (`--color-accent`), the lime of its mark made dark or light enough to read as text, which colours inline code, link hover and syntax highlights. The optional `--sidebar-bg`, `--user-message-bg` and `--user-message-content` variables fall back to daisyUI base-100, primary and primary-content respectively.
+Dex uses graphite actions with one accent (`--color-accent`), the lime of its mark made dark or light enough to read as text, which colours inline code, link underlines and syntax highlights. The optional `--sidebar-bg`, `--user-message-bg` and `--user-message-content` variables fall back to daisyUI base-100, primary and primary-content respectively.
+
+The UI font is Commissioner and the code font is JetBrains Mono. Both come from Google Fonts, loaded by the two `index.html` pages: this app's and the host's in `Indice.Features.Agents.UI/browser`. Both include Greek. Keep that true when changing a font: without it Greek text falls back to the system font, and every line that mixes Greek and Latin words mixes two typefaces.
+
+Reply text is 0.95rem, the size of the visitor's own messages, with relaxed line spacing. Inline code is a small pill tinted with the accent, and a link keeps the text colour and is underlined in the accent.
 
 The Dex themes follow the system's light or dark preference: every colour of theirs in `src/styles.css` is a `light-dark()` pair. To pin one scheme, set `color-scheme` on the theme from a host stylesheet, for example `[data-theme='dex'] { color-scheme: light; }`. Other themes have the one palette they define.
 
