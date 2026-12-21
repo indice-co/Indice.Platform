@@ -176,6 +176,8 @@ public class CaseSubscriptionTests : IAsyncLifetime
         Assert.Equal((true, true), await Get(user, api));
         var muted = Assert.Single(await Subscriptions());
         Assert.True(muted.UpdatedAt > created.UpdatedAt);
+        Assert.Equal(created.UpdatedAt, created.CreatedAt);
+        Assert.Equal(created.CreatedAt, muted.CreatedAt);
 
         // unmuting refreshes the email, and an email is not required
         Assert.Equal(HttpStatusCode.NoContent, await Put(user, api, isMuted: false, email: "new@example.test"));
@@ -211,6 +213,20 @@ public class CaseSubscriptionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Back_officer_that_lost_access_cannot_subscribe_while_the_authorization_still_remembers_them() {
+        // the authorization keeps this answer for some minutes
+        Assert.Equal(HttpStatusCode.NoContent, await Put(Officer, "manage", isMuted: true));
+        // without a matching access rule, the real provider throws
+        _host.Services.GetRequiredService<ICaseAuthorizationProvider>()
+            .MemberAccess(Arg.Is<UserActor>(x => x.Id == Officer), Arg.Any<Guid>())
+            .Returns(Task.FromException<int>(new InvalidOperationException("Sequence contains no elements.")));
+
+        Assert.Equal(HttpStatusCode.NotFound, await Put(Officer, "manage", isMuted: false));
+
+        Assert.Empty(await Subscriptions());
+    }
+
+    [Fact]
     public async Task Subscribing_that_loses_to_a_simultaneous_one_still_succeeds() {
         _rival.BeforeSave = async () => {
             await using var other = CreateContext();
@@ -227,8 +243,8 @@ public class CaseSubscriptionTests : IAsyncLifetime
     public async Task Removing_a_co_owner_mutes_their_subscription_and_nobody_elses() {
         await SubscribeEveryone();
         await using (var db = CreateContext()) {
-            // the same person also follows the case as a back-officer, and another case as a customer
-            db.CaseSubscriptions.AddRange(Subscription(CoOwner, isCustomer: false), Subscription(CoOwner, isCustomer: true, _managedCaseId));
+            // the same person also follows another case
+            db.CaseSubscriptions.Add(Subscription(CoOwner, isCustomer: true, _managedCaseId));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -248,6 +264,24 @@ public class CaseSubscriptionTests : IAsyncLifetime
         Assert.Equal((true, true), await Get(CoOwner, "my"));
         Assert.Equal(HttpStatusCode.NoContent, await Put(CoOwner, "my", isMuted: false));
         Assert.Equal((true, false), await Get(CoOwner, "my"));
+    }
+
+    [Fact]
+    public async Task Person_on_both_sides_of_a_case_has_one_subscription_of_the_side_they_last_used() {
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(Administrator, HttpMethod.Post, $"/manage/cases/{_caseId}/co-owners",
+            new { coOwner = new { userId = Officer }, permission = "Reader" }, BasicRoleNames.CasesAdministrator)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, await Put(Officer, "my", isMuted: false));
+        Assert.True(Assert.Single(await Subscriptions()).IsCustomer);
+        // the back-office shows the same subscription
+        Assert.Equal((true, false), await Get(Officer, "manage"));
+
+        Assert.Equal(HttpStatusCode.NoContent, await Put(Officer, "manage", isMuted: false));
+        Assert.False(Assert.Single(await Subscriptions()).IsCustomer);
+
+        // they still follow the case as a back-officer
+        Assert.Equal(HttpStatusCode.NoContent, await RemoveCoOwner(Officer));
+        Assert.False(Assert.Single(await Subscriptions()).IsMuted);
     }
 
     [Fact]
@@ -280,13 +314,13 @@ public class CaseSubscriptionTests : IAsyncLifetime
         var subscribe = new { caseTypeCode = "T", subscribe = true };
 
         Assert.Equal(HttpStatusCode.OK, (await Send(Owner, HttpMethod.Post, "/my/cases", request)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Send(Officer, HttpMethod.Post, "/manage/cases", request, BasicRoleNames.CasesUser)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(Officer, HttpMethod.Post, "/manage/cases", request, BasicRoleNames.CasesManager)).StatusCode);
         // a system client creates cases, as before
         Assert.Equal(HttpStatusCode.OK, (await Send("", HttpMethod.Post, "/manage/cases", request)).StatusCode);
         Assert.Empty(await Subscriptions());
 
         var customerCaseId = await CreatedId(await Send(Owner, HttpMethod.Post, "/my/cases", subscribe));
-        var officerCaseId = await CreatedId(await Send(Officer, HttpMethod.Post, "/manage/cases", subscribe, BasicRoleNames.CasesUser));
+        var officerCaseId = await CreatedId(await Send(Officer, HttpMethod.Post, "/manage/cases", subscribe, BasicRoleNames.CasesManager));
 
         var subscriptions = await Subscriptions();
         Assert.Equal(2, subscriptions.Count);
@@ -388,7 +422,7 @@ public class CaseSubscriptionTests : IAsyncLifetime
 
     private DbCaseSubscription Subscription(string user, bool isCustomer, Guid? caseId = null) => new() {
         CaseId = caseId ?? _caseId, UserId = user, IsCustomer = isCustomer, Name = user, Email = $"{user}@example.test",
-        UpdatedAt = DateTimeOffset.UtcNow
+        CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow
     };
 
     /// <summary>A submitted case and one of the Managed channel, of the same owner.</summary>

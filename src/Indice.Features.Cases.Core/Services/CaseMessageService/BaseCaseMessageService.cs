@@ -38,7 +38,7 @@ internal abstract class BaseCaseMessageService
     protected async Task<Guid?> SendInternal(DbCase @case, Message message, AuditMeta createdBy, bool isPublic = false) {
         Guid? attachmentId = null;
         DbAttachment? newAttachment = null;
-        var newComments = new List<DbComment>();
+        DbComment? newComment = null;
         var caseId = @case.Id;
         ArgumentNullException.ThrowIfNull(message);
         if (message.FileStreamAccessor == null && message.CheckpointTypeName == null && message.Comment == null && message.Data is null) {
@@ -66,10 +66,9 @@ internal abstract class BaseCaseMessageService
         }
 
         if (message.FileStreamAccessor == null && message.CheckpointTypeName == null && message.Data is null) {
-            newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment, isPublic));
+            newComment = await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment, isPublic);
         } else if (message.FileStreamAccessor != null && message.CheckpointTypeName == null) {
-            (newAttachment, var attachmentComment) = await AddAttachment(createdBy, @case, message.Comment, message.FileName!, message.FileStreamAccessor!, isPublic);
-            newComments.Add(attachmentComment);
+            (newAttachment, newComment) = await AddAttachment(createdBy, @case, message.Comment, message.FileName!, message.FileStreamAccessor!, isPublic);
             attachmentId = newAttachment.Id;
         } else if (message.FileStreamAccessor == null && message.CheckpointTypeName != null) {
             //TODO: if message has both Data and Checkpoint name, then Data does not save (check 64 line)
@@ -77,17 +76,16 @@ internal abstract class BaseCaseMessageService
             await AddCheckpoint(createdBy, @case, newCheckpointType!);
             if (!string.IsNullOrWhiteSpace(message.Comment)) {
                 message.PrivateComment ??= newCheckpointType!.Private;
-                newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment));
+                newComment = await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment);
             }
         } else if (message.Data is not null) {
             await AddCaseData(createdBy, @case, message.Data);
             if (!string.IsNullOrWhiteSpace(message.Comment)) {
-                newComments.Add(await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment));
+                newComment = await AddComment(createdBy, caseId, message.Comment, message.ReplyToCommentId, message.PrivateComment);
             }
         } else {
             await AddCheckpoint(createdBy, @case, newCheckpointType!);
-            (newAttachment, var attachmentComment) = await AddAttachment(createdBy, @case, string.Empty, message.FileName!, message.FileStreamAccessor!, isPublic);
-            newComments.Add(attachmentComment);
+            (newAttachment, newComment) = await AddAttachment(createdBy, @case, string.Empty, message.FileName!, message.FileStreamAccessor!, isPublic);
             attachmentId = newAttachment.Id;
         }
 
@@ -112,16 +110,16 @@ internal abstract class BaseCaseMessageService
             });
         }
         // Published after the save, so that a handler can find the comment.
-        foreach (var comment in newComments) {
+        if (newComment is not null) {
             await _platformEventService.Publish(new CaseCommentAddedEvent {
                 CaseId = caseId,
-                CommentId = comment.Id,
-                Text = comment.Text,
-                IsCustomer = comment.IsCustomer,
-                Private = comment.Private,
-                ReplyToCommentId = comment.ReplyToCommentId,
-                AttachmentId = comment.AttachmentId,
-                CreatedBy = comment.CreatedBy
+                CommentId = newComment.Id,
+                Text = newComment.Text,
+                IsCustomer = newComment.IsCustomer,
+                Private = newComment.Private,
+                ReplyToCommentId = newComment.ReplyToCommentId,
+                AttachmentId = newComment.AttachmentId,
+                CreatedBy = newComment.CreatedBy
             });
         }
         await _platformEventService.Publish(new CaseMessageSentEvent(caseId, message));

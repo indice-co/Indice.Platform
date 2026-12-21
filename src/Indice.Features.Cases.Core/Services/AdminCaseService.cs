@@ -922,13 +922,23 @@ internal class AdminCaseService : BaseCaseService, IAdminCaseService
     }
 
     /// <inheritdoc/>
-    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId, isCustomer: false);
+    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId);
 
     /// <inheritdoc/>
     public async Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted) {
-        // An administrator passes the authorization also for a case that does not exist.
-        if (!await DbContext.Cases.AnyAsync(x => x.Id == caseId)) {
-            return false;
+        if (user.IsAdmin) {
+            if (!await DbContext.Cases.AnyAsync(x => x.Id == caseId)) {
+                return false;
+            }
+        } 
+        else {
+            try {
+                if (await _memberAuthorizationProvider.MemberAccess(user, caseId) < 0) {
+                    return false;
+                }
+            } catch (Exception) {
+                return false;
+            }
         }
         await UpdateSubscriptionInternal(user, caseId, isCustomer: false, isMuted);
         return true;

@@ -20,8 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `CreateDraftCaseRequest.Subscribe` (`false`) subscribes the user that creates the case, in the same save. `POST /manage/cases` answers
   `403 Forbidden` when it is `true` and the caller is a system client, which has no user to subscribe.
-- A subscription is never deleted while the case exists. Unsubscribing mutes it, and the row keeps the date of the last change.
+- A subscription is never deleted while the case exists. Unsubscribing mutes it, and the row keeps the date it was created and the date of
+  the last change.
   Deleting the case deletes its subscriptions.
+- A user has one subscription per case. For a user that is both a customer and a back-officer of the case, it counts as the side they
+  last used: subscribed or muted from the `my` API they hear as a customer, from the back-office as a back-officer.
 - `DELETE /manage/cases/{caseId}/co-owners/{userId}` also mutes the subscription that the co-owner has as a customer.
   If they are added back they stay muted, until they unmute it themselves.
 - New event `CaseCommentAddedEvent`, published after a comment is stored on a case, whoever wrote it: a customer, the back-office,
@@ -55,8 +58,9 @@ CREATE TABLE [case].[CaseSubscription] (
     [Name] nvarchar(128) NULL,
     [Email] nvarchar(128) NULL,
     [IsMuted] bit NOT NULL,
+    [CreatedAt] datetimeoffset NOT NULL,
     [UpdatedAt] datetimeoffset NOT NULL,
-    CONSTRAINT [PK_CaseSubscription] PRIMARY KEY ([CaseId], [UserId], [IsCustomer]),
+    CONSTRAINT [PK_CaseSubscription] PRIMARY KEY ([CaseId], [UserId]),
     CONSTRAINT [FK_CaseSubscription_Case_CaseId] FOREIGN KEY ([CaseId]) REFERENCES [case].[Case] ([Id]) ON DELETE CASCADE
 );
 ```
@@ -70,8 +74,9 @@ CREATE TABLE "case"."CaseSubscription" (
     "Name" character varying(128) NULL,
     "Email" character varying(128) NULL,
     "IsMuted" boolean NOT NULL,
+    "CreatedAt" timestamp with time zone NOT NULL,
     "UpdatedAt" timestamp with time zone NOT NULL,
-    CONSTRAINT "PK_CaseSubscription" PRIMARY KEY ("CaseId", "UserId", "IsCustomer"),
+    CONSTRAINT "PK_CaseSubscription" PRIMARY KEY ("CaseId", "UserId"),
     CONSTRAINT "FK_CaseSubscription_Case_CaseId" FOREIGN KEY ("CaseId") REFERENCES "case"."Case" ("Id") ON DELETE CASCADE
 );
 ```

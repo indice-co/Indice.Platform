@@ -536,7 +536,7 @@ internal class MyCaseService : BaseCaseService, IMyCaseService
     }
 
     /// <inheritdoc/>
-    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId, isCustomer: true);
+    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId);
 
     /// <inheritdoc/>
     public async Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted) {

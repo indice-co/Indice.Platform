@@ -364,10 +364,9 @@ internal abstract class BaseCaseService
     /// <summary>Gets the subscription of the user to the new comments of a case.</summary>
     /// <param name="user">The current user.</param>
     /// <param name="caseId">The Id of the case.</param>
-    /// <param name="isCustomer">Whether the user acts as a customer or as a back-officer.</param>
-    protected async Task<CaseSubscription> GetSubscriptionInternal(UserActor user, Guid caseId, bool isCustomer) =>
+    protected async Task<CaseSubscription> GetSubscriptionInternal(UserActor user, Guid caseId) =>
         await DbContext.CaseSubscriptions
-            .Where(x => x.CaseId == caseId && x.UserId == user.Id && x.IsCustomer == isCustomer)
+            .Where(x => x.CaseId == caseId && x.UserId == user.Id)
             .Select(x => new CaseSubscription { IsSubscribed = true, IsMuted = x.IsMuted })
             .SingleOrDefaultAsync() ?? new CaseSubscription();
 
@@ -379,8 +378,9 @@ internal abstract class BaseCaseService
     protected async Task UpdateSubscriptionInternal(UserActor user, Guid caseId, bool isCustomer, bool isMuted) {
 
         var updated = await DbContext.CaseSubscriptions
-            .Where(x => x.CaseId == caseId && x.UserId == user.Id && x.IsCustomer == isCustomer)
+            .Where(x => x.CaseId == caseId && x.UserId == user.Id)
             .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.IsCustomer, isCustomer)
                 .SetProperty(x => x.IsMuted, isMuted)
                 .SetProperty(x => x.Name, user.Name)
                 .SetProperty(x => x.Email, user.Email)
@@ -395,15 +395,18 @@ internal abstract class BaseCaseService
         }
     }
 
-    private DbCaseSubscription NewSubscription(UserActor user, Guid caseId, bool isCustomer) =>
-        new() {
+    private DbCaseSubscription NewSubscription(UserActor user, Guid caseId, bool isCustomer) {
+        var now = DateTimeOffset.UtcNow;
+        return new() {
             CaseId = caseId,
             UserId = user.Id,
             IsCustomer = isCustomer,
             Name = user.Name,
             Email = user.Email,
-            UpdatedAt = DateTimeOffset.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
+    }
 
     /// <summary>
     /// Sets the relation key of the case and its <c>ExternalCorrelationKey</c> metadata entry to the same value.

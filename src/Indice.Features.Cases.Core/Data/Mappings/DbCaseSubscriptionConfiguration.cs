@@ -11,7 +11,7 @@ internal class DbCaseSubscriptionConfiguration : IEntityTypeConfiguration<DbCase
         builder
             .ToTable("CaseSubscription");
         builder
-            .HasKey(x => new { x.CaseId, x.UserId, x.IsCustomer });
+            .HasKey(x => new { x.CaseId, x.UserId });
         builder
             .HasOne<DbCase>()
             .WithMany(x => x.Subscriptions)
