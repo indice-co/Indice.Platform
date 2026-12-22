@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [8.69.3]
+### Changed
+- Upgrade Handlebars.Net to 2.5.0 and remove Handlebars.Net.Extension.Json. Campaign and inbox templates now render nested JSON and falsy values consistently. Empty arrays are falsy, JSON numbers use invariant formatting, and array indexing works. Inbox rendering also uses invariant formatting for other inferred .NET values, including dates.
+- The 2.5.0 syntax defaults are retained to match Handlebars.js: standalone `{{^}}` is `else`, inline partials are block scoped, and `{{else ...}}` chains follow Handlebars.js. Compile error locations now use `Line n, column n.`. Before deployment, inspect database-stored Full, Partial and Layout templates for these constructs and malformed else chains; repository templates contain no flagged constructs. Compatibility flags can restore the old behavior if required.
+
 ## [8.68.0]
 ### Added
 - Added nullable `EventKind` to `MessageEvent` to store provider-independent event classifications (`Unknown`, `Sent`, `Delivered`, `Opened`, `Clicked`), defaulting to `Unknown`.

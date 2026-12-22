@@ -1,7 +1,9 @@
-﻿using System.Text.Json;
+﻿using System.Dynamic;
+using System.Globalization;
+using System.Text.Json;
 using HandlebarsDotNet;
-using HandlebarsDotNet.Extension.Json;
 using Indice.Features.Messages.Core.Rendering;
+using Indice.Serialization;
 using Xunit;
 
 namespace Indice.Features.Messages.Tests;
@@ -25,12 +27,9 @@ public class HandlebarParsingTests
     public void ParseInputDataToHandlebar(string data, string template, string expected) {
         var handlebars = Handlebars.Create();
         handlebars.Configuration.TextEncoder = new HtmlEncoder();
-        handlebars.Configuration.UseJson();
         dynamic templateData = new {
             title = "Welcome",
-            data = data is not null && (data is not string || !string.IsNullOrWhiteSpace(data))
-                    ? JsonDocument.Parse(data)
-                    : null
+            data = JsonSerializer.Deserialize<JsonElement>(data)
         };
         var output = handlebars.Compile(template)(templateData);
         Assert.Equal(expected, output);
@@ -58,13 +57,10 @@ public class HandlebarParsingTests
     [Theory]
     public static void TestHandlebarsTextEncoder(string data, string template, string channel, string expected) {
         var handlebars = Handlebars.Create();
-        handlebars.Configuration.UseJson();
         handlebars.Configuration.TextEncoder = HandlebarsTextEncoderFactory.Create(channel);
         dynamic templateData = new {
             title = "Welcome",
-            data = data is not null && (data is not string || !string.IsNullOrWhiteSpace(data))
-                    ? JsonDocument.Parse(data)
-                    : null
+            data = JsonSerializer.Deserialize<JsonElement>(data)
         };
         var output = handlebars.Compile(template)(templateData);
         Assert.Equal(expected, output);
@@ -82,15 +78,61 @@ public class HandlebarParsingTests
     public void ConcatHelper(string template, string expected) {
         var handlebars = Handlebars.Create();
         handlebars.RegisterMessageHelpers();
-        handlebars.Configuration.UseJson();
         handlebars.Configuration.TextEncoder = HandlebarsTextEncoderFactory.Create("Email");
         handlebars.RegisterTemplate("text_link", "<a href=\"{{url}}\">{{text}}</a>");
         handlebars.RegisterTemplate("self_link", "<a href=\"{{concat data.uiBaseUrl path}}\">{{data.propertyInfo.code}}</a>");
         dynamic templateData = new {
-            data = JsonDocument.Parse(ConcatData)
+            data = JsonSerializer.Deserialize<JsonElement>(ConcatData)
         };
         var output = handlebars.Compile(template)(templateData);
         Assert.Equal(expected, output);
+    }
+
+    [Fact]
+    public void JsonNumbersUseInvariantFormat() {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("el-GR");
+            const string json = "{\"number\":125.5,\"nested\":{\"number\":125.5}}";
+            var handlebars = Handlebars.Create();
+            handlebars.Configuration.FormatProvider = CultureInfo.InvariantCulture;
+            var template = handlebars.Compile("{{data.number}}/{{data.nested.number}}");
+            var element = JsonSerializer.Deserialize<JsonElement>(json);
+            var expando = JsonSerializer.Deserialize<ExpandoObject>(json, JsonSerializerOptionDefaults.GetDefaultSettings());
+            Assert.Equal("125.5/125.5", template(new { data = element }));
+            Assert.Equal("125.5/125.5", template(new { data = expando }));
+        } finally {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
+    }
+
+    private const string RenderingData = """
+        {"firstName":"Ada","meta":{"a":"nested"},"items":[{"title":"first"},{"title":"second"}],
+         "words":["one","two"],"object":{"alpha":"A","beta":"B"},"falseValue":false,"zero":0,
+         "empty":"","nullValue":null,"emptyArray":[],"trueValue":true,"number":5,"text":"yes"}
+        """;
+
+    [Theory]
+    [InlineData("{{contact.firstName}}/{{data.meta.a}}", "Ada/nested")]
+    [InlineData("{{#each data.items}}{{@index}}:{{title}};{{/each}}", "0:first;1:second;")]
+    [InlineData("{{#each data.words}}{{@index}}:{{this}};{{/each}}", "0:one;1:two;")]
+    [InlineData("{{#each data.object}}{{@key}}:{{this}};{{/each}}", "alpha:A;beta:B;")]
+    [InlineData("{{#with data.meta}}{{a}}{{/with}}/{{data.items.[1].title}}", "nested/second")]
+    [InlineData("[{{data.missing}}][{{data.meta.missing}}][{{contact.missing.name}}]", "[][][]")]
+    [InlineData("{{#if data.falseValue}}T{{else}}F{{/if}}{{#if data.zero}}T{{else}}F{{/if}}{{#if data.empty}}T{{else}}F{{/if}}{{#if data.nullValue}}T{{else}}F{{/if}}{{#if data.emptyArray}}T{{else}}F{{/if}}", "FFFFF")]
+    [InlineData("{{#if data.trueValue}}T{{else}}F{{/if}}{{#if data.number}}T{{else}}F{{/if}}{{#if data.text}}T{{else}}F{{/if}}{{#if data.items}}T{{else}}F{{/if}}{{#if data.meta}}T{{else}}F{{/if}}", "TTTTT")]
+    [InlineData("{{> greeting}}|{{#> layout}}{{data.meta.a}}{{/layout}}", "Hello Ada|<main>nested</main>")]
+    public void JsonAndInboxExpandoRenderIdentically(string template, string expected) {
+        var handlebars = Handlebars.Create();
+        handlebars.RegisterTemplate("greeting", "Hello {{contact.firstName}}");
+        handlebars.RegisterTemplate("layout", "<main>{{> @partial-block}}</main>");
+        var element = JsonSerializer.Deserialize<JsonElement>(RenderingData);
+        var expando = JsonSerializer.Deserialize<ExpandoObject>(RenderingData, JsonSerializerOptionDefaults.GetDefaultSettings());
+
+        foreach (var value in new object?[] { element, expando }) {
+            var output = handlebars.Compile(template)(new { contact = value, data = value });
+            Assert.Equal(expected, output);
+        }
     }
 }
 

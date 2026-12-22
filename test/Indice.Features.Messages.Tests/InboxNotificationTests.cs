@@ -86,6 +86,25 @@ public class InboxNotificationTests
     }
 
     [Fact]
+    public async Task ResolveMessage_RendersNestedJsonAndLoops() {
+        var messageService = new Mock<IMessageService>();
+        messageService.Setup(x => x.Create(It.IsAny<CreateMessageRequest>())).ReturnsAsync(Guid.NewGuid());
+        var handler = CreateResolveMessageHandler(Mock.Of<IInboxNotifier>(), messageService);
+        var request = CreateResolveMessageEvent(activePeriod: null);
+        request.Campaign!.Data = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>("""{"meta":{"a":"nested"},"items":[{"title":"first"},{"title":"second"}],"empty":[]} """);
+        request.Campaign.Content[nameof(MessageChannelKind.Inbox)] = new MessageContent(
+            "{{contact.firstName}} {{data.meta.a}}",
+            "{{#each data.items}}{{@index}}:{{title}};{{/each}}{{#if data.empty}}bad{{else}}empty{{/if}} {{data.items.[1].title}} [{{data.missing}}]");
+
+        await handler.Process(request);
+
+        var content = request.Campaign.Content[nameof(MessageChannelKind.Inbox)];
+        Assert.Equal("John nested", content.Title);
+        Assert.Equal("0:first;1:second;empty second []", content.Body);
+        messageService.Verify(x => x.Create(It.Is<CreateMessageRequest>(r => r.Content == request.Campaign.Content)), Times.Once);
+    }
+
+    [Fact]
     public async Task ResolveMessage_NotYetActive_DoesNotNotify() {
         var notifier = new Mock<IInboxNotifier>();
         var handler = CreateResolveMessageHandler(notifier.Object);

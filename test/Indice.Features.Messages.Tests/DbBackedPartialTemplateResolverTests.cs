@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Text.Json;
 using HandlebarsDotNet;
+using Indice.Features.Messages.Core;
 using Indice.Features.Messages.Core.Data;
 using Indice.Features.Messages.Core.Data.Models;
 using Indice.Features.Messages.Core.Models;
@@ -8,6 +11,8 @@ using Indice.Features.Messages.Core.Services;
 using Indice.Features.Messages.Core.Services.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
 using Xunit;
 
 namespace Indice.Features.Messages.Tests;
@@ -163,6 +168,45 @@ public class DbBackedPartialTemplateResolverTests : IAsyncLifetime
         var output = hb.Compile("{{#> layout}}<p>Hello {{data.name}}</p>{{/layout}}")(new { data = new { name = "Alice" } });
 
         Assert.Equal("<html><body><p>Hello Alice</p></body></html>", output);
+    }
+
+    [Fact]
+    public async Task InboxReads_RenderNestedContactAndCampaignJson() {
+        var db = ServiceProvider.GetRequiredService<CampaignsDbContext>();
+        var campaign = new DbCampaign {
+            Title = "Campaign",
+            Published = true,
+            IsGlobal = true,
+            MessageChannelKind = MessageChannelKind.Inbox,
+            ActivePeriod = new Indice.Types.Period(),
+            Data = JsonSerializer.Deserialize<JsonElement>("""{"meta":{"a":"nested"},"items":[{"title":"first"},{"title":"second"}],"empty":[],"zero":0,"number":125.5} """),
+            Content = new MessageContentDictionary {
+                [nameof(MessageChannelKind.Inbox)] = new MessageContent("{{contact.firstName}} {{contact.preference.locale}}", "{{data.meta.a}} {{#each data.items}}{{@index}}:{{title}};{{/each}}{{#if data.empty}}bad{{else}}empty{{/if}} {{#if data.zero}}bad{{else}}zero{{/if}} {{data.items.[1].title}} {{data.number}}")
+            }
+        };
+        db.Campaigns.Add(campaign);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var resolver = new Mock<IContactResolver>();
+        resolver.Setup(x => x.Resolve("user")).ReturnsAsync(new Contact { FirstName = "Ada", Preference = new ContactPreference { Locale = "en" } });
+        var service = new MessageService(db, Options.Create(new MessageInboxOptions()), resolver.Object, Mock.Of<IContactService>(),
+            new MessageEventQueue(Options.Create(new AnalyticsOptions())), ServiceProvider.GetRequiredService<IPartialTemplateResolverFactory>());
+
+        var previousCulture = CultureInfo.CurrentCulture;
+        try {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("el-GR");
+            var single = await service.GetById(campaign.Id, "user");
+            var list = await service.GetList("user", null);
+
+            Assert.NotNull(single);
+            Assert.NotNull(list);
+            var listed = Assert.Single(list.Items);
+            foreach (var message in new[] { single, listed }) {
+                Assert.Equal("Ada en", message.Title);
+                Assert.Equal("nested 0:first;1:second;empty zero second 125.5", message.Content);
+            }
+        } finally {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Fact]

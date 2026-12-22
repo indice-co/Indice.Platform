@@ -1,4 +1,5 @@
 ﻿using System.Dynamic;
+using System.Globalization;
 using System.Text.Json;
 using HandlebarsDotNet;
 using Indice.EntityFrameworkCore.Functions;
@@ -312,10 +313,7 @@ public class MessageService : IMessageService
     }
 
     private async Task ApplyHandlebarsSubstitutions(string userIdentitfier, ResultSet<Message> userMessages, MessageChannelKind channelKind) {
-        var handlebars = Handlebars.Create();
-        handlebars.RegisterMessageHelpers();
-        handlebars.Configuration.TextEncoder = new HtmlEncoder();
-        handlebars.Configuration.PartialTemplateResolver = PartialTemplateResolverFactory.Create(channelKind.ToString());
+        var handlebars = CreateInboxHandlebars(channelKind);
         var contact = await ContactResolver.Resolve(userIdentitfier);
         var contactExpandoObject = contact is not null
             ? JsonSerializer.Deserialize<ExpandoObject>(JsonSerializer.Serialize(contact, JsonSerializerOptionDefaults.GetDefaultSettings()), JsonSerializerOptionDefaults.GetDefaultSettings())
@@ -333,10 +331,7 @@ public class MessageService : IMessageService
     }
 
     private async Task ApplyHandlebarsSubstitutions(string userIdentitfier, Message userMessage, MessageChannelKind channelKind) {
-        var handlebars = Handlebars.Create();
-        handlebars.RegisterMessageHelpers();
-        handlebars.Configuration.TextEncoder = new HtmlEncoder();
-        handlebars.Configuration.PartialTemplateResolver = PartialTemplateResolverFactory.Create(channelKind.ToString());
+        var handlebars = CreateInboxHandlebars(channelKind);
         var contact = await ContactResolver.Resolve(userIdentitfier);
         dynamic templateData = new {
             contact = contact is not null
@@ -352,10 +347,7 @@ public class MessageService : IMessageService
 
     private MessageContentDictionary GetMessageContent(DbCampaign dbCampaign, Contact? contact) {
         if (dbCampaign.MessageChannelKind.HasFlag(MessageChannelKind.Inbox) && dbCampaign.Content.ContainsKey(MessageChannelKind.Inbox.ToString())) {
-            var handlebars = Handlebars.Create();
-            handlebars.RegisterMessageHelpers();
-            handlebars.Configuration.TextEncoder = new HtmlEncoder();
-            handlebars.Configuration.PartialTemplateResolver = PartialTemplateResolverFactory.Create(MessageChannelKind.Inbox.ToString());
+            var handlebars = CreateInboxHandlebars(MessageChannelKind.Inbox);
             dynamic templateData = new {
                 contact = contact is not null
                             ? JsonSerializer.Deserialize<ExpandoObject>(JsonSerializer.Serialize(contact, JsonSerializerOptionDefaults.GetDefaultSettings()), JsonSerializerOptionDefaults.GetDefaultSettings())
@@ -369,5 +361,14 @@ public class MessageService : IMessageService
             messageContent.Body = handlebars.Compile(messageContent.Body!)(templateData);
         }
         return dbCampaign.Content;
+    }
+
+    private IHandlebars CreateInboxHandlebars(MessageChannelKind channelKind) {
+        var handlebars = Handlebars.Create();
+        handlebars.RegisterMessageHelpers();
+        handlebars.Configuration.FormatProvider = CultureInfo.InvariantCulture;
+        handlebars.Configuration.TextEncoder = new HtmlEncoder();
+        handlebars.Configuration.PartialTemplateResolver = PartialTemplateResolverFactory.Create(channelKind.ToString());
+        return handlebars;
     }
 }
