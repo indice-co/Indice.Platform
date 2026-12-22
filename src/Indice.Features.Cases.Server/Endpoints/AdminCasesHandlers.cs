@@ -26,12 +26,17 @@ namespace Indice.Features.Cases.Server.Endpoints;
 ///<summary>Cases from the administrative perspective.</summary>
 internal static class AdminCasesHandlers
 {
-    public static async Task<Ok<CreateCaseResponse>> CreateDraftAdminCase(
+    public static async Task<Results<Ok<CreateCaseResponse>, ForbidHttpResult>> CreateDraftAdminCase(
         CreateDraftCaseRequest request,
         ClaimsPrincipal currentUser,
         IOptions<CasesOptions> casesOptions,
-        IAdminCaseService adminCaseService) =>
-        TypedResults.Ok(await adminCaseService.CreateDraft(currentUser.UserToActor(casesOptions.Value), request.CaseTypeCode, request.GroupId, request.Owner, request.Metadata, request.ReferenceNumber, request.Channel, request.RelationKey));
+        IAdminCaseService adminCaseService) {
+        // A system client can create a case, but there is no user to subscribe.
+        if (request.Subscribe && string.IsNullOrEmpty(currentUser.FindSubjectId())) {
+            return TypedResults.Forbid();
+        }
+        return TypedResults.Ok(await adminCaseService.CreateDraft(currentUser.UserToActor(casesOptions.Value), request.CaseTypeCode, request.GroupId, request.Owner, request.Metadata, request.ReferenceNumber, request.Channel, request.RelationKey, request.Subscribe));
+    }
 
     public static async Task<Ok<ResultSet<CaseAttachment>>> GetCaseAttachments(Guid caseId, IAdminCaseService adminCaseService) =>
         TypedResults.Ok(await adminCaseService.GetAttachments(caseId));
@@ -379,4 +384,21 @@ internal static class AdminCasesHandlers
     /// <param name="adminCaseService"></param>
     public static async Task<Ok<ResultSet<CaseCoOwner>>> GetCaseCoOwners(Guid caseId, IAdminCaseService adminCaseService) =>
         TypedResults.Ok(await adminCaseService.GetCoOwners(caseId));
+
+    /// <summary>Tells whether the current user is subscribed to the new comments of the case.</summary>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="currentUser"></param>
+    /// <param name="casesOptions"></param>
+    /// <param name="adminCaseService"></param>
+    public static async Task<Ok<CaseSubscription>> GetCaseSubscription(Guid caseId, ClaimsPrincipal currentUser, IOptions<CasesOptions> casesOptions, IAdminCaseService adminCaseService) =>
+        TypedResults.Ok(await adminCaseService.GetSubscription(currentUser.UserToActor(casesOptions.Value), caseId));
+
+    /// <summary>Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.</summary>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="request">Whether the subscription is muted.</param>
+    /// <param name="currentUser"></param>
+    /// <param name="casesOptions"></param>
+    /// <param name="adminCaseService"></param>
+    public static async Task<Results<NoContent, NotFound>> UpdateCaseSubscription(Guid caseId, UpdateCaseSubscriptionRequest request, ClaimsPrincipal currentUser, IOptions<CasesOptions> casesOptions, IAdminCaseService adminCaseService) =>
+        await adminCaseService.UpdateSubscription(currentUser.UserToActor(casesOptions.Value), caseId, request.IsMuted!.Value) ? TypedResults.NoContent() : TypedResults.NotFound();
 }

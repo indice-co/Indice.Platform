@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -250 1000 1000">
+    <title>Santa hat</title>
+    <!-- A theme lays this over its mark by naming this file in its app-logo-adorner variable, and a page that embeds
+         the chat widget lays it over the launcher with its agents-widget-adorner variable. Both are CSS custom
+         properties, written with two leading hyphens, which an XML comment such as this one cannot contain.
+
+         An adorner is laid over a mark without moving or resizing it. It is drawn on a canvas twice the mark and
+         centred on it: the mark is the square from 0,0 to 500,500, and the Dex badge is the circle inside that square.
+         The hat is laid out upright and rests on top of the badge: its brim is a flatter arc than the rim, so it
+         overlaps the head by a thin strip only. Its tail is folded over to hang down the left side. The whole hat is
+         then tilted to the left as one piece. Every part has the same dark outline, so the hat holds its shape on the
+         badge and on a white page alike. -->
+    <g transform="rotate(-24 250 250) translate(0 16)" stroke-linejoin="round">
+        <path id="Hat" d="M388.3 21.4C376 -66 328 -157 250 -195C206 -215 142 -207 104 -173C70 -143 48 -97 42 -43C74 -73 110 -97 152 -109C152 -61 126 -17 111.7 21.4A340 340 0 0 1 388.3 21.4Z" fill="#E02030" stroke="#17171C" stroke-width="14"/>
+        <g id="Brim" fill="none" stroke-linecap="round">
+            <path d="M80 37.6A340 340 0 0 1 420 37.6" stroke="#17171C" stroke-width="96"/>
+            <path d="M80 37.6A340 340 0 0 1 420 37.6" stroke="#FFFFFF" stroke-width="68"/>
+        </g>
+        <g id="Pompom">
+            <circle cx="18" cy="-56" r="54" fill="#17171C"/>
+            <circle cx="18" cy="-56" r="40" fill="#FFFFFF"/>
+        </g>
+    </g>
+</svg>

@@ -5,7 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.70.0]
+### Added
+- Comment notifications: `CasesUIOptions.CommentNotificationsEnabled` (off by default). Set it when the host sends notifications
+  about new comments (`UseCommentNotifications` of the case server):
+  ```csharp
+  app.UseCasesUI(options => options.CommentNotificationsEnabled = true);
+  ```
+  The "New case" side pane then has a "Notify me about new comments" checkbox, not ticked, and the case details page has a bell
+  button in its header. The bell is on while the user is subscribed to the case and has not muted it; a click subscribes or mutes,
+  and ends with a toast. While the option is off neither is shown, and the subscription of the case is not requested.
+  Translation keys: `cases.create.subscribe`, `caseDetails.subscription.*`, `toasts.caseSubscribed.body`, `toasts.caseUnsubscribed.body`.
+
+## [8.68.0]
 ### Added
 - Co-owners on the case details page: a card lists the co-owners of the case, each with their permission
   (`Reader`, `Contributor`, `Owner`). Administrators see it on every case; other users see it once the case has a co-owner.

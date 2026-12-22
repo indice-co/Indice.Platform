@@ -32,7 +32,8 @@ export const environment = {
   dashboardChannels: 'Managed,External',
   caseListColumns: '',
   caseListFilters: '',
-  attachmentScanningEnabled: false
+  attachmentScanningEnabled: false,
+  commentNotificationsEnabled: false
 };
 
 /*

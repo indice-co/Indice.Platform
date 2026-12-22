@@ -187,6 +187,19 @@ internal static class AdminCasesApi
             .WithName(nameof(AdminCasesHandlers.RemoveCoOwnerFromCase))
             .WithSummary("Removes a co-owner from the case, by the user id of the co-owner.")
             .RequireAuthorization(policy => policy.RequireCasesAccess(CasesAccessLevel.Administer));
+
+        // People subscribe themselves, so a client without a user is kept out.
+        group.MapGet("{caseId}/subscription", AdminCasesHandlers.GetCaseSubscription)
+            .WithName(nameof(AdminCasesHandlers.GetCaseSubscription))
+            .WithSummary("Tells whether the current user is subscribed to the new comments of the case, and whether the subscription is muted.")
+            .RequireAuthorization(policy => policy.RequireClaim(BasicClaimTypes.Subject).RequireCasesRecordAccess());
+
+        group.MapPut("{caseId}/subscription", AdminCasesHandlers.UpdateCaseSubscription)
+            .WithName(nameof(AdminCasesHandlers.UpdateCaseSubscription))
+            .WithSummary("Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.")
+            .WithParameterValidation<UpdateCaseSubscriptionRequest>()
+            .RequireAuthorization(policy => policy.RequireClaim(BasicClaimTypes.Subject).RequireCasesRecordAccess());
+
         return group;
     }
 }

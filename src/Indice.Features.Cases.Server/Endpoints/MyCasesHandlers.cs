@@ -5,6 +5,7 @@ using Indice.Features.Cases.Core;
 using Indice.Features.Cases.Core.Data;
 using Indice.Features.Cases.Core.Events;
 using Indice.Features.Cases.Core.Models;
+using Indice.Features.Cases.Core.Models.Requests;
 using Indice.Features.Cases.Core.Models.Responses;
 using Indice.Features.Cases.Core.Services.Abstractions;
 using Indice.Features.Cases.Server.Integration;
@@ -79,7 +80,7 @@ internal static class MyCasesHandlers
     /// <returns></returns>
     public static async Task<Ok<CreateCaseResponse>> CreateDraftCase(CreateMyDraftCaseRequest request, ClaimsPrincipal user,
         IOptions<CasesOptions> casesOptions, IMyCaseService myCaseService) =>
-        TypedResults.Ok(await myCaseService.CreateDraft(user.UserToActor(casesOptions.Value), request.CaseTypeCode, request.GroupId, request.Owner ?? user.UserToContactMeta(casesOptions.Value), request.Metadata, request.Channel, request.ReferenceNumber, request.RelationKey));
+        TypedResults.Ok(await myCaseService.CreateDraft(user.UserToActor(casesOptions.Value), request.CaseTypeCode, request.GroupId, request.Owner ?? user.UserToContactMeta(casesOptions.Value), request.Metadata, request.Channel, request.ReferenceNumber, request.RelationKey, request.Subscribe));
 
     /// <summary>Add an attachment to a draft case, or to a submitted case while the workflow gives the edit to the owner of the case.</summary>
     /// <param name="caseId">The Id of the case.</param>
@@ -182,6 +183,23 @@ internal static class MyCasesHandlers
     /// <param name="myCaseService"></param>
     public static async Task<Ok<ResultSet<CaseCoOwnerBase>>> GetMyCaseCoOwners(Guid caseId, IMyCaseService myCaseService) =>
         TypedResults.Ok(await myCaseService.GetCoOwners(caseId));
+
+    /// <summary>Tells whether the current user is subscribed to the new comments of the case.</summary>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="user"></param>
+    /// <param name="casesOptions"></param>
+    /// <param name="myCaseService"></param>
+    public static async Task<Ok<CaseSubscription>> GetMyCaseSubscription(Guid caseId, ClaimsPrincipal user, IOptions<CasesOptions> casesOptions, IMyCaseService myCaseService) =>
+        TypedResults.Ok(await myCaseService.GetSubscription(user.UserToActor(casesOptions.Value), caseId));
+
+    /// <summary>Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.</summary>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="request">Whether the subscription is muted.</param>
+    /// <param name="user"></param>
+    /// <param name="casesOptions"></param>
+    /// <param name="myCaseService"></param>
+    public static async Task<Results<NoContent, NotFound>> UpdateMyCaseSubscription(Guid caseId, UpdateCaseSubscriptionRequest request, ClaimsPrincipal user, IOptions<CasesOptions> casesOptions, IMyCaseService myCaseService) =>
+        await myCaseService.UpdateSubscription(user.UserToActor(casesOptions.Value), caseId, request.IsMuted!.Value) ? TypedResults.NoContent() : TypedResults.NotFound();
 
     /// <summary>Get the workflow actions that the owner of the case can trigger at this point.</summary>
     /// <param name="caseId">The Id of the case.</param>

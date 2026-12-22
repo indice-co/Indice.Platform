@@ -9,6 +9,7 @@ import { distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 import {
   LucideArrowLeft, LucideCalendar, LucideFolderX, LucideInbox, LucideLink, LucidePlus, LucideTrash, LucideUser, LucideUserCheck
 } from '@lucide/angular';
+import { settings } from 'src/app/core/models/settings';
 import { CaseDetailsService } from 'src/app/core/services/case-details.service';
 import {
   ActionRequest, Case, CaseActions, CaseCoOwner, CasePartial, CaseStatus, CasesApiService, ContactPermission, CustomCaseAction, TimelineEntry
@@ -24,6 +25,7 @@ import { TABS } from 'src/app/ui/tabs/tabs';
 import { CaseAccessRulesComponent } from './case-access-rules/case-access-rules.component';
 import { CaseAttachmentsComponent } from './case-attachments/case-attachments.component';
 import { CaseCommentComposerComponent } from './case-comment-composer/case-comment-composer.component';
+import { CaseCommentSubscriptionComponent } from './case-comment-subscription/case-comment-subscription.component';
 import { CaseCustomerAccessComponent } from './case-customer-access/case-customer-access.component';
 import { CaseDataVersionsComponent } from './case-data-versions/case-data-versions.component';
 import { CaseFormComponent } from './case-form/case-form.component';
@@ -35,8 +37,8 @@ import { RelatedCasesComponent } from './related-cases/related-cases.component';
   selector: 'app-case-detail-page',
   templateUrl: './case-detail-page.component.html',
   imports: [
-    DatePipe, RouterLink, TranslatePipe, ApprovalButtonsComponent, CaseAttachmentsComponent, CaseCommentComposerComponent, CaseCustomActionComponent,
-    CaseAccessRulesComponent, CaseCustomerAccessComponent, CaseDataVersionsComponent, CaseDetailInfoComponent, CaseFormComponent,
+    DatePipe, RouterLink, TranslatePipe, ApprovalButtonsComponent, CaseAttachmentsComponent, CaseCommentComposerComponent,
+    CaseCommentSubscriptionComponent, CaseCustomActionComponent, CaseAccessRulesComponent, CaseCustomerAccessComponent, CaseDataVersionsComponent, CaseDetailInfoComponent, CaseFormComponent,
     CasePrintPdfComponent, CaseTimelineComponent, RelatedCasesComponent, EmptyStateComponent, TABS,
     LucideArrowLeft, LucideCalendar, LucideFolderX, LucideInbox, LucideLink, LucidePlus, LucideTrash, LucideUser, LucideUserCheck
   ]
@@ -140,6 +142,9 @@ export class CaseDetailPageComponent {
   /** Custom actions without a description or input fit in the header; the rest get their own card. */
   protected readonly headerActions = computed(() => (this.caseActions()?.customActions ?? []).filter(a => !a.description && !a.hasInput));
   protected readonly panelActions = computed(() => (this.caseActions()?.customActions ?? []).filter(a => !!a.description || !!a.hasInput));
+
+  /** The host sends notifications about new comments (`CasesUIOptions.CommentNotificationsEnabled`): the bell is shown. */
+  protected readonly commentNotificationsEnabled = settings.commentNotificationsEnabled;
 
   /** Administrators edit the case's relations, group and customer access. */
   protected readonly canAdminister = this._auth.isAdmin() || this._auth.hasRole('CasesAdministrator');

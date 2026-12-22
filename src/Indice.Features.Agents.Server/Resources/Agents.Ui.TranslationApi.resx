@@ -151,13 +151,17 @@
     <value>Signing you in…</value>
   </data>
   <data name="chat.copyright" xml:space="preserve">
-    <value>© {{year}} Indice. All rights reserved.</value>
+    <value>© {{year}} Indice.</value>
   </data>
   <data name="chat.disclaimer" xml:space="preserve">
     <value>Dex by Indice is AI and can make mistakes.</value>
   </data>
   <data name="chat.hero" xml:space="preserve">
     <value>What can I help with?</value>
+  </data>
+  <data name="chat.heroAccent" xml:space="preserve">
+    <value>help</value>
+    <comment>The word of chat.hero that a theme with brand accents colours. It must appear in chat.hero exactly as written here.</comment>
   </data>
   <data name="chat.suggestedQuestions" xml:space="preserve">
     <value>Suggested questions</value>
@@ -245,6 +249,12 @@
   </data>
   <data name="embed.closeChat" xml:space="preserve">
     <value>Close chat</value>
+  </data>
+  <data name="embed.expandChat" xml:space="preserve">
+    <value>Expand chat</value>
+  </data>
+  <data name="embed.shrinkChat" xml:space="preserve">
+    <value>Shrink chat</value>
   </data>
   <data name="errors.answerFailed" xml:space="preserve">
     <value>The assistant could not complete the answer.</value>
@@ -439,7 +449,7 @@
     <value>Search conversations</value>
   </data>
   <data name="sidebar.tagline" xml:space="preserve">
-    <value>knowledge assistant</value>
+    <value>AI</value>
   </data>
   <data name="sidebar.untitled" xml:space="preserve">
     <value>Untitled conversation</value>

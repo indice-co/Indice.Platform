@@ -9,39 +9,53 @@
   themes: light --default;
 }
 
-/* Dex is graphite with one accent (iris), used for the logo visor and small highlights rather than everyday actions. */
-@plugin 'daisyui/theme' {
-  name: 'dex';
-  color-scheme: light;
+/* Dex is graphite with one accent, taken from the colour of its mark. The accent is also a text colour (inline code,
+   link hover, syntax tokens), so it is that colour darkened to work as text; the mark's own colour (`--brand-bg`) only
+   fills the send arrow, through the brand accents below.
 
-  --color-base-100: #ffffff;
-  --color-base-200: #fafafb;
-  --color-base-300: #e5e5e7;
-  --color-base-content: #202124;
-  --color-primary: #29292d;
-  --color-primary-content: #ffffff;
-  --color-secondary: #666970;
-  --color-secondary-content: #ffffff;
-  --color-accent: #6d4aff;
-  --color-accent-content: #ffffff;
-  --color-neutral: #29292d;
-  --color-neutral-content: #ffffff;
-  --sidebar-bg: #f5f5f6;
-  --user-message-bg: #efeff1;
+   `dex` and its colour variants are plain rules, not `@plugin 'daisyui/theme'` blocks, because those cannot share
+   declarations: a theme named `dex-…` starts from the tokens here and changes only what its colour needs.
+
+   Every colour is a `light-dark()` pair, so the theme follows the system's light or dark preference. To pin one, set
+   `color-scheme: light` (or `dark`) on the theme: `[data-theme='dex'] { color-scheme: light; }`. */
+[data-theme='dex'],
+[data-theme^='dex-'] {
+  color-scheme: light dark;
+
+  --color-base-100: light-dark(#ffffff, #222226);
+  --color-base-200: light-dark(#fafafb, #18181b);
+  --color-base-300: light-dark(#e5e5e7, #34343a);
+  --color-base-content: light-dark(#202124, #ececee);
+  --color-primary: light-dark(#29292d, #ececee);
+  --color-primary-content: light-dark(#ffffff, #18181b);
+  --color-secondary: light-dark(#666970, #a3a3ab);
+  --color-secondary-content: light-dark(#ffffff, #18181b);
+  --color-accent: light-dark(#4a6800, #c8f031);
+  --color-accent-content: light-dark(#ffffff, #17171c);
+  --color-neutral: light-dark(#29292d, #34343a);
+  --color-neutral-content: light-dark(#ffffff, #ececee);
+  --sidebar-bg: light-dark(#f5f5f6, #1c1c20);
+  --user-message-bg: light-dark(#efeff1, #2c2c31);
   --user-message-content: var(--color-base-content);
   --app-logo: dex-logo.svg;
+  --app-logo-idle: dex-logo.svg#blink;
+  --app-logo-thinking: dex-logo.svg#thinking;
+  --brand-accents: true;
+  --brand-bg: #c8f031;
+  --brand-content: #17171c;
 
-  /* Semantic colours double as foreground (text-error, text-warning, and the tinted callout surfaces), so each one is
-     dark enough to hold ~5:1 on white rather than being a bright fill. Chroma is pulled in to sit with the cool
-     (hue 270) neutrals, and error is kept clearly darker than --color-primary so an alert never reads as brand red. */
-  --color-info: oklch(52% 0.12 248);
-  --color-info-content: oklch(98% 0.01 248);
-  --color-success: oklch(49% 0.1 158);
-  --color-success-content: oklch(98% 0.01 158);
-  --color-warning: oklch(53% 0.1 70);
-  --color-warning-content: oklch(98% 0.01 70);
-  --color-error: oklch(49% 0.17 22);
-  --color-error-content: oklch(98% 0.01 22);
+  /* Semantic colours double as foreground (text-error, text-warning, and the tinted callout surfaces), so each one
+     holds at least ~5:1 on its page rather than being a bright fill: dark on the light page, light on the dark one.
+     Chroma is pulled in to sit with the cool (hue 270) neutrals, and the light page's error is kept clearly darker
+     than --color-primary so an alert never reads as brand red. */
+  --color-info: light-dark(oklch(52% 0.12 248), oklch(78% 0.1 248));
+  --color-info-content: light-dark(oklch(98% 0.01 248), oklch(22% 0.03 248));
+  --color-success: light-dark(oklch(49% 0.1 158), oklch(78% 0.11 158));
+  --color-success-content: light-dark(oklch(98% 0.01 158), oklch(22% 0.03 158));
+  --color-warning: light-dark(oklch(53% 0.1 70), oklch(80% 0.11 70));
+  --color-warning-content: light-dark(oklch(98% 0.01 70), oklch(22% 0.03 70));
+  --color-error: light-dark(oklch(49% 0.17 22), oklch(74% 0.14 22));
+  --color-error-content: light-dark(oklch(98% 0.01 22), oklch(22% 0.04 22));
 
   --radius-selector: 1.2rem;
   --radius-field: 0.6rem;
@@ -49,9 +63,67 @@
   --border: 1px;
 }
 
-/* Register fonts as Tailwind theme tokens (font-sans / font-mono). */
+/* The colour variants of Dex. Each sets its accent (the mark's colour as text: darkened on the light page, as it is or
+   lightened on the dark one), the send arrow (`--brand-bg`, with `--brand-content` where graphite does not read on it)
+   and the mark in that colour. `dex` is lime, so `dex-lime` needs nothing of its own. Every variant also has a
+   `{theme}-logo.svg` in `public/`, the still mark in its colour, which is its favicon. */
+[data-theme='dex-sun'] {
+  --color-accent: light-dark(#8a5a00, #ffd23f);
+  --brand-bg: #ffd23f;
+  --app-logo: dex-logo.svg#sun;
+  --app-logo-idle: dex-logo.svg#sun-blink;
+  --app-logo-thinking: dex-logo.svg#sun-thinking;
+}
+
+[data-theme='dex-coral'] {
+  --color-accent: light-dark(#c03a1c, #ff8266);
+  --brand-bg: #ff6b4a;
+  --app-logo: dex-logo.svg#coral;
+  --app-logo-idle: dex-logo.svg#coral-blink;
+  --app-logo-thinking: dex-logo.svg#coral-thinking;
+}
+
+[data-theme='dex-mint'] {
+  --color-accent: light-dark(#0a7559, #2dd4a7);
+  --brand-bg: #2dd4a7;
+  --app-logo: dex-logo.svg#mint;
+  --app-logo-idle: dex-logo.svg#mint-blink;
+  --app-logo-thinking: dex-logo.svg#mint-thinking;
+}
+
+[data-theme='dex-iris'] {
+  --color-accent: light-dark(#6d4aff, #a48bff);
+  --brand-bg: #6d4aff;
+  --brand-content: #ffffff;
+  --app-logo: dex-logo.svg#iris;
+  --app-logo-idle: dex-logo.svg#iris-blink;
+  --app-logo-thinking: dex-logo.svg#iris-thinking;
+}
+
+[data-theme='dex-ink'] {
+  --color-accent: light-dark(#29292d, #ececee);
+  --brand-bg: light-dark(#17171c, #ececee);
+  --brand-content: light-dark(#ffffff, #17171c);
+  --app-logo: dex-logo.svg#ink;
+  --app-logo-idle: dex-logo.svg#ink-blink;
+  --app-logo-thinking: dex-logo.svg#ink-thinking;
+}
+
+/* The white mark. A white send arrow would vanish on the light composer, so there chalk takes ink's accent and arrow. */
+[data-theme='dex-chalk'] {
+  --color-accent: light-dark(#29292d, #ececee);
+  --brand-bg: light-dark(#17171c, #ffffff);
+  --brand-content: light-dark(#ffffff, #17171c);
+  --app-logo: dex-logo.svg#chalk;
+  --app-logo-idle: dex-logo.svg#chalk-blink;
+  --app-logo-thinking: dex-logo.svg#chalk-thinking;
+}
+
+/* Register fonts as Tailwind theme tokens (font-sans / font-mono). Both families include Greek: a UI font without it
+   leaves Greek to the system font, so every line that mixes Greek and Latin words mixes two typefaces. The two
+   index.html pages (this app's and the host's in Indice.Features.Agents.UI) load the same families. */
 @theme {
-  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Commissioner', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
 }
 
@@ -71,7 +143,30 @@ body {
   background-color: var(--color-base-200);
 }
 
-:where(html:not([data-theme='dex'])) .dex-canvas {
+/* Brand accents, for a theme that sets `--brand-accents: true` (brand.ts mirrors the switch onto <html>). The send
+   arrow takes the brand colour, `--brand-bg` with `--brand-content` on it, or the accent without them. A word of the
+   welcome heading, the welcome composer's border and the progress dots take the accent. */
+[data-brand-accents] .dex-brand-send:not(:disabled) {
+  --btn-color: var(--brand-bg, var(--color-accent));
+  --btn-fg: var(--brand-content, var(--color-accent-content));
+}
+
+/* The button's focus ring follows its fill, which is too faint for a pale brand colour. */
+[data-brand-accents] .dex-brand-send:focus-visible {
+  outline-color: var(--color-base-content);
+}
+
+[data-brand-accents] .dex-brand-word,
+[data-brand-accents] .dex-brand-dots {
+  color: var(--color-accent);
+}
+
+[data-brand-accents] .dex-brand-border {
+  border-color: var(--color-accent);
+  --tw-ring-color: color-mix(in oklch, var(--color-accent) 15%, transparent);
+}
+
+:where(html:not([data-theme='dex'], [data-theme^='dex-'])) .dex-canvas {
   background-image: radial-gradient(
     color-mix(in oklch, var(--color-base-content) 6%, transparent) 1px,
     transparent 1px
@@ -149,9 +244,10 @@ body {
   background-clip: content-box;
 }
 
-/* ── Markdown content styling for chat bubbles ── */
+/* ── Markdown content styling for chat bubbles ──
+   Text size and line spacing come from the element's own utilities (`text-[0.95rem] leading-relaxed`); the rules here
+   only tighten what should not be that loose (headings, tables, code blocks). */
 .markdown {
-  line-height: 1.38;
   overflow-wrap: anywhere;
 }
 
@@ -165,6 +261,7 @@ body {
   margin-top: 0.5em;
   margin-bottom: 0.25em;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--color-base-content);
 }
 
@@ -204,7 +301,6 @@ body {
 /* Paragraphs and text flow */
 .markdown p {
   margin-bottom: 1em;
-  line-height: 1.38;
   margin-top: 0;
 }
 
@@ -246,7 +342,6 @@ body {
 
 .markdown li {
   margin-bottom: 0.18em;
-  line-height: 1.35;
   margin-top: 0;
 }
 
@@ -259,14 +354,19 @@ body {
   margin-top: 0;
 }
 
-/* Inline code */
+/* Inline code: a small pill tinted with the accent. The tint is kept light on a light page, where the accent is a dark
+   text colour and every variant must still hold 4.5:1 on it, and stronger on a dark page, where a light tint would not
+   show. The monospace face runs large, so it is set smaller than the text. */
 .markdown code {
-  background-color: color-mix(in oklch, var(--color-base-content) 8%, transparent);
+  background-color: light-dark(
+    color-mix(in oklch, var(--color-accent) 6%, transparent),
+    color-mix(in oklch, var(--color-accent) 12%, transparent)
+  );
   color: var(--color-accent);
-  padding: 0.1em 0.3em;
-  border-radius: 0.25em;
+  padding: 0.1em 0.35em;
+  border-radius: 0.4em;
   font-family: var(--font-mono);
-  font-size: 0.9em;
+  font-size: 0.85em;
   overflow-x: auto;
 }
 
@@ -308,16 +408,18 @@ body {
   margin-top: 0;
 }
 
-/* Links */
+/* Links: the text's own colour, marked by an underline in the accent. */
 .markdown a {
-  color: var(--color-primary);
+  color: inherit;
   text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
   transition: color 0.2s ease;
 }
 
 .markdown a:hover {
   color: var(--color-accent);
-  text-decoration: underline;
 }
 
 /* Horizontal rule */
@@ -336,6 +438,7 @@ body {
   margin-top: 0.2em;
   width: 100%;
   font-size: 0.95em;
+  line-height: 1.4;
 }
 
 .markdown table thead {
