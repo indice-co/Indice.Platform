@@ -17,7 +17,7 @@
     "qrcodejs2": "0.0.2"
   },
   "devDependencies": {
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "vite-plugin-static-copy": "2.3.2",
     "glob": "14.0.6",
     "sass": "1.85.0",
