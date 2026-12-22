@@ -14,7 +14,7 @@ const KNOWLEDGE_CATEGORY_STORAGE_KEY = 'dex.category';
 const EMBED_KNOWLEDGE_CATEGORY_STORAGE_KEY = 'dex.embed.category';
 const KNOWLEDGE_CATEGORY_QUERY_PARAM = 'category';
 
-// Theme names end up in a CSS selector and in the `{theme}-logo.png` file name, so keep them to a safe slug.
+// Theme names end up in a CSS selector and in the `{theme}-logo.svg` file name, so keep them to a safe slug.
 const toThemeName = (value: string | null | undefined) => (value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/gu, '');
 
 // Picks the theme: session storage first, then the host's <html data-theme>, then `dex`.

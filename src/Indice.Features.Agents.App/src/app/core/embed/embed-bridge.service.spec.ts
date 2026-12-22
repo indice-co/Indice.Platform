@@ -188,6 +188,38 @@ describe('EmbedBridgeService', () => {
     expect(guest.displayName).toBe('Maria');
   });
 
+  it('learns how the hosting page shows the chat, and asks it to switch', () => {
+    const bridge = create();
+    if (!bridge.framed) {
+      pending('needs the spec runner to run in a frame');
+      return;
+    }
+    const send = (payload: unknown) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: location.origin,
+          source: window.parent,
+          data: { dexWidget: 1, type: 'display', payload },
+        }),
+      );
+    expect(bridge.display()).withContext('before the hosting page has said').toBeNull();
+
+    send({ mode: 'drawer', resizable: true });
+    expect(bridge.display()).toEqual({ mode: 'drawer', resizable: true });
+
+    send({ mode: 'sideways', resizable: true });
+    send(null);
+    expect(bridge.display()).withContext('an unknown layout is ignored').toEqual({ mode: 'drawer', resizable: true });
+
+    send({ mode: 'panel' });
+    expect(bridge.display()).withContext('not resizable unless the page says so').toEqual({ mode: 'panel', resizable: false });
+
+    // Read as plain arguments: the spy is typed for the `postMessage(message, options)` overload, not `(message, origin)`.
+    const posted = spyOn(window.parent, 'postMessage') as jasmine.Spy;
+    bridge.setDisplay('drawer');
+    expect(posted.calls.allArgs()).toEqual([[{ dexWidget: 1, type: 'display', payload: 'drawer' }, location.origin]]);
+  });
+
   it('is configured at once outside a frame, on identify or after a timeout inside one', async () => {
     jasmine.clock().install();
     try {

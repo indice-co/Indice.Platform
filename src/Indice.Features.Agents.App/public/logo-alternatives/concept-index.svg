@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Index</title>
+    <defs>
+        <clipPath id="Letter">
+            <path d="M172 124H232A132 132 0 0 1 232 388H172A24 24 0 0 1 148 364V148A24 24 0 0 1 172 124Z"/>
+        </clipPath>
+        <linearGradient id="Entries" gradientUnits="userSpaceOnUse" x1="148" y1="124" x2="364" y2="388">
+            <stop offset="0" stop-color="#3CE0FF"/>
+            <stop offset="0.45" stop-color="#4F7CFF"/>
+            <stop offset="0.85" stop-color="#8A5CFF"/>
+        </linearGradient>
+    </defs>
+    <circle id="Background" cx="256" cy="256" r="256" fill="#1B1B21"/>
+    <!-- A D cut into the three entries of an index: INDEX, INDICE, DEX. -->
+    <g clip-path="url(#Letter)" fill="url(#Entries)" transform="translate(256 256) scale(1.12) translate(-256 -256)">
+        <rect x="148" y="124" width="216" height="72"/>
+        <rect x="148" y="220" width="216" height="72"/>
+        <rect x="148" y="316" width="216" height="72"/>
+    </g>
+</svg>

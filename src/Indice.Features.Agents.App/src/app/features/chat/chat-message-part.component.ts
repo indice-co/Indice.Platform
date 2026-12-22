@@ -55,7 +55,7 @@ import {
     @switch (kind()) {
       @case ('markdown') {
         <div
-          class="markdown min-w-0 py-1 text-base leading-relaxed text-base-content"
+          class="markdown min-w-0 py-1 text-[0.95rem] leading-relaxed text-base-content"
           [class.dex-caret]="caret()"
           markdown
           [data]="part().value"

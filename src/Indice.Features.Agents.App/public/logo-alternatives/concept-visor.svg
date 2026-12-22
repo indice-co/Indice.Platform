@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Visor</title>
+    <defs>
+        <linearGradient id="Glass" gradientUnits="userSpaceOnUse" x1="128" y1="176" x2="384" y2="316">
+            <stop offset="0" stop-color="#4F7CFF"/>
+            <stop offset="0.55" stop-color="#7C5CFF"/>
+            <stop offset="1" stop-color="#C56BFF"/>
+        </linearGradient>
+        <linearGradient id="GlassSheen" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="262">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.3"/>
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="EyeGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+            <feGaussianBlur stdDeviation="6" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+    </defs>
+    <circle id="Background" cx="256" cy="256" r="256" fill="#1F1F25"/>
+    <!-- The original Dex robot reduced to what survives at 28 px: head, ears, visor, slash eyes. -->
+    <g id="Head" fill="#FFFFFF">
+        <rect x="96" y="132" width="320" height="248" rx="100"/>
+        <rect x="58" y="216" width="26" height="80" rx="13"/>
+        <rect x="428" y="216" width="26" height="80" rx="13"/>
+    </g>
+    <rect id="Visor" x="128" y="176" width="256" height="140" rx="70" fill="url(#Glass)"/>
+    <rect x="128" y="176" width="256" height="140" rx="70" fill="url(#GlassSheen)"/>
+    <path id="Eyes" d="M196 222L224 270M288 222L316 270" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" filter="url(#EyeGlow)"/>
+    <path id="Mouth" d="M232 340Q256 360 280 340" fill="none" stroke="#1F1F25" stroke-width="12" stroke-linecap="round"/>
+</svg>

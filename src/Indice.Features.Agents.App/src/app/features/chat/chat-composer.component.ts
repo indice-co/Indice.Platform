@@ -36,6 +36,7 @@ const ICON_PATHS: Record<string, string> = {
           class="rounded-[min(2rem,calc(var(--radius-box)*2))] border border-base-300 bg-base-100 p-2 text-start shadow-sm
                  @2xl:flex @2xl:items-end @2xl:gap-2
                  transition-[border-color,box-shadow] focus-within:border-primary/55 focus-within:ring-3 focus-within:ring-primary/10"
+          [class.dex-brand-border]="centered()"
         >
           <textarea
             class="dex-scroll block max-h-[min(11rem,25dvh)] min-h-11 w-full min-w-0 resize-none bg-transparent
@@ -170,7 +171,7 @@ const ICON_PATHS: Record<string, string> = {
               } @else {
                 <button
                   type="button"
-                  class="btn btn-circle btn-primary size-11 shadow-none disabled:bg-base-200 disabled:text-base-content/35"
+                  class="dex-brand-send btn btn-circle btn-primary size-11 shadow-none disabled:bg-base-200 disabled:text-base-content/35"
                   [disabled]="!canSend()"
                   (click)="emitSend()"
                   [attr.aria-label]="'composer.sendMessage' | translate"

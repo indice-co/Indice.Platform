@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { assistantName, hideAccount } from '../models/brand';
+import { assistantName, hideAccount, hideAssistantTagline } from '../models/brand';
 import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
 import { LocalizedDatePipe } from '../services/localized-date.pipe';
@@ -39,8 +39,13 @@ export type RailAction = 'toggle' | 'search' | 'history';
       <!-- Name + collapse control -->
       <div class="flex shrink-0 items-center gap-2 px-2 pt-2">
         @if (!collapsed()) {
-          <a [routerLink]="embed() ? null : '/'" class="min-w-0 truncate ps-2 text-lg font-semibold tracking-tight"
-             (click)="navigated.emit()">{{ assistantName }}</a>
+          <!-- The name, then a lighter "AI" that says what it is unless the theme sets --hide-assistant-tagline. -->
+          <a [routerLink]="embed() ? null : '/'" class="min-w-0 truncate ps-2 text-lg font-semibold tracking-tight" (click)="navigated.emit()">
+            <span>{{ assistantName }}</span>
+            @if (!hideTagline()) {
+              <span class="font-medium text-base-content/65">&ngsp;{{ 'sidebar.tagline' | translate }}</span>
+            }
+          </a>
         }
         <button type="button" class="btn btn-ghost h-11 shrink-0 rounded-field p-0"
                 [class.w-full]="collapsed()" [class.w-11]="!collapsed()" [class.ms-auto]="!collapsed()"
@@ -206,6 +211,8 @@ export type RailAction = 'toggle' | 'search' | 'history';
 export class AppSidebarComponent {
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
+  /** The theme's `--hide-assistant-tagline` switch. */
+  protected readonly hideTagline = hideAssistantTagline;
   /** The UI language, used to format dates. */
   protected readonly locale = inject(AppLanguagesService).current;
 
