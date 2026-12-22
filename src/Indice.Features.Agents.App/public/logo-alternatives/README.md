@@ -177,3 +177,22 @@ The previous robot is still here as `dex-graphite-iris.svg`, and the red origina
 Not done:
 
 1. This folder has not been deleted. When it is, remove its mention from the app's `README.md`.
+
+## Added on 22 December 2026
+
+Two more things were tried in the playground first and then built into the app.
+
+### A Christmas hat over the mark
+
+`../adorner-santa-hat.svg` is a Santa hat that can be laid over any mark. It ships with the app, next to `dex-logo.svg`. Tick **Christmas hat** in `concepts.html` to see it on the welcome mark, beside replies and on the widget launcher.
+
+- **It does not move the mark.** The hat is an overlay, so the mark keeps its box and its centre. The hat is drawn on a canvas twice the mark and centred on it, which lets it rest on top of the badge and hang outside it.
+- **How the drawing got here.** The first version was too faint at 52 px, so the red part grew by half, the red became more vivid and every part got a dark outline. It then sat too far into the badge, so its brim became a flatter arc than the rim and the hat moved out to rest on top of the head. Last, it was lowered a little.
+- **Placement.** It reaches at most 22% of the radius into the badge, and about four fifths of it sit outside. It is tilted 24° to the left, with the tail folded over and the pompom hanging at the left. It never covers the eyes.
+- **Switch.** A theme turns it on with `--app-logo-adorner: adorner-santa-hat.svg;`. A page that embeds the widget turns it on for the launcher with `--agents-widget-adorner: adorner-santa-hat.svg;` in its own CSS.
+- **The browser-tab icon stays as it is.** It is a single image file, so a hat there would mean shrinking the mark to make room.
+- **Tuning.** The Tilt, Size and Raise knobs turn, scale and move the hat in the mock only. In the file they are fixed.
+
+### Saying what Dex is in the sidebar header
+
+The top-left corner of the sidebar showed the name alone. It looked empty, and it did not say what the product is. The Header picker tries five versions. The one chosen is "Dex AI" on one line, without the mark: the name in bold and a lighter, greyer "AI" beside it. The name over a line reading "AI assistant" was tried in the app first and dropped for this. A theme shows the name alone with `--hide-assistant-tagline: true;`.

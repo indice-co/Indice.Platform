@@ -9,9 +9,10 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'widget.js')
 /**
  * Runs the loader on a page whose script tag has `dataset`, and opens the chat.
  * `storage` is the page's session storage (pass the same Map again for the next page of the site); `phone` makes the
- * page as narrow as a phone; `inlineStyle` is what the page itself has in `<html style>`.
+ * page as narrow as a phone; `inlineStyle` is what the page itself has in `<html style>`; `pageVars` are the CSS custom
+ * properties the page sets, which the widget inherits.
  */
-function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle = {} } = {}) {
+function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle = {}, pageVars = {} } = {}) {
   class Element {
     constructor() {
       this.classList = { add() {}, toggle() {} };
@@ -23,6 +24,9 @@ function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle =
     toggleAttribute() {}
     addEventListener() {}
     focus() {}
+    remove() {
+      this.removed = true;
+    }
     appendChild(child) {
       if (child.tagName === 'iframe') this.frame = child;
       if (child.tagName === 'img') this.image = child;
@@ -40,9 +44,13 @@ function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle =
   const face = new Element();
   const root = {
     querySelector(selector) {
-      return { '.panel': panel, '.launcher': launcher, '.face': face }[selector];
+      const adorner = this.adorner && !this.adorner.removed ? this.adorner : null;
+      return { '.panel': panel, '.launcher': launcher, '.face': face, '.adorner': adorner }[selector];
     },
     addEventListener() {},
+    appendChild(child) {
+      this.adorner = child;
+    },
   };
   const host = new Element();
   host.attachShadow = () => root;
@@ -95,7 +103,8 @@ function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle =
     setItem: (key, value) => storage.set(key, String(value)),
     removeItem: (key) => storage.delete(key),
   };
-  vm.runInNewContext(source, { window, document, sessionStorage, HTMLScriptElement, URL, URLSearchParams, CustomEvent: class {} });
+  const getComputedStyle = () => ({ getPropertyValue: (name) => pageVars[name] || '' });
+  vm.runInNewContext(source, { window, document, sessionStorage, getComputedStyle, HTMLScriptElement, URL, URLSearchParams, CustomEvent: class {} });
   window.DexWidget.open();
   return {
     url: new URL(panel.frame.src),
@@ -107,6 +116,13 @@ function loadWidget(dataset, { storage = new Map(), phone = false, inlineStyle =
     receive: (data) => listeners.message({ source: panel.frame.contentWindow, origin: 'https://dex.test', data }),
     /** The page API, `window.DexWidget`. */
     api: window.DexWidget,
+    /** The address of the image laid over the launcher, if any. */
+    adorner: () => (root.querySelector('.adorner') || {}).src,
+    /** The page's stylesheets have finished loading, with these custom properties. */
+    loaded(vars) {
+      Object.assign(pageVars, vars);
+      listeners.load();
+    },
     /** The inline style of the page's <html> right now. */
     pageStyle: () => Object.fromEntries(pageStyle),
     /** Makes the window as narrow as a phone, or wide again. */
@@ -177,6 +193,22 @@ test('tells the frame there is nothing to switch on a phone, where both layouts 
   const widget = loadWidget({}, { phone: true });
   widget.receive({ dexWidget: 1, type: 'ready' });
   assert.deepEqual(widget.posted.at(-1), { dexWidget: 1, type: 'display', payload: { mode: 'drawer', resizable: false } });
+});
+
+test('lays the image the page names in --agents-widget-adorner over the launcher, from the Dex host', () => {
+  const adorner = (value) => loadWidget({}, { pageVars: value === undefined ? {} : { '--agents-widget-adorner': value } }).adorner();
+  assert.equal(adorner(undefined), undefined, 'none unless the page asks');
+  assert.equal(adorner('adorner-santa-hat.svg'), 'https://dex.test/chat/adorner-santa-hat.svg');
+  assert.equal(adorner(' "seasonal/hat.svg" '), 'https://dex.test/chat/seasonal/hat.svg', 'quotes are optional');
+  assert.equal(adorner('https://cdn.example.test/hat.svg'), 'https://cdn.example.test/hat.svg', 'or a full address');
+  assert.equal(adorner('javascript:alert(1)'), undefined, 'only http(s) images');
+
+  // A stylesheet that arrives after the widget has mounted still counts, and taking the variable away removes the image.
+  const page = loadWidget({});
+  page.loaded({ '--agents-widget-adorner': 'adorner-santa-hat.svg' });
+  assert.equal(page.adorner(), 'https://dex.test/chat/adorner-santa-hat.svg');
+  page.loaded({ '--agents-widget-adorner': '' });
+  assert.equal(page.adorner(), undefined);
 });
 
 test('puts the idle Dex mark on the launcher, or the logo of the theme it was given', () => {

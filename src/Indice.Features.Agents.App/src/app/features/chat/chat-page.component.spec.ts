@@ -267,7 +267,9 @@ describe('ChatPageComponent deep link startup', () => {
     await open('/');
     await harness.fixture.whenStable();
 
-    expect(page().querySelector('h1')?.previousElementSibling?.getAttribute('src')).toBe('dex-logo.svg#blink');
+    const mark = page().querySelector('h1')?.previousElementSibling;
+    expect(mark?.querySelector('img')?.getAttribute('src')).toBe('dex-logo.svg#blink');
+    expect(mark?.querySelectorAll('img').length).withContext('no adorner unless the theme names one').toBe(1);
   });
 
   it('accents one word of the welcome heading without changing what it says', async () => {

@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { ShellComponent } from './shell.component';
 import { ConversationListItem, DexApiService } from '../services/dex-api.service';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
+import { pinColourScheme, resolveColour } from '../../../testing/colour-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -284,6 +285,22 @@ describe('ShellComponent (guest)', () => {
     expect(account.textContent).not.toContain('Sign out');
     expect(account.textContent).toContain('Sign in');
     expect(account.textContent).not.toContain('Sign up');
+  });
+
+  it('draws the guest avatar in the theme\'s neutral, light letter on dark', () => {
+    const unpin = pinColourScheme('light');
+    try {
+      const letter = (fixture.nativeElement as HTMLElement).querySelector('.md\\:block app-sidebar-account [aria-hidden="true"]')!;
+      const style = getComputedStyle(letter);
+      expect(style.backgroundColor).toBe(resolveColour('var(--color-neutral)', letter));
+      expect(style.color).toBe(resolveColour('var(--color-neutral-content)', letter));
+      expect(style.backgroundColor).withContext('not the page\'s grey').not.toBe(resolveColour('var(--color-base-300)', letter));
+      const circle = letter.parentElement!.getBoundingClientRect();
+      const fill = letter.getBoundingClientRect();
+      expect([fill.width, fill.height]).withContext('fills the circle').toEqual([circle.width, circle.height]);
+    } finally {
+      unpin();
+    }
   });
 });
 

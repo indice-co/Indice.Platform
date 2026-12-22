@@ -18,6 +18,16 @@
   code { color: #666970; }
   img.mark { display: block; flex: none; border-radius: 9999px; object-fit: contain; }
 
+  /* A seasonal adorner is laid over a mark without moving or resizing it. The wrapper takes the mark's own box; the
+     adorner is drawn on a canvas twice that box and centred on it (see ../adorner-santa-hat.svg). The three knobs turn it
+     around the mark's centre, scale it about the point where it sits on the rim, and raise it along its own axis
+     (--adorner-raise is a share of the mark's size; the two factors are that axis, at the tilt the hat is drawn with). */
+  .adorned { position: relative; display: inline-flex; flex: none; }
+  .adorned::after { content: ''; position: absolute; inset: -50%; pointer-events: none;
+    background: var(--adorner, none) center / contain no-repeat;
+    transform: rotate(var(--adorner-turn, 0deg)) translate(calc(var(--adorner-raise, 0%) * -0.203), calc(var(--adorner-raise, 0%) * -0.457))
+      translate(-10.2%, -22.8%) scale(var(--adorner-scale, 1)) translate(10.2%, 22.8%); }
+
   .marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .card { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 20px; border: 1px solid #e5e5e7; border-radius: 16px; background: #fff; }
   .card__top { display: flex; align-items: center; gap: 16px; }
@@ -43,6 +53,9 @@
   .picker[hidden], .chip[hidden] { display: none; }
   .chip--plain { padding-left: 12px; }
   .chip--plain input { position: static; opacity: 1; pointer-events: auto; margin: 0; accent-color: #29292d; }
+  .knob { display: inline-flex; align-items: center; gap: 8px; }
+  .knob input { accent-color: #29292d; }
+  .picker output { color: #666970; }
 
   /* The mock mirrors the app's theme tokens: every colour below is a daisyUI variable set from the picked look. */
   .mock { --radius-box: 1rem; --radius-field: 0.6rem; --radius-selector: 1.2rem;
@@ -57,7 +70,16 @@
   .app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 520px; }
   @media (max-width: 640px) { .app { grid-template-columns: minmax(0, 1fr); } .rail { display: none !important; } }
   .rail { display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; border-right: 1px solid var(--color-base-300); background: var(--sidebar-bg, var(--color-base-100)); font-size: 13px; }
-  .rail__name { padding: 2px 8px 10px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  /* The top-left corner of the sidebar, in the ways the Header picker offers: the name alone, the name with "AI", the
+     name over a one-line description, and the mark beside either of the last two. */
+  .rail__brand { display: flex; align-items: center; gap: 8px; padding: 2px 8px 10px; }
+  .rail__title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .rail__name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .rail__suffix { font-weight: 500; }
+  .rail__tagline { font-size: 11.5px; }
+  .mock:not([data-header^='mark']) .rail .adorned { display: none; }
+  .mock:not([data-header$='ai']) .rail__suffix { display: none; }
+  .mock:not([data-header$='tagline']) .rail__tagline { display: none; }
   .rail__new { padding: 8px 10px; border: 1px solid var(--color-base-300); border-radius: var(--radius-field); background: var(--color-base-100); color: inherit; text-align: left; }
   .rail__label { margin: 14px 8px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
   .rail__item { overflow: hidden; padding: 7px 8px; border-radius: var(--radius-field); text-overflow: ellipsis; white-space: nowrap; }
@@ -120,20 +142,31 @@
 <div id="marks" class="marks"></div>
 
 <h2>Try it in the app</h2>
-<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so the snippet below reproduces it, gradients aside. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; the snippet turns this on or off with <code>--brand-accents</code>. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
+<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so the snippet below reproduces it, gradients aside. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; the snippet turns this on or off with <code>--brand-accents</code>. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written. <b>Christmas hat</b> lays a Santa hat over every mark without moving or resizing it; Tilt, Size and Raise (how far out it sits on the head) are there to tune the drawing, which is fixed in the file. <b>Header</b> tries ways for the top of the sidebar to say what Dex is; the app shows the first.</p>
 <fieldset class="picker" id="mark-picker"><legend class="picker__legend">Mark</legend></fieldset>
 <fieldset class="picker" id="colour-picker" hidden><legend class="picker__legend">Colour</legend></fieldset>
 <fieldset class="picker" id="look-picker"><legend class="picker__legend">Look</legend></fieldset>
 <fieldset class="picker"><legend class="picker__legend">Feel</legend>
   <label class="chip chip--plain"><input type="checkbox" id="gradient"> Brand accents</label>
+  <label class="chip chip--plain"><input type="checkbox" id="adorner"> Christmas hat</label>
 </fieldset>
+<fieldset class="picker" id="adorner-knobs" hidden><legend class="picker__legend">Hat</legend>
+  <label class="knob">Tilt <input type="range" id="adorner-tilt" min="-60" max="0" step="1" value="-24"></label>
+  <label class="knob">Size <input type="range" id="adorner-size" min="70" max="130" step="1" value="100"></label>
+  <label class="knob">Raise <input type="range" id="adorner-raise" min="-20" max="15" step="1" value="0"></label>
+  <output id="adorner-readout"></output>
+</fieldset>
+<fieldset class="picker" id="header-picker"><legend class="picker__legend">Header</legend></fieldset>
 
 <div class="mock" id="mock">
   <div class="window">
     <div class="window__tab"><img class="mark js-mark" alt="" width="16" height="16"><span>Dex — knowledge assistant</span></div>
     <div class="app">
       <aside class="rail">
-        <div class="rail__name">Dex</div>
+        <div class="rail__brand">
+          <span class="adorned"><img class="mark js-mark" alt="" width="26" height="26"></span>
+          <span class="rail__title"><span class="rail__name">Dex<span class="rail__suffix muted"> AI</span></span><span class="rail__tagline muted">AI assistant</span></span>
+        </div>
         <button type="button" class="rail__new">+ New chat</button>
         <div class="rail__label muted">Recent</div>
         <div class="rail__item" aria-current="true">Meal allowance in Germany</div>
@@ -143,7 +176,7 @@
         <div class="rail__account"><span class="rail__avatar">AD</span>Alex Demo</div>
       </aside>
       <section class="stage">
-        <img class="mark js-mark" alt="" width="52" height="52" data-state="blink">
+        <span class="adorned"><img class="mark js-mark" alt="" width="52" height="52" data-state="blink"></span>
         <h3 class="stage__hero">How can I <span class="stage__accent">help</span> today?</h3>
         <div class="composer"><span class="composer__input muted">Ask anything…</span>
           <button type="button" class="send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -164,7 +197,7 @@
       <div class="thread">
         <div class="turn turn--user">What's the daily meal allowance in Germany?</div>
         <div class="turn">
-          <img class="mark js-mark" alt="Dex" width="32" height="32">
+          <span class="adorned"><img class="mark js-mark" alt="Dex" width="32" height="32"></span>
           <div>
             <p>For trips to Germany it is <strong>€45 per day</strong>. Keep receipts above <code>€25</code> and attach them to the claim, as the <a href="#mock">travel policy</a> asks.</p>
             <div class="turn__sources muted">Sources · 2</div>
@@ -172,7 +205,7 @@
         </div>
         <div class="turn turn--user">And for half days?</div>
         <div class="turn">
-          <img class="mark js-mark" alt="Dex" width="32" height="32" data-state="thinking">
+          <span class="adorned"><img class="mark js-mark" alt="Dex" width="32" height="32" data-state="thinking"></span>
           <div class="step muted"><span class="step__dots"><i></i><i></i><i></i></span>Searching the knowledge base</div>
         </div>
       </div>
@@ -180,7 +213,7 @@
         <button type="button" class="send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
-    <button type="button" class="launcher" aria-label="Widget launcher"><img class="js-mark" alt="" data-state="blink"></button>
+    <span class="adorned"><button type="button" class="launcher" aria-label="Widget launcher"><img class="js-mark" alt="" data-state="blink"></button></span>
   </div>
 </div>
 
@@ -188,7 +221,7 @@
   <pre id="snippet"></pre>
   <button type="button" class="button" id="copy">Copy</button>
 </div>
-<p class="hint" style="margin-top:12px">Add the rule after the Dex themes in <code>src/styles.css</code>. It restates only what the look changes: the palette, the mark with its idle and thinking images, and the brand accents. Everything else, including the info, success, warning and error colours, still comes from the Dex rule above it. The rule pins the look's colour scheme, so Dex stops following the system's light or dark preference. The app has no gradients: where the mock shows one, the send arrow, the heading word and the composer border take the accent colour. The favicon and the widget launcher show <code>dex-logo.svg</code> itself, so replace that file to change them.</p>
+<p class="hint" style="margin-top:12px">Add the rule after the Dex themes in <code>src/styles.css</code>. It restates only what the look changes: the palette, the mark with its idle and thinking images, and the brand accents. Everything else, including the info, success, warning and error colours, still comes from the Dex rule above it. The rule pins the look's colour scheme, so Dex stops following the system's light or dark preference. The app has no gradients: where the mock shows one, the send arrow, the heading word and the composer border take the accent colour. The favicon and the widget launcher show <code>dex-logo.svg</code> itself, so replace that file to change them. The Christmas hat line turns the hat on in the app. The widget launcher sits on the embedding page, which asks for the hat in its own CSS with <code>--agents-widget-adorner</code>. The browser-tab icon is a single image, so it stays without a hat.</p>
 
 <script>
   // fill/on: the badge and what sits on it. accent/accentDark: the same hue, dark or light enough to be text on a light or dark page.
@@ -275,6 +308,17 @@
     return fragment ? `${mark.file}#${fragment}` : mark.file;
   };
 
+  // The Christmas hat that ships with the app, and the tilt it is drawn with (the Tilt knob turns it away from that).
+  const hat = { file: '../adorner-santa-hat.svg', logo: 'adorner-santa-hat.svg', tilt: -24 };
+  // Ways for the top of the sidebar to say what Dex is. The app shows the first.
+  const headers = [
+    { id: 'ai', name: 'Dex AI (in the app)' },
+    { id: 'name', name: 'Dex' },
+    { id: 'tagline', name: 'Dex over "AI assistant"' },
+    { id: 'mark-ai', name: 'Mark + Dex AI' },
+    { id: 'mark-tagline', name: 'Mark + Dex over "AI assistant"' },
+  ];
+
   const sizes = [56, 44, 32, 28, 16];
   const states = [['', 'Still'], ['blink', 'Idle'], ['thinking', 'Thinking']];
   const row = (mark, dark) => `<div class="card__sizes${dark ? ' card__sizes--dark' : ''}">${sizes.map((size) =>
@@ -299,8 +343,18 @@
   const colourPicker = document.getElementById('colour-picker');
   const lookPicker = document.getElementById('look-picker');
   const gradient = document.getElementById('gradient');
+  const adorner = document.getElementById('adorner');
+  const adornerKnobs = document.getElementById('adorner-knobs');
+  const adornerTilt = document.getElementById('adorner-tilt');
+  const adornerSize = document.getElementById('adorner-size');
+  const adornerRaise = document.getElementById('adorner-raise');
+  const adornerReadout = document.getElementById('adorner-readout');
+  const headerPicker = document.getElementById('header-picker');
   const mock = document.getElementById('mock');
   const snippet = document.getElementById('snippet');
+
+  headerPicker.insertAdjacentHTML('beforeend', headers.map((header) =>
+    `<label class="chip chip--plain"><input type="radio" name="header" value="${header.id}"> ${header.name}</label>`).join(''));
 
   markPicker.insertAdjacentHTML('beforeend', marks.map((mark) =>
     `<label class="chip"><input type="radio" name="mark" value="${mark.id}"><img class="mark" src="${mark.file}" alt="" width="24" height="24">${mark.name}</label>`).join(''));
@@ -343,6 +397,20 @@
       chip.querySelector('.chip__swatch').style.background = swatchOf(tokensOf(byId(looks, chip.querySelector('input').value), colour));
     }
 
+    // The Christmas hat is an overlay on every mark but the tab icon, which is a single image file.
+    const tilt = Number(adornerTilt.value);
+    const size = Number(adornerSize.value);
+    const raise = Number(adornerRaise.value);
+    const asDrawn = tilt === hat.tilt && size === 100 && raise === 0;
+    adornerKnobs.hidden = !adorner.checked;
+    if (adorner.checked) mock.style.setProperty('--adorner', `url(${hat.file})`);
+    else mock.style.removeProperty('--adorner');
+    mock.style.setProperty('--adorner-turn', `${tilt - hat.tilt}deg`);
+    mock.style.setProperty('--adorner-scale', String(size / 100));
+    mock.style.setProperty('--adorner-raise', `${raise}%`);
+    adornerReadout.textContent = `Tilt ${tilt}°, size ${size}%, raised ${raise}%${asDrawn ? ' (as drawn)' : ''}`;
+    mock.dataset.header = picked('header');
+
     // The rule that makes the app look like the mock. The app's Dex themes are plain `[data-theme]` rules, so this is one
     // too: placed after them it wins, where a daisyUI theme plugin block (layered) would lose to them. It has to restate
     // everything the shared Dex rule sets that the mock shows differently: the mark's idle and thinking images, and the
@@ -365,9 +433,12 @@
       `  color-scheme: ${look.scheme};`,
       ``,
       ...Object.entries(declarations).map(([name, value]) => `  ${name}: ${value};`),
+      ...(adorner.checked ? [`  --app-logo-adorner: ${hat.logo};`] : []),
       `}`,
     ].join('\n');
-    history.replaceState(null, '', `#mark=${mark.id}&look=${look.id}${mark.flat ? `&colour=${colour.id}` : ''}${gradient.checked ? '&gradient' : ''}`);
+    const hatState = !adorner.checked ? '' : asDrawn ? '&hat' : `&hat=${tilt},${size},${raise}`;
+    const headerState = picked('header') === headers[0].id ? '' : `&header=${picked('header')}`;
+    history.replaceState(null, '', `#mark=${mark.id}&look=${look.id}${mark.flat ? `&colour=${colour.id}` : ''}${gradient.checked ? '&gradient' : ''}${hatState}${headerState}`);
   }
 
   function choose(markId, lookId, gradientOn, colourId) {
@@ -381,6 +452,11 @@
   markPicker.addEventListener('change', render);
   colourPicker.addEventListener('change', render);
   gradient.addEventListener('change', render);
+  adorner.addEventListener('change', render);
+  adornerTilt.addEventListener('input', render);
+  adornerSize.addEventListener('input', render);
+  adornerRaise.addEventListener('input', render);
+  headerPicker.addEventListener('change', render);
   lookPicker.addEventListener('change', () => choose(picked('mark'), picked('look')));
   document.addEventListener('click', (event) => {
     const id = event.target.closest('[data-try]')?.dataset.try;
@@ -400,6 +476,14 @@
   });
 
   const state = new URLSearchParams(location.hash.slice(1));
+  adorner.checked = state.has('hat');
+  const [savedTilt, savedSize, savedRaise] = (state.get('hat') || '').split(',');
+  if (savedTilt && savedSize) {
+    adornerTilt.value = savedTilt;
+    adornerSize.value = savedSize;
+    adornerRaise.value = savedRaise || 0;
+  }
+  pick('header', state.get('header')) || pick('header', headers[0].id);
   choose(state.get('mark'), state.get('look'), state.has('look') ? state.has('gradient') : undefined, state.get('colour'));
 </script>
 </body>

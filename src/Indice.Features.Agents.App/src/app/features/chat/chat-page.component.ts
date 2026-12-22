@@ -10,7 +10,8 @@ import { AppLanguagesService } from '../../core/services/app-languages.service';
 import { ChatStreamFrame, ChatStreamService } from '../../core/services/chat-stream.service';
 import { EmbedBridgeService } from '../../core/embed/embed-bridge.service';
 import { EMBED_MODE } from '../../core/embed/embed-mode';
-import { brandLogoIdle, hideWelcomeLogo } from '../../core/models/brand';
+import { BrandMarkComponent } from '../../core/layout/brand-mark.component';
+import { hideWelcomeLogo } from '../../core/models/brand';
 import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { JsonPointerPatch } from '../../core/services/json-pointer-patch';
@@ -31,14 +32,12 @@ import { HITL_REQUEST_MEDIA_TYPE, hitlResponseParts, parseHitlRequest, textParts
 @Component({
   selector: 'app-chat-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChatThreadComponent, ChatComposerComponent, TranslatePipe],
+  imports: [BrandMarkComponent, ChatThreadComponent, ChatComposerComponent, TranslatePipe],
   templateUrl: './chat-page.component.html',
 })
 export class ChatPageComponent {
   /** Year shown in the footer copyright notice. */
   protected readonly copyrightYear = new Date().getFullYear();
-  /** The welcome mark: the theme's idle one, so it can look alive while it waits for a question. */
-  protected readonly logo = brandLogoIdle;
   protected readonly hideWelcomeLogo = hideWelcomeLogo;
 
   /**

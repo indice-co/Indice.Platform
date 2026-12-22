@@ -11,7 +11,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { assistantName, brandLogo, brandLogoThinking } from '../../core/models/brand';
+import { BrandMarkComponent } from '../../core/layout/brand-mark.component';
+import { assistantName } from '../../core/models/brand';
 import { ChatCitationsComponent } from './chat-citations.component';
 import { ChatMessagePartComponent } from './chat-message-part.component';
 import { ThreadMessage } from './chat.models';
@@ -24,7 +25,7 @@ import { isTextPart } from './parts/part-contracts';
 @Component({
   selector: 'app-chat-thread',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent, TranslatePipe],
+  imports: [CommonModule, BrandMarkComponent, ChatCitationsComponent, ChatMessagePartComponent, TranslatePipe],
   template: `
     <div #scroller class="dex-scroll dex-canvas h-full overflow-y-auto">
         <div class="mx-auto w-full max-w-3xl px-4 py-5 [overflow-wrap:anywhere] @lg:px-6 @lg:py-8">
@@ -61,11 +62,7 @@ import { isTextPart } from './parts/part-contracts';
                 </div>
               } @else {
                 <div class="dex-rise flex gap-3">
-                  <img
-                    [src]="logo()"
-                    [alt]="assistantName"
-                      class="size-8 shrink-0 rounded-full object-contain"
-                  />
+                  <app-brand-mark [alt]="assistantName" class="size-8" />
                   <div class="min-w-0 flex-1">
                     <!-- One block per part, spaced: still one answer, but an image or an options row is not welded into the prose card. -->
                     <div class="flex flex-col gap-3">
@@ -147,11 +144,7 @@ import { isTextPart } from './parts/part-contracts';
 
             @if (streaming()) {
               <div class="dex-rise flex gap-3">
-                <img
-                  [src]="thinkingLogo()"
-                  [alt]="assistantName"
-                    class="size-8 shrink-0 rounded-full object-contain"
-                />
+                <app-brand-mark state="thinking" [alt]="assistantName" class="size-8" />
                 <div class="min-w-0 flex-1">
                   @if (step() && !hasStreamContent()) {
                     <div
@@ -201,10 +194,6 @@ import { isTextPart } from './parts/part-contracts';
   `,
 })
 export class ChatThreadComponent {
-  /** Brand mark of the active theme, used as the assistant avatar. */
-  protected readonly logo = brandLogo;
-  /** The same mark beside the reply being written, animated when the theme has a thinking version. */
-  protected readonly thinkingLogo = brandLogoThinking;
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
 

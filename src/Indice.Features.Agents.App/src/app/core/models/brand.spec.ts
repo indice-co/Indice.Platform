@@ -1,11 +1,11 @@
 import { pinColourScheme, resolveColour } from '../../../testing/colour-testing';
-import { brandLogo, brandLogoIdle, brandLogoThinking } from './brand';
+import { brandLogo, brandLogoAdorner, brandLogoIdle, brandLogoThinking, hideAssistantTagline } from './brand';
 
 const root = document.documentElement;
 
 /** Switches to `theme` with `variables` set on <html>, as a theme change does, so brand.ts re-reads them. */
 async function useTheme(theme: string, variables: Record<string, string> = {}): Promise<void> {
-  for (const name of ['--app-logo', '--app-logo-idle', '--app-logo-thinking', '--brand-accents']) {
+  for (const name of ['--app-logo', '--app-logo-idle', '--app-logo-thinking', '--app-logo-adorner', '--brand-accents', '--hide-assistant-tagline']) {
     root.style.removeProperty(name);
   }
   for (const [name, value] of Object.entries(variables)) {
@@ -40,6 +40,34 @@ describe('brand logo', () => {
     expect(brandLogo()).toBe('acme.svg');
     expect(brandLogoIdle()).toBe('acme.svg');
     expect(brandLogoThinking()).toBe('acme-busy.gif');
+  });
+
+  it('has an adorner for the mark only when a theme names one', async () => {
+    await useTheme('dex');
+    expect(brandLogoAdorner()).withContext('dex').toBe('');
+
+    await useTheme('dex', { '--app-logo-adorner': 'adorner-santa-hat.svg' });
+    expect(brandLogoAdorner()).toBe('adorner-santa-hat.svg');
+
+    await useTheme('acme');
+    expect(brandLogoAdorner()).withContext('another theme').toBe('');
+  });
+
+  it('takes a logo path written as a CSS string, as a theme writes its assistant name', async () => {
+    await useTheme('acme', { '--app-logo': '"acme.svg"', '--app-logo-idle': "'acme.svg#blink'", '--app-logo-adorner': '"adorner-santa-hat.svg"' });
+
+    expect(brandLogo()).toBe('acme.svg');
+    expect(brandLogoIdle()).toBe('acme.svg#blink');
+    expect(brandLogoThinking()).toBe('acme.svg');
+    expect(brandLogoAdorner()).toBe('adorner-santa-hat.svg');
+  });
+
+  it('shows the assistant tagline unless a theme hides it', async () => {
+    await useTheme('dex');
+    expect(hideAssistantTagline()).toBeFalse();
+
+    await useTheme('acme', { '--hide-assistant-tagline': 'true' });
+    expect(hideAssistantTagline()).toBeTrue();
   });
 
   it('mirrors the brand accents switch onto <html>: on for Dex, off unless a theme asks for it', async () => {

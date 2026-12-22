@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 
-import { parseCssFlag, settings } from './settings';
+import { parseCssFlag, parseCssString, settings } from './settings';
 
 const root = document.documentElement;
 const readTheme = () => root.dataset['theme'] || 'dex';
@@ -10,7 +10,11 @@ const readFlag = (name: string) => parseCssFlag(getComputedStyle(root).getProper
 const accountHidden = signal(readFlag('--hide-account'));
 const sidebarHidden = signal(readFlag('--hide-sidebar'));
 const welcomeLogoHidden = signal(readFlag('--hide-welcome-logo'));
+const taglineHidden = signal(readFlag('--hide-assistant-tagline'));
 export const hideWelcomeLogo = welcomeLogoHidden.asReadonly();
+
+/** `--hide-assistant-tagline: true` in the theme: no "AI" after the assistant's name in the rail. */
+export const hideAssistantTagline = taglineHidden.asReadonly();
 
 /** The active daisyUI theme — `<html data-theme>`, set by the host (`AgentsUIOptions.Theme`) and followed when it changes at runtime. */
 export const brandTheme = theme.asReadonly();
@@ -18,11 +22,13 @@ export const brandTheme = theme.asReadonly();
 /** Display name of the assistant — `AgentsUIOptions.AssistantName` on the host, `Dex` by default. */
 export const assistantName = settings.assistant_name;
 
-// `--app-logo` is the still mark; `--app-logo-idle` and `--app-logo-thinking` are optional animated versions of it.
-const readAppLogo = (state = '') => getComputedStyle(root).getPropertyValue(`--app-logo${state}`).trim();
+// `--app-logo` is the still mark; `--app-logo-idle` and `--app-logo-thinking` are optional animated versions of it,
+// and `--app-logo-adorner` an optional image laid over all three. Each is an image path, bare or quoted.
+const readAppLogo = (state = '') => parseCssString(getComputedStyle(root).getPropertyValue(`--app-logo${state}`));
 const appLogo = signal(readAppLogo());
 const appLogoIdle = signal(readAppLogo('-idle'));
 const appLogoThinking = signal(readAppLogo('-thinking'));
+const appLogoAdorner = signal(readAppLogo('-adorner'));
 const themeLogo = computed(() => `${theme()}-logo.svg`);
 
 /** The mark at rest, shown beside finished replies: `--app-logo` in the theme, else its `{theme}-logo.svg`. */
@@ -33,6 +39,12 @@ export const brandLogoIdle = computed(() => appLogoIdle() || brandLogo());
 
 /** The mark while a reply is being written: `--app-logo-thinking`, else the mark at rest. */
 export const brandLogoThinking = computed(() => appLogoThinking() || brandLogo());
+
+/**
+ * A seasonal image laid over the mark wherever it shows, such as a Santa hat: `--app-logo-adorner` in the theme, and
+ * none without it. It is drawn on a canvas twice the mark and centred on it, so it never moves or resizes the mark.
+ */
+export const brandLogoAdorner = appLogoAdorner.asReadonly();
 
 /** `--hide-account: true` in the theme: no account anchor in the rail, and no guest bar or sign-in button. */
 export const hideAccount = accountHidden.asReadonly();
@@ -55,9 +67,11 @@ new MutationObserver(() => {
   appLogo.set(readAppLogo());
   appLogoIdle.set(readAppLogo('-idle'));
   appLogoThinking.set(readAppLogo('-thinking'));
+  appLogoAdorner.set(readAppLogo('-adorner'));
   accountHidden.set(readFlag('--hide-account'));
   sidebarHidden.set(readFlag('--hide-sidebar'));
   welcomeLogoHidden.set(readFlag('--hide-welcome-logo'));
+  taglineHidden.set(readFlag('--hide-assistant-tagline'));
   syncFavicon();
   syncBrandAccents();
 }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

@@ -20,6 +20,13 @@
  *   data-reftype   the type of record identified by data-refid (e.g. `ServicePickup`)
  *   data-category  the knowledge base category (a path such as `Acme/Faq`) new chats are limited to; none when left out
  *
+ * The page can also set these in its own CSS, on `:root` for instance:
+ *
+ *   --agents-widget-radius   corner radius of the floating panel (default `20px`)
+ *   --agents-widget-width    width of the drawer
+ *   --agents-widget-adorner  an image on the Dex host laid over the launcher, such as `adorner-santa-hat.svg`; it is
+ *                            drawn on a canvas twice the launcher and centred on it, so the launcher does not move
+ *
  * Page API, on `window.DexWidget` once the `dexwidget:ready` event has fired:
  *   open(), close(), toggle(), isOpen(), identify({ name })
  * and the `dexwidget:open` / `dexwidget:close` events. `identify` is an unverified display name, used when the visitor's
@@ -134,6 +141,12 @@
     '.icon{width:26px;height:26px}' +
     '.launcher .close,.launcher[aria-expanded="true"] .face{display:none}' +
     '.launcher[aria-expanded="true"] .close{display:block}' +
+    // The adorner: a canvas twice the launcher (56px) and centred on it. Hidden while the chat is open, when the
+    // launcher is the close button or is not shown at all.
+    '.adorner{position:fixed;z-index:2147483000;' + side + ':-8px;bottom:-8px;width:112px;height:112px;' +
+    'pointer-events:none;transition:transform .2s ease}' +
+    '.launcher:hover~.adorner{transform:scale(1.06)}' +
+    ':host([data-open]) .adorner{display:none}' +
     '.panel{bottom:88px;width:min(400px,calc(100vw - 40px));height:min(640px,calc(100vh - 108px));' +
     'border-radius:var(--agents-widget-radius,20px);overflow:hidden;background:#fff;box-shadow:0 12px 40px rgba(15,23,42,.18);' +
     'transform-origin:bottom ' + side + ';opacity:0;transform:translateY(12px) scale(.98);visibility:hidden;' +
@@ -149,8 +162,8 @@
     'opacity:1;transform:translateX(' + slideOut + ');transition:transform .22s ease,visibility 0s linear .22s}' +
     ':host([data-display="drawer"]) .panel.open{transform:none;transition:transform .22s ease}' +
     ':host([data-display="drawer"][data-open]) .launcher{display:none}}' +
-    '@media (prefers-reduced-motion:reduce){.launcher,.panel,.panel.open,:host([data-display="drawer"]) .panel,' +
-    ':host([data-display="drawer"]) .panel.open{transition:none}.launcher:hover{transform:none}}' +
+    '@media (prefers-reduced-motion:reduce){.launcher,.adorner,.panel,.panel.open,:host([data-display="drawer"]) .panel,' +
+    ':host([data-display="drawer"]) .panel.open{transition:none}.launcher:hover,.launcher:hover~.adorner{transform:none}}' +
     '</style>' +
     '<div class="panel" role="region"></div>' +
     '<button class="launcher" type="button" aria-expanded="false"><span class="face"></span>' + ICON_CLOSE + '</button>';
@@ -173,6 +186,44 @@
   logo.src = dexOrigin + basePath + '/' + (theme ? theme + '-logo.svg' : 'dex-logo.svg#blink');
   logo.addEventListener('error', showBubble, { once: true });
   face.appendChild(logo);
+
+  // A seasonal image over the launcher (a Santa hat, say), when the page asks for one in its own CSS:
+  // `--agents-widget-adorner: adorner-santa-hat.svg`, a path on the Dex host. Custom properties inherit into the
+  // shadow root, so the page's value is read off the host element.
+  let adornerSrc = '';
+  function syncAdorner() {
+    if (typeof getComputedStyle !== 'function') {
+      return;
+    }
+    const value = getComputedStyle(host).getPropertyValue('--agents-widget-adorner').trim().replace(/^["']|["']$/g, '').trim();
+    let src = '';
+    if (value) {
+      try {
+        const url = new URL(value, dexOrigin + basePath + '/');
+        src = /^https?:$/.test(url.protocol) ? url.href : '';
+      } catch (e) {
+        src = '';
+      }
+    }
+    if (src === adornerSrc) {
+      return;
+    }
+    adornerSrc = src;
+    const previous = root.querySelector('.adorner');
+    if (previous) {
+      previous.remove();
+    }
+    if (src) {
+      const adorner = document.createElement('img');
+      adorner.className = 'adorner';
+      adorner.alt = '';
+      adorner.setAttribute('aria-hidden', 'true');
+      adorner.src = src;
+      // An image that cannot be loaded is dropped, so no broken image sits over the launcher.
+      adorner.addEventListener('error', function () { adorner.remove(); }, { once: true });
+      root.appendChild(adorner);
+    }
+  }
 
   // ---- State ----------------------------------------------------------------------------------------------------
   /** @type {HTMLIFrameElement | null} */
@@ -385,6 +436,9 @@
 
   function mount() {
     document.body.appendChild(host);
+    // The page's stylesheets may still be loading when the widget mounts, so look again once they have.
+    syncAdorner();
+    window.addEventListener('load', syncAdorner);
     // Reopen on the next page of the site if the visitor left it open, and honour data-open.
     if (startOpen || remembered()) {
       setOpen(true, false);
