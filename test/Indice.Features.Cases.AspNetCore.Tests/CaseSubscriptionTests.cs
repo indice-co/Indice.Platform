@@ -314,13 +314,13 @@ public class CaseSubscriptionTests : IAsyncLifetime
         var subscribe = new { caseTypeCode = "T", subscribe = true };
 
         Assert.Equal(HttpStatusCode.OK, (await Send(Owner, HttpMethod.Post, "/my/cases", request)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Send(Officer, HttpMethod.Post, "/manage/cases", request, BasicRoleNames.CasesManager)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(Officer, HttpMethod.Post, "/manage/cases", request, BasicRoleNames.CasesUser)).StatusCode);
         // a system client creates cases, as before
         Assert.Equal(HttpStatusCode.OK, (await Send("", HttpMethod.Post, "/manage/cases", request)).StatusCode);
         Assert.Empty(await Subscriptions());
 
         var customerCaseId = await CreatedId(await Send(Owner, HttpMethod.Post, "/my/cases", subscribe));
-        var officerCaseId = await CreatedId(await Send(Officer, HttpMethod.Post, "/manage/cases", subscribe, BasicRoleNames.CasesManager));
+        var officerCaseId = await CreatedId(await Send(Officer, HttpMethod.Post, "/manage/cases", subscribe, BasicRoleNames.CasesUser));
 
         var subscriptions = await Subscriptions();
         Assert.Equal(2, subscriptions.Count);

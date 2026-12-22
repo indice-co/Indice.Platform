@@ -5,15 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.70.0]
 ### Added
-- Co-owners on the case details page: a card lists the co-owners of the case, each with their permission
-  (`Reader`, `Contributor`, `Owner`). Administrators see it on every case; other users see it once the case has a co-owner.
-  For administrators the card has a plus that opens the new "Add a co-owner" side pane (`case-customer-access;caseId=`), and
-  each co-owner has a pen that changes the permission in a dialog and a remove button that asks first. Nothing is saved
-  before it is confirmed, and every change ends with a toast.
-  Co-owners are picked with the contact search of the case type; a contact without a user id cannot be added.
-  Translation keys: `customerAccess.*`, `contactPermissions.*`, `breadcrumb.caseCustomerAccess`.
 - Comment notifications: `CasesUIOptions.CommentNotificationsEnabled` (off by default). Set it when the host sends notifications
   about new comments (`UseCommentNotifications` of the case server):
   ```csharp
@@ -23,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   button in its header. The bell is on while the user is subscribed to the case and has not muted it; a click subscribes or mutes,
   and ends with a toast. While the option is off neither is shown, and the subscription of the case is not requested.
   Translation keys: `cases.create.subscribe`, `caseDetails.subscription.*`, `toasts.caseSubscribed.body`, `toasts.caseUnsubscribed.body`.
+
+## [8.68.0]
+### Added
+- Co-owners on the case details page: a card lists the co-owners of the case, each with their permission
+  (`Reader`, `Contributor`, `Owner`). Administrators see it on every case; other users see it once the case has a co-owner.
+  For administrators the card has a plus that opens the new "Add a co-owner" side pane (`case-customer-access;caseId=`), and
+  each co-owner has a pen that changes the permission in a dialog and a remove button that asks first. Nothing is saved
+  before it is confirmed, and every change ends with a toast.
+  Co-owners are picked with the contact search of the case type; a contact without a user id cannot be added.
+  Translation keys: `customerAccess.*`, `contactPermissions.*`, `breadcrumb.caseCustomerAccess`.
 - Attachment scanning: `CasesUIOptions.AttachmentScanningEnabled` (off by default). Set it when the API scans the attachments
   (`AttachmentScanning.Enabled` of the case server):
   ```csharp
