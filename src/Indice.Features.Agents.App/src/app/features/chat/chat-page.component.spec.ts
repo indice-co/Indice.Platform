@@ -9,7 +9,7 @@ import {
   withInterceptors,
   withXhr,
 } from '@angular/common/http';
-import { Injectable, Provider, inject, provideZonelessChangeDetection } from '@angular/core';
+import { Injectable, Provider, WritableSignal, inject, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
@@ -26,6 +26,7 @@ import { KNOWLEDGE_CATEGORY } from '../../core/models/knowledge-category';
 import { ConversationsStore } from '../../core/services/conversations.store';
 import { DEX_API_BASE_URL, DexApiService } from '../../core/services/dex-api.service';
 import { ChatPageComponent } from './chat-page.component';
+import { pinColourScheme } from '../../../testing/colour-testing';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const API = 'https://dex.test';
@@ -262,15 +263,41 @@ describe('ChatPageComponent deep link startup', () => {
     expect(page().textContent).toContain('What can I help with?');
   });
 
-  it('shows the product disclaimer and the copyright notice under a new chat', async () => {
+  it('greets a new chat with the idle mark', async () => {
+    await open('/');
+    await harness.fixture.whenStable();
+
+    const mark = page().querySelector('h1')?.previousElementSibling;
+    expect(mark?.querySelector('img')?.getAttribute('src')).toBe('dex-logo.svg?blink#blink');
+    expect(mark?.querySelectorAll('img').length).withContext('no adorner unless the theme names one').toBe(1);
+  });
+
+  it('accents one word of the welcome heading without changing what it says', async () => {
+    await open('/');
+    await harness.fixture.whenStable();
+
+    const heading = page().querySelector('h1')!;
+    expect(heading.textContent?.trim()).toBe('What can I help with?');
+    const word = heading.querySelector('.dex-brand-word')!;
+    expect(word.textContent).toBe('help');
+    const unpin = pinColourScheme('light');
+    try {
+      expect(getComputedStyle(word).color).toBe('rgb(74, 104, 0)');
+      expect(getComputedStyle(heading).color).not.toBe('rgb(74, 104, 0)');
+      pinColourScheme('dark');
+      expect(getComputedStyle(word).color).withContext('on the dark page').toBe('rgb(200, 240, 49)');
+      expect(getComputedStyle(heading).color).withContext('on the dark page').toBe('rgb(236, 236, 238)');
+    } finally {
+      unpin();
+    }
+  });
+
+  it('shows the copyright notice and the product disclaimer on one line under a new chat', async () => {
     await open('/?uitheme=acme');
     await harness.fixture.whenStable();
 
     const lines = Array.from(page().querySelectorAll('footer p')).map((line) => line.textContent?.trim());
-    expect(lines).toEqual([
-      'Dex by Indice is AI and can make mistakes.',
-      `© ${new Date().getFullYear()} Indice. All rights reserved.`,
-    ]);
+    expect(lines).toEqual([`© ${new Date().getFullYear()} Indice. Dex by Indice is AI and can make mistakes.`]);
   });
 
   it('grounds every conversation the page creates on the knowledge category, after the reference is spent too', async () => {
@@ -305,5 +332,39 @@ describe('ChatPageComponent deep link startup', () => {
 
     expect(starters()).toEqual(['What can you help me with?', 'How do I pay?']);
     expect((TestBed.inject(DexApiService) as unknown as FakeDexApi).suggestionRequests).toEqual(['Acme/Faq']);
+  });
+
+  it('keeps the welcome heading and the composer in place when the starters arrive', async () => {
+    await open('/');
+    const starters = () => Array.from(page().querySelectorAll('.flex-wrap > button'));
+    await until(() => starters().length === 2, 'starters shown');
+    const chat = harness.fixture.debugElement.query(By.directive(ChatPageComponent)).componentInstance as unknown as {
+      examplePrompts: WritableSignal<string[]>;
+    };
+    const canvas = page().querySelector('.dex-canvas') as HTMLElement;
+    // A page as tall as a desktop window, whatever the size of the test browser.
+    canvas.parentElement!.style.height = '820px';
+    canvas.parentElement!.style.flex = 'none';
+    const heading = page().querySelector('h1')!;
+    const composer = page().querySelector('app-chat-composer')!.parentElement!;
+    const place = () => [heading, composer].map((element) => element.getBoundingClientRect().top);
+
+    // The starters are fetched, so the page first draws without them.
+    const fetched = chat.examplePrompts();
+    chat.examplePrompts.set([]);
+    await harness.fixture.whenStable();
+    expect(starters().length).toBe(0);
+    const before = place();
+    expect(canvas.scrollHeight).withContext('the welcome block fits the page').toBe(canvas.clientHeight);
+    expect(before[0] - canvas.getBoundingClientRect().top).withContext('and is centred, with room above it').toBeGreaterThan(60);
+
+    chat.examplePrompts.set(fetched);
+    await harness.fixture.whenStable();
+    expect(starters().length).toBe(2);
+    expect(place()).toEqual(before);
+    expect(starters()[0].getBoundingClientRect().top - composer.getBoundingClientRect().bottom)
+      .withContext('the starters sit right under the composer')
+      .toBe(16);
+    expect(canvas.scrollHeight).withContext('still without scrolling').toBe(canvas.clientHeight);
   });
 });

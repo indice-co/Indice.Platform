@@ -151,13 +151,17 @@
     <value>Γίνεται σύνδεση…</value>
   </data>
   <data name="chat.copyright" xml:space="preserve">
-    <value>© {{year}} Indice. Με επιφύλαξη παντός δικαιώματος.</value>
+    <value>© {{year}} Indice.</value>
   </data>
   <data name="chat.disclaimer" xml:space="preserve">
     <value>Το Dex της Indice είναι AI και μπορεί να κάνει λάθη.</value>
   </data>
   <data name="chat.hero" xml:space="preserve">
     <value>Πώς μπορώ να βοηθήσω;</value>
+  </data>
+  <data name="chat.heroAccent" xml:space="preserve">
+    <value>βοηθήσω</value>
+    <comment>The word of chat.hero that a theme with brand accents colours. It must appear in chat.hero exactly as written here.</comment>
   </data>
   <data name="chat.suggestedQuestions" xml:space="preserve">
     <value>Προτεινόμενες ερωτήσεις</value>
@@ -245,6 +249,12 @@
   </data>
   <data name="embed.closeChat" xml:space="preserve">
     <value>Κλείσιμο συνομιλίας</value>
+  </data>
+  <data name="embed.expandChat" xml:space="preserve">
+    <value>Μεγέθυνση συνομιλίας</value>
+  </data>
+  <data name="embed.shrinkChat" xml:space="preserve">
+    <value>Σμίκρυνση συνομιλίας</value>
   </data>
   <data name="errors.answerFailed" xml:space="preserve">
     <value>Ο βοηθός δεν μπόρεσε να ολοκληρώσει την απάντηση.</value>
@@ -439,7 +449,7 @@
     <value>Αναζήτηση συνομιλιών</value>
   </data>
   <data name="sidebar.tagline" xml:space="preserve">
-    <value>βοηθός γνώσης</value>
+    <value>AI</value>
   </data>
   <data name="sidebar.untitled" xml:space="preserve">
     <value>Συνομιλία χωρίς τίτλο</value>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Buddy</title>
+    <defs>
+        <linearGradient id="Sky" gradientUnits="userSpaceOnUse" x1="70" y1="50" x2="442" y2="462">
+            <stop offset="0" stop-color="#35C9FF"/>
+            <stop offset="0.38" stop-color="#5670FF"/>
+            <stop offset="0.7" stop-color="#8A5CFF"/>
+            <stop offset="1" stop-color="#F472D0"/>
+        </linearGradient>
+        <filter id="Lift" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1B1640" flood-opacity="0.28"/>
+        </filter>
+    </defs>
+    <circle id="Background" cx="256" cy="256" r="256" fill="url(#Sky)"/>
+    <!-- A lowercase d whose bowl is the face; the eyes are the slashes of the original Dex robot. -->
+    <g transform="translate(256 256) scale(1.1) translate(-256 -256)">
+        <g id="Letter" fill="#FFFFFF" filter="url(#Lift)">
+            <circle cx="256" cy="296" r="104"/>
+            <rect x="288" y="112" width="72" height="288" rx="36"/>
+        </g>
+        <path id="Eyes" d="M214 268L238 308M274 268L298 308" fill="none" stroke="#1B1640" stroke-width="21" stroke-linecap="round"/>
+    </g>
+</svg>

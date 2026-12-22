@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+    <title>Dex — Ribbon</title>
+    <defs>
+        <path id="Bowl" d="M172 142H226A114 114 0 0 1 226 370H172" fill="none" stroke-width="72" stroke-linecap="round"/>
+        <linearGradient id="BowlFill" gradientUnits="userSpaceOnUse" x1="150" y1="110" x2="350" y2="400">
+            <stop offset="0" stop-color="#6D5BFF"/>
+            <stop offset="0.5" stop-color="#B565FF"/>
+            <stop offset="1" stop-color="#FF7AD9"/>
+        </linearGradient>
+        <linearGradient id="BowlSheen" gradientUnits="userSpaceOnUse" x1="136" y1="106" x2="300" y2="300">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+            <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="StemFill" gradientUnits="userSpaceOnUse" x1="172" y1="178" x2="172" y2="406">
+            <stop offset="0" stop-color="#39D5FF"/>
+            <stop offset="1" stop-color="#2F6BFF"/>
+        </linearGradient>
+        <linearGradient id="StemSheen" gradientUnits="userSpaceOnUse" x1="136" y1="0" x2="208" y2="0">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.3"/>
+            <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+            <stop offset="1" stop-color="#0B0B12" stop-opacity="0.18"/>
+        </linearGradient>
+        <linearGradient id="FoldShadowDown" gradientUnits="userSpaceOnUse" x1="0" y1="178" x2="0" y2="250">
+            <stop offset="0" stop-color="#0B0B3A" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#0B0B3A" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="FoldShadowRight" gradientUnits="userSpaceOnUse" x1="208" y1="0" x2="276" y2="0">
+            <stop offset="0" stop-color="#2A0B4A" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="#2A0B4A" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="Sphere" cx="0.36" cy="0.3" r="0.8">
+            <stop offset="0" stop-color="#EFE6FF"/>
+            <stop offset="0.35" stop-color="#A78BFF"/>
+            <stop offset="0.75" stop-color="#6D4AFF"/>
+            <stop offset="1" stop-color="#4326C9"/>
+        </radialGradient>
+        <radialGradient id="Halo" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stop-color="#6D4AFF" stop-opacity="0.18"/>
+            <stop offset="1" stop-color="#6D4AFF" stop-opacity="0"/>
+        </radialGradient>
+        <!-- The ribbon's silhouette. The square closes the head's lower-left corner so the stem cannot show around the round end. -->
+        <mask id="BowlMask" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+            <use xlink:href="#Bowl" href="#Bowl" stroke="#FFFFFF"/>
+            <rect x="136" y="142" width="36" height="36" fill="#FFFFFF"/>
+        </mask>
+        <clipPath id="UpperHalf">
+            <rect width="512" height="256"/>
+        </clipPath>
+        <!-- Colour and sheen are each painted once through the silhouette, so overlapping pieces cannot double up. -->
+        <g id="BowlArt" mask="url(#BowlMask)">
+            <rect width="512" height="512" fill="url(#BowlFill)"/>
+            <rect width="512" height="512" fill="url(#BowlSheen)"/>
+        </g>
+    </defs>
+    <circle id="Background" cx="256" cy="256" r="256" fill="#0B0B12"/>
+    <circle cx="256" cy="256" r="230" fill="url(#Halo)"/>
+    <!-- One ribbon: the bowl runs under the stem at the foot and folds back over it at the head. -->
+    <g transform="translate(256 256) scale(1.12) translate(-256 -256)">
+    <use xlink:href="#BowlArt" href="#BowlArt"/>
+    <rect x="208" y="320" width="68" height="100" fill="url(#FoldShadowRight)" mask="url(#BowlMask)"/>
+    <g id="Stem">
+        <path d="M136 150H208V406H172A36 36 0 0 1 136 370Z" fill="url(#StemFill)"/>
+        <path d="M136 150H208V406H172A36 36 0 0 1 136 370Z" fill="url(#StemSheen)"/>
+    </g>
+    <g clip-path="url(#UpperHalf)">
+        <use xlink:href="#BowlArt" href="#BowlArt"/>
+    </g>
+    <rect x="136" y="178" width="72" height="72" fill="url(#FoldShadowDown)"/>
+    <circle id="Point" cx="256" cy="256" r="30" fill="url(#Sphere)"/>
+    </g>
+</svg>

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dex mark concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px clamp(16px, 4vw, 48px) 64px; background: #fafafb; color: #202124; font: 14px/1.45 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 44px 0 4px; font-size: 17px; }
+  p.hint { max-width: 84ch; margin: 0 0 20px; color: #666970; }
+  a { color: inherit; }
+  code, pre { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; }
+  code { color: #666970; }
+  img.mark { display: block; flex: none; border-radius: 9999px; object-fit: contain; }
+
+  /* A seasonal adorner is laid over a mark without moving or resizing it. The wrapper takes the mark's own box; the
+     adorner is drawn on a canvas twice that box and centred on it (see ../adorner-santa-hat.svg). The three knobs turn it
+     around the mark's centre, scale it about the point where it sits on the rim, and raise it along its own axis
+     (--adorner-raise is a share of the mark's size; the two factors are that axis, at the tilt the hat is drawn with). */
+  .adorned { position: relative; display: inline-flex; flex: none; }
+  .adorned::after { content: ''; position: absolute; inset: -50%; pointer-events: none;
+    background: var(--adorner, none) center / contain no-repeat;
+    transform: rotate(var(--adorner-turn, 0deg)) translate(calc(var(--adorner-raise, 0%) * -0.203), calc(var(--adorner-raise, 0%) * -0.457))
+      translate(-10.2%, -22.8%) scale(var(--adorner-scale, 1)) translate(10.2%, 22.8%); }
+
+  .marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 20px; border: 1px solid #e5e5e7; border-radius: 16px; background: #fff; }
+  .card__top { display: flex; align-items: center; gap: 16px; }
+  .card__name { margin: 0; font-size: 16px; }
+  .card__family { color: #666970; font-size: 12px; }
+  .card__idea { margin: 0; color: #3c3d42; }
+  .card__sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #f5f5f6; }
+  .card__sizes--dark { background: #17171c; }
+  .card__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: auto; }
+  .card__states { display: flex; gap: 20px; }
+  .state { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #666970; font-size: 12px; }
+  .button { padding: 6px 12px; border: 1px solid #d4d4d8; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+  .button:hover { border-color: #29292d; }
+  .button:focus-visible { outline: 2px solid #6d4aff; outline-offset: 2px; }
+
+  .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+  .picker__legend { float: left; width: 56px; padding: 0; font-weight: 600; }
+  .chip { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border: 1px solid #e5e5e7; border-radius: 999px; background: #fff; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip:has(input:checked) { border-color: #29292d; box-shadow: 0 0 0 1px #29292d; }
+  .chip:has(input:focus-visible) { outline: 2px solid #6d4aff; outline-offset: 2px; }
+  .chip__swatch { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+  .picker[hidden], .chip[hidden] { display: none; }
+  .chip--plain { padding-left: 12px; }
+  .chip--plain input { position: static; opacity: 1; pointer-events: auto; margin: 0; accent-color: #29292d; }
+  .knob { display: inline-flex; align-items: center; gap: 8px; }
+  .knob input { accent-color: #29292d; }
+  .picker output { color: #666970; }
+
+  /* The mock mirrors the app's theme tokens: every colour below is a daisyUI variable set from the picked look. */
+  .mock { --radius-box: 1rem; --radius-field: 0.6rem; --radius-selector: 1.2rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) 372px; align-items: end; gap: 24px; margin-top: 8px; padding: 24px; border-radius: 20px;
+    background: color-mix(in oklch, var(--color-base-300) 55%, var(--color-base-200)); color: var(--color-base-content); }
+  @media (max-width: 1040px) { .mock { grid-template-columns: minmax(0, 1fr); } }
+  .mock button { font: inherit; }
+  .muted { color: color-mix(in oklch, var(--color-base-content) 68%, transparent); }
+
+  .window { overflow: hidden; border: 1px solid var(--color-base-300); border-radius: 14px; background: var(--color-base-200); box-shadow: 0 10px 30px rgb(15 23 42 / 0.12); }
+  .window__tab { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--color-base-300); font-size: 12px; }
+  .app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 520px; }
+  @media (max-width: 640px) { .app { grid-template-columns: minmax(0, 1fr); } .rail { display: none !important; } }
+  .rail { display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; border-right: 1px solid var(--color-base-300); background: var(--sidebar-bg, var(--color-base-100)); font-size: 13px; }
+  /* The top-left corner of the sidebar, in the ways the Header picker offers: the name alone, the name with "AI", the
+     name over a one-line description, and the mark beside either of the last two. */
+  .rail__brand { display: flex; align-items: center; gap: 8px; padding: 2px 8px 10px; }
+  .rail__title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .rail__name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .rail__suffix { font-weight: 500; }
+  .rail__tagline { font-size: 11.5px; }
+  .mock:not([data-header^='mark']) .rail .adorned { display: none; }
+  .mock:not([data-header$='ai']) .rail__suffix { display: none; }
+  .mock:not([data-header$='tagline']) .rail__tagline { display: none; }
+  .rail__new { padding: 8px 10px; border: 1px solid var(--color-base-300); border-radius: var(--radius-field); background: var(--color-base-100); color: inherit; text-align: left; }
+  .rail__label { margin: 14px 8px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .rail__item { overflow: hidden; padding: 7px 8px; border-radius: var(--radius-field); text-overflow: ellipsis; white-space: nowrap; }
+  .rail__item[aria-current] { background: color-mix(in oklch, var(--color-primary) 10%, transparent); font-weight: 500; }
+  .rail__account { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 8px; }
+  .rail__avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-neutral); color: var(--color-neutral-content); font-size: 11px; font-weight: 600; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  .stage__hero { margin: 12px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  .stage__foot { margin: 28px 0 0; font-size: 12px; }
+  .composer { display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 18px; border: 1px solid var(--color-base-300); border-radius: min(calc(var(--radius-box) * 2), 2rem); background: var(--color-base-100); box-shadow: 0 1px 2px rgb(15 23 42 / 0.05); }
+  .stage .composer { width: 100%; max-width: 520px; margin-top: 22px; }
+  .composer__input { flex: 1; text-align: left; }
+  .send { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--color-primary); color: var(--color-primary-content); }
+  .prompts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+  .prompt { padding: 9px 14px; border: 1px solid var(--color-base-300); border-radius: calc(var(--radius-selector) * 1.25); background: var(--color-base-100); color: color-mix(in oklch, var(--color-base-content) 80%, transparent); font-size: 13px; }
+
+  .widget { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .panel { display: flex; flex-direction: column; width: 100%; height: 520px; overflow: hidden; border-radius: 20px; background: var(--color-base-200); box-shadow: 0 12px 40px rgb(15 23 42 / 0.18); }
+  .panel__bar { padding: 12px 16px; border-bottom: 1px solid var(--color-base-300); background: var(--color-base-100); font-weight: 600; }
+  .panel .composer { margin: 0 12px 12px; }
+  .thread { display: flex; flex: 1; flex-direction: column; gap: 14px; overflow: hidden; padding: 16px; }
+  .turn { display: flex; align-items: flex-start; gap: 10px; }
+  .turn p { margin: 0; }
+  .turn code { padding: 1px 5px; border-radius: 6px; background: color-mix(in oklch, var(--color-accent) 6%, transparent); color: var(--color-accent); }
+  .turn a { text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .turn--user { align-self: flex-end; max-width: 85%; padding: 9px 14px; border-radius: var(--radius-box); background: var(--user-message-bg, var(--color-primary)); color: var(--user-message-content, var(--color-primary-content)); }
+  .turn__sources { margin-top: 8px; font-size: 12px; }
+  .step { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-selector); background: var(--color-base-100); box-shadow: inset 0 0 0 1px var(--color-base-300); font-size: 13px; }
+  .step__dots { display: inline-flex; gap: 3px; }
+  .step__dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--color-primary); animation: step-dot 1.1s ease-in-out infinite; }
+  .step__dots i:nth-child(2) { animation-delay: 0.15s; }
+  .step__dots i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes step-dot { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .step__dots i { animation: none; } }
+  .launcher { width: 56px; height: 56px; overflow: hidden; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 6px 20px rgb(15 23 42 / 0.2), 0 1px 3px rgb(15 23 42 / 0.14); }
+  .launcher img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  /* Not in the app today: where a brand gradient could appear if the mark's colours are allowed into the UI. */
+  .mock[data-gradient] .send { background: var(--brand-gradient-action); color: var(--brand-action-content, #fff); }
+  .mock[data-gradient] .stage__accent { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mock[data-gradient] .stage .composer { border-color: transparent; background: linear-gradient(var(--color-base-100), var(--color-base-100)) padding-box, var(--brand-gradient) border-box; }
+  .mock[data-gradient] .step__dots i { background: var(--color-accent); }
+
+  .snippet { position: relative; max-width: 720px; margin-top: 16px; }
+  .snippet pre { overflow-x: auto; margin: 0; padding: 16px; border: 1px solid #e5e5e7; border-radius: 12px; background: #fff; line-height: 1.6; }
+  .snippet .button { position: absolute; top: 10px; right: 10px; }
+</style>
+</head>
+<body>
+<h1>Dex mark concepts</h1>
+<p class="hint">Nine marks instead of more recolours. Each is a full-bleed badge, cropped to a circle as in the app, shown at 56, 44, 32, 28 and 16 px on a light and a dark surface. The recolours of the current robot are in <a href="preview.html">preview.html</a>.</p>
+
+<h2>Flat faces</h2>
+<p class="hint">One shape in one colour, built from the eyes Dex already has. The colour and the state are part of the address: <code>concept-eyes.svg#mint</code> is the mint badge, <code>#mint-blink</code> is the idle state (it blinks at an uneven pace and now and then looks around or squints) and <code>#mint-thinking</code> reads from side to side. Without one the mark is still and in its own colour: lime, or ink for Slashes.</p>
+<div id="flat-marks" class="marks"></div>
+
+<h2>Earlier concepts</h2>
+<p class="hint">The letter, gradient and character directions from the first round.</p>
+<div id="marks" class="marks"></div>
+
+<h2>Try it in the app</h2>
+<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so the snippet below reproduces it, gradients aside. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; the snippet turns this on or off with <code>--brand-accents</code>. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written. <b>Christmas hat</b> lays a Santa hat over every mark without moving or resizing it; Tilt, Size and Raise (how far out it sits on the head) are there to tune the drawing, which is fixed in the file. <b>Header</b> tries ways for the top of the sidebar to say what Dex is; the app shows the first.</p>
+<fieldset class="picker" id="mark-picker"><legend class="picker__legend">Mark</legend></fieldset>
+<fieldset class="picker" id="colour-picker" hidden><legend class="picker__legend">Colour</legend></fieldset>
+<fieldset class="picker" id="look-picker"><legend class="picker__legend">Look</legend></fieldset>
+<fieldset class="picker"><legend class="picker__legend">Feel</legend>
+  <label class="chip chip--plain"><input type="checkbox" id="gradient"> Brand accents</label>
+  <label class="chip chip--plain"><input type="checkbox" id="adorner"> Christmas hat</label>
+</fieldset>
+<fieldset class="picker" id="adorner-knobs" hidden><legend class="picker__legend">Hat</legend>
+  <label class="knob">Tilt <input type="range" id="adorner-tilt" min="-60" max="0" step="1" value="-24"></label>
+  <label class="knob">Size <input type="range" id="adorner-size" min="70" max="130" step="1" value="100"></label>
+  <label class="knob">Raise <input type="range" id="adorner-raise" min="-20" max="15" step="1" value="0"></label>
+  <output id="adorner-readout"></output>
+</fieldset>
+<fieldset class="picker" id="header-picker"><legend class="picker__legend">Header</legend></fieldset>
+
+<div class="mock" id="mock">
+  <div class="window">
+    <div class="window__tab"><img class="mark js-mark" alt="" width="16" height="16"><span>Dex — knowledge assistant</span></div>
+    <div class="app">
+      <aside class="rail">
+        <div class="rail__brand">
+          <span class="adorned"><img class="mark js-mark" alt="" width="26" height="26"></span>
+          <span class="rail__title"><span class="rail__name">Dex<span class="rail__suffix muted"> AI</span></span><span class="rail__tagline muted">AI assistant</span></span>
+        </div>
+        <button type="button" class="rail__new">+ New chat</button>
+        <div class="rail__label muted">Recent</div>
+        <div class="rail__item" aria-current="true">Meal allowance in Germany</div>
+        <div class="rail__item">Onboarding checklist</div>
+        <div class="rail__item">Quarterly VAT deadlines</div>
+        <div class="rail__item">Reset my VPN token</div>
+        <div class="rail__account"><span class="rail__avatar">AD</span>Alex Demo</div>
+      </aside>
+      <section class="stage">
+        <span class="adorned"><img class="mark js-mark" alt="" width="52" height="52" data-state="blink"></span>
+        <h3 class="stage__hero">How can I <span class="stage__accent">help</span> today?</h3>
+        <div class="composer"><span class="composer__input muted">Ask anything…</span>
+          <button type="button" class="send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="prompts">
+          <button type="button" class="prompt">Summarise the travel policy</button>
+          <button type="button" class="prompt">Who approves my expenses?</button>
+          <button type="button" class="prompt">Draft a leave request</button>
+        </div>
+        <p class="stage__foot muted">Dex can make mistakes. Check important information.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="widget">
+    <div class="panel">
+      <div class="panel__bar">Dex</div>
+      <div class="thread">
+        <div class="turn turn--user">What's the daily meal allowance in Germany?</div>
+        <div class="turn">
+          <span class="adorned"><img class="mark js-mark" alt="Dex" width="32" height="32"></span>
+          <div>
+            <p>For trips to Germany it is <strong>€45 per day</strong>. Keep receipts above <code>€25</code> and attach them to the claim, as the <a href="#mock">travel policy</a> asks.</p>
+            <div class="turn__sources muted">Sources · 2</div>
+          </div>
+        </div>
+        <div class="turn turn--user">And for half days?</div>
+        <div class="turn">
+          <span class="adorned"><img class="mark js-mark" alt="Dex" width="32" height="32" data-state="thinking"></span>
+          <div class="step muted"><span class="step__dots"><i></i><i></i><i></i></span>Searching the knowledge base</div>
+        </div>
+      </div>
+      <div class="composer"><span class="composer__input muted">Reply…</span>
+        <button type="button" class="send" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <span class="adorned"><button type="button" class="launcher" aria-label="Widget launcher"><img class="js-mark" alt="" data-state="blink"></button></span>
+  </div>
+</div>
+
+<div class="snippet">
+  <pre id="snippet"></pre>
+  <button type="button" class="button" id="copy">Copy</button>
+</div>
+<p class="hint" style="margin-top:12px">Add the rule after the Dex themes in <code>src/styles.css</code>. It restates only what the look changes: the palette, the mark with its idle and thinking images, and the brand accents. Everything else, including the info, success, warning and error colours, still comes from the Dex rule above it. The rule pins the look's colour scheme, so Dex stops following the system's light or dark preference. The app has no gradients: where the mock shows one, the send arrow, the heading word and the composer border take the accent colour. The favicon and the widget launcher show <code>dex-logo.svg</code> itself, so replace that file to change them. The Christmas hat line turns the hat on in the app. The widget launcher sits on the embedding page, which asks for the hat in its own CSS with <code>--agents-widget-adorner</code>. The browser-tab icon is a single image, so it stays without a hat.</p>
+
+<script>
+  // fill/on: the badge and what sits on it. accent/accentDark: the same hue, dark or light enough to be text on a light or dark page.
+  const colours = [
+    { id: 'lime', name: 'Lime', fill: '#c8f031', on: '#17171c', accent: '#4a6800', accentDark: '#c8f031' },
+    { id: 'sun', name: 'Sun', fill: '#ffd23f', on: '#17171c', accent: '#8a5a00', accentDark: '#ffd23f' },
+    { id: 'coral', name: 'Coral', fill: '#ff6b4a', on: '#17171c', accent: '#c03a1c', accentDark: '#ff8266' },
+    { id: 'mint', name: 'Mint', fill: '#2dd4a7', on: '#17171c', accent: '#0a7559', accentDark: '#2dd4a7' },
+    { id: 'iris', name: 'Iris', fill: '#6d4aff', on: '#ffffff', accent: '#6d4aff', accentDark: '#a48bff' },
+    { id: 'ink', name: 'Ink', fill: '#17171c', on: '#ffffff', accent: '#29292d', accentDark: '#ececee', actionDark: ['#ececee', '#17171c'] },
+    { id: 'chalk', name: 'Chalk', fill: '#ffffff', on: '#17171c', accent: '#29292d', accentDark: '#ececee', actionLight: ['#17171c', '#ffffff'] },
+  ];
+
+  const marks = [
+    { id: 'eyes', name: 'Eyes', family: 'Flat face', flat: true, colour: 'lime', file: 'concept-eyes.svg', logo: 'logo-alternatives/concept-eyes.svg', look: 'paper',
+      idea: 'Just the two slash eyes of the current robot on one colour. The simplest of the three.' },
+    { id: 'smile', name: 'Smile', family: 'Flat face', flat: true, colour: 'lime', file: 'concept-eyes-smile.svg', logo: 'logo-alternatives/concept-eyes-smile.svg', look: 'paper',
+      idea: 'The eyes plus the robot\'s smile. Warmer and harder to mistake for anything but a face.' },
+    { id: 'dee', name: 'Dee', family: 'Flat face and monogram', flat: true, colour: 'lime', file: 'concept-eyes-dee.svg', logo: 'logo-alternatives/concept-eyes-dee.svg', look: 'paper',
+      idea: 'A head shaped like a D, flat on the left and round on the right, with the eyes cut into it. The colour sits on graphite.' },
+    { id: 'slashes', name: 'Slashes', family: 'Flat face, INDICE family', flat: true, colour: 'ink', file: 'concept-eyes-slashes.svg', logo: 'logo-alternatives/concept-eyes-slashes.svg', look: 'paper',
+      idea: 'The INDICE favicon with the red taken out: the same two cut slashes, moved to the centre and read as eyes. Ink on light pages, chalk on dark ones.' },
+    { id: 'ribbon', name: 'Ribbon', family: 'Monogram', file: 'concept-ribbon.svg', logo: 'logo-alternatives/concept-ribbon.svg', look: 'night',
+      idea: 'A D folded from one ribbon: under the stem at the foot, back over it at the head, with a point resting in the counter.' },
+    { id: 'buddy', name: 'Buddy', family: 'Monogram and character', file: 'concept-buddy.svg', logo: 'logo-alternatives/concept-buddy.svg', look: 'day',
+      idea: 'A lowercase d whose bowl is a face. The eyes are the two slashes of the original robot.' },
+    { id: 'orb', name: 'Orb', family: 'Abstract', file: 'concept-orb.svg', logo: 'logo-alternatives/concept-orb.svg', look: 'night',
+      idea: 'No letter and no robot, just a presence. Only the slash eyes carry over.' },
+    { id: 'index', name: 'Index', family: 'Monogram and name story', file: 'concept-index.svg', logo: 'logo-alternatives/concept-index.svg', look: 'lagoon',
+      idea: 'A D cut into three entries, like the lines of an index: INDEX, INDICE, DEX.' },
+    { id: 'visor', name: 'Visor', family: 'Character, evolved', file: 'concept-visor.svg', logo: 'logo-alternatives/concept-visor.svg', look: 'graphite',
+      idea: 'The current robot reduced to what survives at 28 px: head, ears, visor and slash eyes.' },
+    // The mark the app ships with: Slashes, lime unless its address says otherwise. It has no card of its own.
+    { id: 'current', name: 'Current', family: 'Baseline', flat: true, colour: 'lime', file: '../dex-logo.svg', logo: 'dex-logo.svg', look: 'paper',
+      idea: 'The mark the app ships with.' },
+  ];
+
+  const aurora = 'linear-gradient(120deg, #35c9ff, #5670ff 38%, #8a5cff 70%, #f472d0)';
+  const auroraAction = 'linear-gradient(135deg, #4f6bff, #8a5cff 55%, #d456b8)';
+  const iris = 'linear-gradient(120deg, #6d4aff, #a48bff)';
+  const irisAction = 'linear-gradient(135deg, #6d4aff, #8f6bff)';
+  const looks = [
+    { id: 'graphite', name: 'Graphite + Iris (previous)', scheme: 'light', gradientOn: false, gradient: iris, action: irisAction, tokens: {
+      '--color-base-100': '#ffffff', '--color-base-200': '#fafafb', '--color-base-300': '#e5e5e7', '--color-base-content': '#202124',
+      '--color-primary': '#29292d', '--color-primary-content': '#ffffff', '--color-secondary': '#666970', '--color-secondary-content': '#ffffff',
+      '--color-accent': '#6d4aff', '--color-accent-content': '#ffffff', '--color-neutral': '#29292d', '--color-neutral-content': '#ffffff',
+      '--sidebar-bg': '#f5f5f6', '--user-message-bg': '#efeff1', '--user-message-content': 'var(--color-base-content)' } },
+    { id: 'day', name: 'Aurora Day', scheme: 'light', gradientOn: true, gradient: aurora, action: auroraAction, tokens: {
+      '--color-base-100': '#ffffff', '--color-base-200': '#f6f7fc', '--color-base-300': '#e2e5f1', '--color-base-content': '#151829',
+      '--color-primary': '#1c1f36', '--color-primary-content': '#ffffff', '--color-secondary': '#5d6480', '--color-secondary-content': '#ffffff',
+      '--color-accent': '#6344f5', '--color-accent-content': '#ffffff', '--color-neutral': '#1c1f36', '--color-neutral-content': '#ffffff',
+      '--sidebar-bg': '#eff1f9', '--user-message-bg': '#e9ebff', '--user-message-content': 'var(--color-base-content)' } },
+    { id: 'night', name: 'Aurora Night', scheme: 'dark', gradientOn: true, gradient: aurora, action: auroraAction, tokens: {
+      '--color-base-100': '#17171f', '--color-base-200': '#0d0d13', '--color-base-300': '#2a2a37', '--color-base-content': '#ededf5',
+      '--color-primary': '#ededf5', '--color-primary-content': '#0d0d13', '--color-secondary': '#a0a3b5', '--color-secondary-content': '#0d0d13',
+      '--color-accent': '#a995ff', '--color-accent-content': '#0d0d13', '--color-neutral': '#2a2a37', '--color-neutral-content': '#ededf5',
+      '--sidebar-bg': '#111118', '--user-message-bg': '#23232f', '--user-message-content': 'var(--color-base-content)' } },
+    { id: 'lagoon', name: 'Lagoon', scheme: 'light', gradientOn: true, gradient: 'linear-gradient(120deg, #3ce0ff, #4f7cff 55%, #8a5cff)', action: 'linear-gradient(135deg, #0e8fb0, #3f6df2 60%, #7a52f0)', tokens: {
+      '--color-base-100': '#ffffff', '--color-base-200': '#f4f9fa', '--color-base-300': '#dce8ec', '--color-base-content': '#0f2029',
+      '--color-primary': '#10303d', '--color-primary-content': '#ffffff', '--color-secondary': '#557079', '--color-secondary-content': '#ffffff',
+      '--color-accent': '#0c6a84', '--color-accent-content': '#ffffff', '--color-neutral': '#10303d', '--color-neutral-content': '#ffffff',
+      '--sidebar-bg': '#ecf4f6', '--user-message-bg': '#e0f0f4', '--user-message-content': 'var(--color-base-content)' } },
+    { id: 'graphite-night', name: 'Graphite Night', scheme: 'dark', gradientOn: false, gradient: iris, action: irisAction, tokens: {
+      '--color-base-100': '#222226', '--color-base-200': '#18181b', '--color-base-300': '#34343a', '--color-base-content': '#ececee',
+      '--color-primary': '#ececee', '--color-primary-content': '#18181b', '--color-secondary': '#a3a3ab', '--color-secondary-content': '#18181b',
+      '--color-accent': '#a48bff', '--color-accent-content': '#18181b', '--color-neutral': '#34343a', '--color-neutral-content': '#ececee',
+      '--sidebar-bg': '#1c1c20', '--user-message-bg': '#2c2c31', '--user-message-content': 'var(--color-base-content)' } },
+  ];
+
+  const byId = (list, id) => list.find((item) => item.id === id);
+  // Neutral looks whose one accent is taken from the flat mark's colour.
+  looks.unshift(
+    { ...byId(looks, 'graphite'), id: 'paper', name: 'Graphite + mark colour', marked: true, gradientOn: true },
+    { ...byId(looks, 'graphite-night'), id: 'paper-night', name: 'Night + mark colour', marked: true, gradientOn: true });
+  const tokensOf = (look, colour) => !look.marked ? look.tokens : {
+    ...look.tokens,
+    '--color-accent': look.scheme === 'dark' ? colour.accentDark : colour.accent,
+    '--color-accent-content': look.scheme === 'dark' ? '#17171c' : '#ffffff',
+  };
+  const swatchOf = (tokens) => `conic-gradient(${tokens['--color-base-200']} 0 33%, ${tokens['--color-primary']} 0 66%, ${tokens['--color-accent']} 0)`;
+  // A flat mark takes its colour and state from the address: concept-eyes.svg#mint-blink.
+  const source = (mark, colour, state) => {
+    const fragment = mark.flat ? [colour?.id, state].filter(Boolean).join('-') : '';
+    // The query gives each colour and state its own copy of the file: a browser animates none of them otherwise.
+    return fragment ? `${mark.file}?${fragment}#${fragment}` : mark.file;
+  };
+
+  // The Christmas hat that ships with the app, and the tilt it is drawn with (the Tilt knob turns it away from that).
+  const hat = { file: '../adorner-santa-hat.svg', logo: 'adorner-santa-hat.svg', tilt: -24 };
+  // Ways for the top of the sidebar to say what Dex is. The app shows the first.
+  const headers = [
+    { id: 'ai', name: 'Dex AI (in the app)' },
+    { id: 'name', name: 'Dex' },
+    { id: 'tagline', name: 'Dex over "AI assistant"' },
+    { id: 'mark-ai', name: 'Mark + Dex AI' },
+    { id: 'mark-tagline', name: 'Mark + Dex over "AI assistant"' },
+  ];
+
+  const sizes = [56, 44, 32, 28, 16];
+  const states = [['', 'Still'], ['blink', 'Idle'], ['thinking', 'Thinking']];
+  const row = (mark, dark) => `<div class="card__sizes${dark ? ' card__sizes--dark' : ''}">${sizes.map((size) =>
+    `<img class="mark" src="${mark.file}" alt="" width="${size}" height="${size}">`).join('')}</div>`;
+  const card = (mark) => `
+    <figure class="card">
+      <div class="card__top"><img class="mark" src="${source(mark, null, 'blink')}" alt="${mark.name} mark" width="104" height="104">
+        <div><h3 class="card__name">${mark.name}</h3><div class="card__family">${mark.family}</div></div></div>
+      <p class="card__idea">${mark.idea}</p>
+      ${row(mark, false)}${row(mark, true)}
+      ${mark.flat ? `<div class="card__sizes">${colours.map((colour) =>
+        `<img class="mark" src="${source(mark, colour)}" alt="${colour.name}" title="${colour.name}" width="32" height="32">`).join('')}</div>
+      <div class="card__states">${states.map(([state, label]) =>
+        `<span class="state"><img class="mark" src="${source(mark, null, state)}" alt="" width="44" height="44">${label}</span>`).join('')}</div>` : ''}
+      <figcaption class="card__foot"><code>${mark.logo}</code><button type="button" class="button" data-try="${mark.id}">Try in the app</button></figcaption>
+    </figure>`;
+  const concepts = marks.filter((mark) => mark.id !== 'current');
+  document.getElementById('flat-marks').innerHTML = concepts.filter((mark) => mark.flat).map(card).join('');
+  document.getElementById('marks').innerHTML = concepts.filter((mark) => !mark.flat).map(card).join('');
+
+  const markPicker = document.getElementById('mark-picker');
+  const colourPicker = document.getElementById('colour-picker');
+  const lookPicker = document.getElementById('look-picker');
+  const gradient = document.getElementById('gradient');
+  const adorner = document.getElementById('adorner');
+  const adornerKnobs = document.getElementById('adorner-knobs');
+  const adornerTilt = document.getElementById('adorner-tilt');
+  const adornerSize = document.getElementById('adorner-size');
+  const adornerRaise = document.getElementById('adorner-raise');
+  const adornerReadout = document.getElementById('adorner-readout');
+  const headerPicker = document.getElementById('header-picker');
+  const mock = document.getElementById('mock');
+  const snippet = document.getElementById('snippet');
+
+  headerPicker.insertAdjacentHTML('beforeend', headers.map((header) =>
+    `<label class="chip chip--plain"><input type="radio" name="header" value="${header.id}"> ${header.name}</label>`).join(''));
+
+  markPicker.insertAdjacentHTML('beforeend', marks.map((mark) =>
+    `<label class="chip"><input type="radio" name="mark" value="${mark.id}"><img class="mark" src="${mark.file}" alt="" width="24" height="24">${mark.name}</label>`).join(''));
+  colourPicker.insertAdjacentHTML('beforeend', colours.map((colour) =>
+    `<label class="chip"><input type="radio" name="colour" value="${colour.id}"><span class="chip__swatch" style="background:${colour.fill}"></span>${colour.name}</label>`).join(''));
+  lookPicker.insertAdjacentHTML('beforeend', looks.map((look) =>
+    `<label class="chip"${look.marked ? ' data-marked' : ''}><input type="radio" name="look" value="${look.id}"><span class="chip__swatch"></span>${look.name}</label>`).join(''));
+
+  const picked = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
+  const pick = (name, value) => {
+    const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (input) input.checked = true;
+    return Boolean(input);
+  };
+
+  function render() {
+    const mark = byId(marks, picked('mark'));
+    const colour = byId(colours, picked('colour'));
+    // The colour axis and the looks that follow it only exist for flat marks.
+    colourPicker.hidden = !mark.flat;
+    for (const chip of lookPicker.querySelectorAll('[data-marked]')) chip.hidden = !mark.flat;
+    if (!mark.flat && byId(looks, picked('look')).marked) {
+      pick('look', mark.look);
+      gradient.checked = byId(looks, mark.look).gradientOn;
+    }
+    const look = byId(looks, picked('look'));
+    const tokens = tokensOf(look, colour);
+    const accent = tokens['--color-accent'];
+    const [action, actionContent] = look.marked
+      ? (look.scheme === 'dark' ? colour.actionDark : colour.actionLight) || [colour.fill, colour.on]
+      : [look.action, '#ffffff'];
+    for (const [token, value] of Object.entries(tokens)) mock.style.setProperty(token, value);
+    mock.style.setProperty('--brand-gradient', look.marked ? `linear-gradient(${accent}, ${accent})` : look.gradient);
+    mock.style.setProperty('--brand-gradient-action', action);
+    mock.style.setProperty('--brand-action-content', actionContent);
+    mock.style.colorScheme = look.scheme;
+    mock.toggleAttribute('data-gradient', gradient.checked);
+    for (const image of document.querySelectorAll('.js-mark')) image.src = source(mark, colour, image.dataset.state);
+    for (const chip of lookPicker.querySelectorAll('.chip')) {
+      chip.querySelector('.chip__swatch').style.background = swatchOf(tokensOf(byId(looks, chip.querySelector('input').value), colour));
+    }
+
+    // The Christmas hat is an overlay on every mark but the tab icon, which is a single image file.
+    const tilt = Number(adornerTilt.value);
+    const size = Number(adornerSize.value);
+    const raise = Number(adornerRaise.value);
+    const asDrawn = tilt === hat.tilt && size === 100 && raise === 0;
+    adornerKnobs.hidden = !adorner.checked;
+    if (adorner.checked) mock.style.setProperty('--adorner', `url(${hat.file})`);
+    else mock.style.removeProperty('--adorner');
+    mock.style.setProperty('--adorner-turn', `${tilt - hat.tilt}deg`);
+    mock.style.setProperty('--adorner-scale', String(size / 100));
+    mock.style.setProperty('--adorner-raise', `${raise}%`);
+    adornerReadout.textContent = `Tilt ${tilt}°, size ${size}%, raised ${raise}%${asDrawn ? ' (as drawn)' : ''}`;
+    mock.dataset.header = picked('header');
+
+    // The rule that makes the app look like the mock. The app's Dex themes are plain `[data-theme]` rules, so this is one
+    // too: placed after them it wins, where a daisyUI theme plugin block (layered) would lose to them. It has to restate
+    // everything the shared Dex rule sets that the mock shows differently: the mark's idle and thinking images, and the
+    // brand accents. The app's send arrow is one colour, so a gradient look hands it the accent.
+    const logo = mark.flat ? `${mark.logo}#${colour.id}` : mark.logo;
+    const declarations = {
+      ...tokens,
+      '--app-logo': logo,
+      '--app-logo-idle': mark.flat ? `${logo}-blink` : logo,
+      '--app-logo-thinking': mark.flat ? `${logo}-thinking` : logo,
+      '--brand-accents': String(gradient.checked),
+      ...(gradient.checked && {
+        '--brand-bg': look.marked ? action : 'var(--color-accent)',
+        '--brand-content': look.marked ? actionContent : 'var(--color-accent-content)',
+      }),
+    };
+    snippet.textContent = [
+      `/* ${look.name} with the ${mark.name} mark${mark.flat ? ` in ${colour.name.toLowerCase()}` : ''}. Add after the Dex themes in src/styles.css. */`,
+      `[data-theme='dex'] {`,
+      `  color-scheme: ${look.scheme};`,
+      ``,
+      ...Object.entries(declarations).map(([name, value]) => `  ${name}: ${value};`),
+      ...(adorner.checked ? [`  --app-logo-adorner: ${hat.logo};`] : []),
+      `}`,
+    ].join('\n');
+    const hatState = !adorner.checked ? '' : asDrawn ? '&hat' : `&hat=${tilt},${size},${raise}`;
+    const headerState = picked('header') === headers[0].id ? '' : `&header=${picked('header')}`;
+    history.replaceState(null, '', `#mark=${mark.id}&look=${look.id}${mark.flat ? `&colour=${colour.id}` : ''}${gradient.checked ? '&gradient' : ''}${hatState}${headerState}`);
+  }
+
+  function choose(markId, lookId, gradientOn, colourId) {
+    pick('mark', markId) || pick('mark', marks[0].id);
+    pick('colour', colourId) || picked('colour') || pick('colour', byId(marks, picked('mark')).colour) || pick('colour', colours[0].id);
+    pick('look', lookId) || pick('look', byId(marks, picked('mark')).look);
+    gradient.checked = gradientOn ?? byId(looks, picked('look')).gradientOn;
+    render();
+  }
+
+  markPicker.addEventListener('change', render);
+  colourPicker.addEventListener('change', render);
+  gradient.addEventListener('change', render);
+  adorner.addEventListener('change', render);
+  adornerTilt.addEventListener('input', render);
+  adornerSize.addEventListener('input', render);
+  adornerRaise.addEventListener('input', render);
+  headerPicker.addEventListener('change', render);
+  lookPicker.addEventListener('change', () => choose(picked('mark'), picked('look')));
+  document.addEventListener('click', (event) => {
+    const id = event.target.closest('[data-try]')?.dataset.try;
+    if (!id) return;
+    choose(id, byId(marks, id).look, undefined, byId(marks, id).colour);
+    mock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.getElementById('copy').addEventListener('click', async (event) => {
+    try {
+      await navigator.clipboard.writeText(snippet.textContent);
+      event.target.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(snippet);
+      event.target.textContent = 'Selected, press Ctrl+C';
+    }
+    setTimeout(() => (event.target.textContent = 'Copy'), 1600);
+  });
+
+  const state = new URLSearchParams(location.hash.slice(1));
+  adorner.checked = state.has('hat');
+  const [savedTilt, savedSize, savedRaise] = (state.get('hat') || '').split(',');
+  if (savedTilt && savedSize) {
+    adornerTilt.value = savedTilt;
+    adornerSize.value = savedSize;
+    adornerRaise.value = savedRaise || 0;
+  }
+  pick('header', state.get('header')) || pick('header', headers[0].id);
+  choose(state.get('mark'), state.get('look'), state.has('look') ? state.has('gradient') : undefined, state.get('colour'));
+</script>
+</body>
+</html>

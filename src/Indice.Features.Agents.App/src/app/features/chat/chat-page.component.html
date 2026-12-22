@@ -1,12 +1,16 @@
 <div class="@container flex h-full min-w-0 flex-col bg-base-200">
   @if (isEmptySession()) {
     <div class="dex-canvas dex-scroll flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-5 @lg:px-6">
-      <div class="my-auto flex w-full max-w-3xl shrink-0 flex-col items-center pb-[min(5dvh,3rem)] text-center">
+      <!-- The welcome block is centred between two spacers that share the free height. The starters are fetched, so
+           they are drawn inside the lower spacer: the heading and the composer stay put when they arrive. -->
+      <div class="flex-1" aria-hidden="true"></div>
+      <div class="flex w-full max-w-3xl shrink-0 flex-col items-center text-center">
         @if (!hideWelcomeLogo()) {
-          <img [src]="logo()" alt="" class="mb-3 size-11 rounded-full object-contain @lg:size-13" />
+          <app-brand-mark state="idle" class="mb-3 size-11 @lg:size-13" />
         }
         <h1 class="text-[clamp(1.5rem,6cqi,2rem)] leading-tight font-semibold tracking-tight text-balance text-base-content">
-          {{ 'chat.hero' | translate }}
+          @let hero = heroParts('chat.hero' | translate, 'chat.heroAccent' | translate);
+          {{ hero.before }}<span class="dex-brand-word">{{ hero.accent }}</span>{{ hero.after }}
         </h1>
         <div class="mt-5 w-full @lg:mt-6">
           <app-chat-composer
@@ -18,28 +22,27 @@
             (stop)="stop()"
           />
         </div>
-        <div class="mt-4 flex w-full flex-wrap justify-center gap-2 empty:hidden">
-          @for (prompt of examplePrompts(); track prompt) {
-            <button
-              type="button"
-              class="flex min-h-11 min-w-0 max-w-full items-center gap-3 rounded-[calc(var(--radius-selector)*1.25)]
-                     border border-base-300 bg-base-100 px-3.5 py-2 text-start text-sm text-base-content/80
-                     transition hover:border-primary/40 hover:text-base-content focus-visible:outline-primary"
-              (click)="send(prompt)"
-            >
-              <span class="[overflow-wrap:anywhere]">{{ prompt }}</span>
-              <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 text-base-content/55" aria-hidden="true">
-                <path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-          }
-        </div>
+      </div>
+      <div class="flex w-full max-w-3xl flex-[1_1_min(5dvh,3rem)] flex-wrap content-start justify-center gap-2 pt-4">
+        @for (prompt of examplePrompts(); track prompt) {
+          <button
+            type="button"
+            class="flex min-h-11 min-w-0 max-w-full items-center gap-3 rounded-[calc(var(--radius-selector)*1.25)]
+                   border border-base-300 bg-base-100 px-3.5 py-2 text-start text-sm text-base-content/80
+                   transition hover:border-primary/40 hover:text-base-content focus-visible:outline-primary"
+            (click)="send(prompt)"
+          >
+            <span class="[overflow-wrap:anywhere]">{{ prompt }}</span>
+            <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 text-base-content/55" aria-hidden="true">
+              <path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        }
       </div>
     </div>
     <!-- The product-fixed disclaimer appears only on the blank slate. -->
     <footer class="shrink-0 px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-xs text-base-content/65 [overflow-wrap:anywhere]">
-      <p>{{ 'chat.disclaimer' | translate }}</p>
-      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }}</p>
+      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }} {{ 'chat.disclaimer' | translate }}</p>
     </footer>
   } @else {
     <div class="min-h-0 flex-1">

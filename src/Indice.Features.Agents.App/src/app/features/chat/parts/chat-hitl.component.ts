@@ -38,7 +38,7 @@ import { HitlRequest } from './part-contracts';
         </label>
         <button
           type="button"
-          class="btn btn-circle btn-primary size-9 shrink-0 shadow-none pointer-coarse:size-11
+          class="dex-brand-send btn btn-circle btn-primary size-9 shrink-0 shadow-none pointer-coarse:size-11
                  disabled:bg-base-200 disabled:text-base-content/35"
           [attr.aria-label]="'hitl.sendAnswer' | translate"
           [title]="'hitl.sendAnswer' | translate"

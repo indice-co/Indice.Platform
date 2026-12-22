@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, effect, inject } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
 import { KNOWLEDGE_CATEGORY, isSameCategory } from '../models/knowledge-category';
@@ -16,6 +16,15 @@ export interface WidgetMessage {
 export interface WidgetTopic {
   refId: string | null;
   refType: string | null;
+}
+
+/** How the hosting page lays the frame out: a full-height drawer at its side, or a floating panel. */
+export type WidgetDisplayMode = 'drawer' | 'panel';
+
+/** The frame's current layout, and whether the visitor can switch it (not on a phone, where both fill the screen). */
+export interface WidgetDisplay {
+  mode: WidgetDisplayMode;
+  resizable: boolean;
 }
 
 /** The chat the frame had open, kept so the next page of the hosting site resumes it. */
@@ -53,6 +62,10 @@ export class EmbedBridgeService {
 
   /** The hosting page's topic, read before the chat page drops `refid`/`reftype` from the address. */
   readonly topic: WidgetTopic = readTopic();
+
+  private readonly currentDisplay = signal<WidgetDisplay | null>(null);
+  /** How the hosting page shows the frame, once it has said (its `display` answer to `ready`, and on every change). */
+  readonly display = this.currentDisplay.asReadonly();
 
   /** The parent origin this frame talks to, once known. */
   private parentOrigin: string | null = this.framed ? guessParentOrigin(this.origins) : null;
@@ -98,6 +111,11 @@ export class EmbedBridgeService {
   /** Ask the hosting page to collapse the panel (the header × or Escape inside the frame). */
   close(): void {
     this.post('close');
+  }
+
+  /** Ask the hosting page to show the frame as the drawer or the floating panel (the header's expand / shrink button). */
+  setDisplay(mode: WidgetDisplayMode): void {
+    this.post('display', mode);
   }
 
   /**
@@ -150,6 +168,13 @@ export class EmbedBridgeService {
         this.guest.displayName = (event.data.payload as { name?: string } | undefined)?.name;
         this.markConfigured();
         break;
+      case 'display': {
+        const payload = event.data.payload as Partial<WidgetDisplay> | null | undefined;
+        if (payload?.mode === 'drawer' || payload?.mode === 'panel') {
+          this.currentDisplay.set({ mode: payload.mode, resizable: payload.resizable === true });
+        }
+        break;
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMarkdown } from 'ngx-markdown';
 
 import { ChatMessagePartComponent } from './chat-message-part.component';
+import { pinColourScheme } from '../../../testing/colour-testing';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   CALLOUT_MEDIA_TYPE,
@@ -104,6 +105,35 @@ describe('ChatMessagePartComponent', () => {
       expect(bubble).toContain('leading-relaxed');
       expect(bubble).not.toContain('border-base-300');
       expect(bubble).not.toContain('shadow-sm');
+    });
+
+    it('sets prose at the size of the other message text, with inline code and link underlines in the accent', async () => {
+      const unpin = pinColourScheme('light');
+      try {
+        const host = render({
+          contentType: 'text/markdown',
+          value: 'Call `UseMessagesUI` as the [guide](https://example.com/guide) says.\n\n# Title',
+        });
+        await fixture.whenStable();
+        const prose = host.querySelector('.markdown')!;
+        const text = getComputedStyle(prose);
+        expect(text.fontSize).toBe('15.2px');
+        expect(parseFloat(text.lineHeight) / 15.2).withContext('line spacing').toBeCloseTo(1.625, 2);
+        expect(parseFloat(getComputedStyle(prose.querySelector('h1')!).lineHeight) / 24)
+          .withContext('headings stay tight')
+          .toBeCloseTo(1.3, 2);
+
+        const code = getComputedStyle(prose.querySelector('code')!);
+        expect(code.color).toBe('rgb(74, 104, 0)');
+        expect(parseFloat(code.fontSize)).toBeLessThan(15.2);
+
+        const link = getComputedStyle(prose.querySelector('a')!);
+        expect(link.color).withContext('a link keeps the text colour').toBe(text.color);
+        expect(link.textDecorationLine).toBe('underline');
+        expect(link.textDecorationColor).toBe('rgb(74, 104, 0)');
+      } finally {
+        unpin();
+      }
     });
 
     it('keeps the same prose presentation across message parts', () => {
