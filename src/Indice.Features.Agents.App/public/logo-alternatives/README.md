@@ -123,7 +123,7 @@ How far the eyes travel is set per file by two variables on `#Art`: `--look` for
 | Control | What it does |
 |---|---|
 | Mark | Any of the nine marks, or the mark the app ships with. |
-| Colour | The colour of a flat mark. Hidden for the other marks. |
+| Colour | The colour of a flat mark, the shipped mark included. Hidden for the other marks. |
 | Look | A theme palette (see below). |
 | Brand accents | Puts the mark's colour on the send button, a headline word and the composer border. The app does the same for a theme that sets `--brand-accents: true`. |
 
@@ -137,7 +137,7 @@ How far the eyes travel is set per file by two variables on `#Art`: `--look` for
 | Lagoon | Light | Teal neutrals with a cyan to violet gradient. |
 | Graphite Night | Dark | That previous theme, inverted. |
 
-The page prints the `dex` theme block for the current selection, ready to paste over the matching lines in `src/styles.css`. The selection is kept in the address, so a combination can be shared, for example `concepts.html#mark=slashes&look=paper-night&colour=chalk&gradient`.
+The page prints a `[data-theme='dex']` rule for the current selection, to add after the Dex themes in `src/styles.css`. It is a plain rule like the app's own Dex themes, so it overrides them; a daisyUI theme plugin block would not, because plugin themes are layered. The rule carries the palette, the mark with its idle and thinking images, and the brand accents switch, and it pins the look's colour scheme. Where the mock shows a gradient, the app uses the accent colour. The selection is kept in the address, so a combination can be shared, for example `concepts.html#mark=slashes&look=paper-night&colour=chalk&gradient`.
 
 ## What was checked
 

@@ -120,7 +120,7 @@
 <div id="marks" class="marks"></div>
 
 <h2>Try it in the app</h2>
-<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so what you see is what the snippet below produces. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; in the app a theme turns this on with <code>--brand-accents: true</code>, which the snippet does not include. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
+<p class="hint">Pick a mark and a look. The mock uses the same theme variables as the app, so the snippet below reproduces it, gradients aside. <b>Brand accents</b> puts the mark's colour on the send button, a headline word and the composer border; the snippet turns this on or off with <code>--brand-accents</code>. A flat mark idles on the welcome screen and the launcher, stays still beside finished replies and thinks beside the reply being written.</p>
 <fieldset class="picker" id="mark-picker"><legend class="picker__legend">Mark</legend></fieldset>
 <fieldset class="picker" id="colour-picker" hidden><legend class="picker__legend">Colour</legend></fieldset>
 <fieldset class="picker" id="look-picker"><legend class="picker__legend">Look</legend></fieldset>
@@ -188,7 +188,7 @@
   <pre id="snippet"></pre>
   <button type="button" class="button" id="copy">Copy</button>
 </div>
-<p class="hint" style="margin-top:12px">Paste over the matching lines of the <code>dex</code> theme in <code>src/styles.css</code>. The favicon is <code>dex-logo.png</code> and the widget launcher shows <code>dex-logo.svg</code>, so replace those two files too. To give the mark its states, also set <code>--app-logo-idle</code> and <code>--app-logo-thinking</code>, for example to the same file with <code>#blink</code> and <code>#thinking</code>.</p>
+<p class="hint" style="margin-top:12px">Add the rule after the Dex themes in <code>src/styles.css</code>. It restates only what the look changes: the palette, the mark with its idle and thinking images, and the brand accents. Everything else, including the info, success, warning and error colours, still comes from the Dex rule above it. The rule pins the look's colour scheme, so Dex stops following the system's light or dark preference. The app has no gradients: where the mock shows one, the send arrow, the heading word and the composer border take the accent colour. The favicon and the widget launcher show <code>dex-logo.svg</code> itself, so replace that file to change them.</p>
 
 <script>
   // fill/on: the badge and what sits on it. accent/accentDark: the same hue, dark or light enough to be text on a light or dark page.
@@ -221,8 +221,9 @@
       idea: 'A D cut into three entries, like the lines of an index: INDEX, INDICE, DEX.' },
     { id: 'visor', name: 'Visor', family: 'Character, evolved', file: 'concept-visor.svg', logo: 'logo-alternatives/concept-visor.svg', look: 'graphite',
       idea: 'The current robot reduced to what survives at 28 px: head, ears, visor and slash eyes.' },
-    { id: 'current', name: 'Current', family: 'Baseline', file: '../dex-logo.svg', logo: 'dex-logo.svg', look: 'graphite',
-      idea: 'Today\'s mark, for reference.' },
+    // The mark the app ships with: Slashes, lime unless its address says otherwise. It has no card of its own.
+    { id: 'current', name: 'Current', family: 'Baseline', flat: true, colour: 'lime', file: '../dex-logo.svg', logo: 'dex-logo.svg', look: 'paper',
+      idea: 'The mark the app ships with.' },
   ];
 
   const aurora = 'linear-gradient(120deg, #35c9ff, #5670ff 38%, #8a5cff 70%, #f472d0)';
@@ -290,8 +291,9 @@
         `<span class="state"><img class="mark" src="${source(mark, null, state)}" alt="" width="44" height="44">${label}</span>`).join('')}</div>` : ''}
       <figcaption class="card__foot"><code>${mark.logo}</code><button type="button" class="button" data-try="${mark.id}">Try in the app</button></figcaption>
     </figure>`;
-  document.getElementById('flat-marks').innerHTML = marks.filter((mark) => mark.flat).map(card).join('');
-  document.getElementById('marks').innerHTML = marks.filter((mark) => !mark.flat && mark.id !== 'current').map(card).join('');
+  const concepts = marks.filter((mark) => mark.id !== 'current');
+  document.getElementById('flat-marks').innerHTML = concepts.filter((mark) => mark.flat).map(card).join('');
+  document.getElementById('marks').innerHTML = concepts.filter((mark) => !mark.flat).map(card).join('');
 
   const markPicker = document.getElementById('mark-picker');
   const colourPicker = document.getElementById('colour-picker');
@@ -341,19 +343,28 @@
       chip.querySelector('.chip__swatch').style.background = swatchOf(tokensOf(byId(looks, chip.querySelector('input').value), colour));
     }
 
+    // The rule that makes the app look like the mock. The app's Dex themes are plain `[data-theme]` rules, so this is one
+    // too: placed after them it wins, where a daisyUI theme plugin block (layered) would lose to them. It has to restate
+    // everything the shared Dex rule sets that the mock shows differently: the mark's idle and thinking images, and the
+    // brand accents. The app's send arrow is one colour, so a gradient look hands it the accent.
     const logo = mark.flat ? `${mark.logo}#${colour.id}` : mark.logo;
-    const lines = Object.entries({ ...tokens, '--app-logo': logo }).map(([token, value]) => `  ${token}: ${value};`);
+    const declarations = {
+      ...tokens,
+      '--app-logo': logo,
+      '--app-logo-idle': mark.flat ? `${logo}-blink` : logo,
+      '--app-logo-thinking': mark.flat ? `${logo}-thinking` : logo,
+      '--brand-accents': String(gradient.checked),
+      ...(gradient.checked && {
+        '--brand-bg': look.marked ? action : 'var(--color-accent)',
+        '--brand-content': look.marked ? actionContent : 'var(--color-accent-content)',
+      }),
+    };
     snippet.textContent = [
-      `/* ${look.name} with the ${mark.name} mark${mark.flat ? ` in ${colour.name.toLowerCase()}` : ''} */`,
-      `@plugin 'daisyui/theme' {`,
-      `  name: 'dex';`,
+      `/* ${look.name} with the ${mark.name} mark${mark.flat ? ` in ${colour.name.toLowerCase()}` : ''}. Add after the Dex themes in src/styles.css. */`,
+      `[data-theme='dex'] {`,
       `  color-scheme: ${look.scheme};`,
       ``,
-      ...lines,
-      ``,
-      look.scheme === 'dark'
-        ? `  /* The semantic colours (info, success, warning, error) are tuned for white and need lighter values here. */`
-        : `  /* Semantic colours, radii and --border stay as they are. */`,
+      ...Object.entries(declarations).map(([name, value]) => `  ${name}: ${value};`),
       `}`,
     ].join('\n');
     history.replaceState(null, '', `#mark=${mark.id}&look=${look.id}${mark.flat ? `&colour=${colour.id}` : ''}${gradient.checked ? '&gradient' : ''}`);
