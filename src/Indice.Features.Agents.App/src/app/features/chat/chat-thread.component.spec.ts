@@ -147,7 +147,7 @@ describe('ChatThreadComponent', () => {
     const host = render([assistant([part('text/markdown', 'Done.')])]);
 
     const marks = Array.from(host.querySelectorAll('img')).map((mark) => mark.getAttribute('src'));
-    expect(marks).toEqual(['dex-logo.svg', 'dex-logo.svg#thinking']);
+    expect(marks).toEqual(['dex-logo.svg', 'dex-logo.svg?thinking#thinking']);
   });
 
   it('colours the progress dots of the step chip with the accent', () => {

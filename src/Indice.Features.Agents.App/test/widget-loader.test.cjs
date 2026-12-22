@@ -212,7 +212,7 @@ test('lays the image the page names in --agents-widget-adorner over the launcher
 });
 
 test('puts the idle Dex mark on the launcher, or the logo of the theme it was given', () => {
-  assert.equal(loadWidget({}).launcherLogo, 'https://dex.test/chat/dex-logo.svg#blink');
+  assert.equal(loadWidget({}).launcherLogo, 'https://dex.test/chat/dex-logo.svg?blink#blink');
   assert.equal(loadWidget({ theme: 'acme' }).launcherLogo, 'https://dex.test/chat/acme-logo.svg');
 });
 

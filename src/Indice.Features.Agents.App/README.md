@@ -28,9 +28,11 @@ A theme chooses its mark with three variables in its `[data-theme]` rule. Use a 
 | `--app-logo-idle` | The welcome screen | The `--app-logo` image | `dex-logo.svg#blink` |
 | `--app-logo-thinking` | Beside the reply being written | The `--app-logo` image | `dex-logo.svg#thinking` |
 
+A browser keeps one copy of an image per address, the part after `#` aside, and animates none of them once a page shows the image in two states. So the app asks for each state under an address of its own, by repeating the state as a query: `dex-logo.svg?thinking#thinking`. A page of yours that shows two states of the mark needs the same.
+
 Other marks that ship with the app are `dex-original-logo.svg` (the robot on a red badge), `dex-original-logo.svg#mark` (the robot in monochrome) and the candidates in `public/logo-alternatives/`. That folder is where the mark was chosen: its `README.md` records what was designed and why, and it can be deleted.
 
-The favicon of a theme is its `{theme}-logo.svg`, so `dex-logo.svg` for Dex. The widget launcher shows `dex-logo.svg#blink`, or `{theme}-logo.svg` when the widget is given a theme. `dex-logo.png` is a PNG copy of the mark that the app itself does not use.
+The favicon of a theme is its `{theme}-logo.svg`, so `dex-logo.svg` for Dex. The widget launcher shows the idle mark (`dex-logo.svg?blink#blink`, its own copy, so it keeps moving on a page that shows `dex-logo.svg` too), or `{theme}-logo.svg` when the widget is given a theme. `dex-logo.png` is a PNG copy of the mark that the app itself does not use.
 
 A theme can lay a seasonal image over its mark with a fourth variable, `--app-logo-adorner`, again a bare image path. A Santa hat, `adorner-santa-hat.svg`, ships with the app, so a host turns it on with one rule in its own stylesheet:
 

@@ -22,8 +22,17 @@ describe('brand logo', () => {
     await useTheme('dex');
 
     expect(brandLogo()).toBe('dex-logo.svg');
-    expect(brandLogoIdle()).toBe('dex-logo.svg#blink');
-    expect(brandLogoThinking()).toBe('dex-logo.svg#thinking');
+    expect(brandLogoIdle()).toBe('dex-logo.svg?blink#blink');
+    expect(brandLogoThinking()).toBe('dex-logo.svg?thinking#thinking');
+  });
+
+  it('gives each state of one image an address of its own, so a browser animates them side by side', async () => {
+    await useTheme('acme', { '--app-logo': 'acme.svg#mint', '--app-logo-idle': 'acme.svg?v=2#mint-blink', '--app-logo-thinking': 'acme-busy.gif' });
+
+    expect(brandLogo()).toBe('acme.svg?mint#mint');
+    expect(brandLogoIdle()).toBe('acme.svg?v=2&mint-blink#mint-blink');
+    expect(brandLogoThinking()).withContext('nothing after # to tell apart').toBe('acme-busy.gif');
+    expect(new Set([brandLogo(), brandLogoIdle()].map((logo) => new URL(logo, document.baseURI).href.split('#')[0])).size).toBe(2);
   });
 
   it('shows the theme SVG in every state for a theme that sets no logo', async () => {
@@ -57,7 +66,7 @@ describe('brand logo', () => {
     await useTheme('acme', { '--app-logo': '"acme.svg"', '--app-logo-idle': "'acme.svg#blink'", '--app-logo-adorner': '"adorner-santa-hat.svg"' });
 
     expect(brandLogo()).toBe('acme.svg');
-    expect(brandLogoIdle()).toBe('acme.svg#blink');
+    expect(brandLogoIdle()).toBe('acme.svg?blink#blink');
     expect(brandLogoThinking()).toBe('acme.svg');
     expect(brandLogoAdorner()).toBe('adorner-santa-hat.svg');
   });
@@ -126,8 +135,8 @@ describe('Dex colour variants', () => {
       expect(token('--radius-box')).toBe('1rem');
       expect(getComputedStyle(root).colorScheme).withContext('follows the system unless pinned').toBe('light dark');
       expect(root.hasAttribute('data-brand-accents')).toBeTrue();
-      const state = (name: string) => `dex-logo.svg${colour ? `#${colour}-${name}` : `#${name}`}`;
-      expect(brandLogo()).toBe(colour ? `dex-logo.svg#${colour}` : 'dex-logo.svg');
+      const state = (name: string) => (colour ? `dex-logo.svg?${colour}-${name}#${colour}-${name}` : `dex-logo.svg?${name}#${name}`);
+      expect(brandLogo()).toBe(colour ? `dex-logo.svg?${colour}#${colour}` : 'dex-logo.svg');
       expect(brandLogoIdle()).toBe(state('blink'));
       expect(brandLogoThinking()).toBe(state('thinking'));
       const favicon = await fetch(`${theme}-logo.svg`);

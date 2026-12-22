@@ -31,14 +31,23 @@ const appLogoThinking = signal(readAppLogo('-thinking'));
 const appLogoAdorner = signal(readAppLogo('-adorner'));
 const themeLogo = computed(() => `${theme()}-logo.svg`);
 
+// Chrome keeps one copy of an image per address, the part after `#` aside, and animates none of them once a page shows
+// the image in two states (`logo.svg` beside a finished reply and `logo.svg#thinking` beside the one being written).
+// Repeating the state as a query, `logo.svg?thinking#thinking`, gives each state a copy of its own.
+const ownCopyPerState = (logo: string) => {
+  const at = logo.indexOf('#');
+  const [path, state] = at < 0 ? [logo, ''] : [logo.slice(0, at), logo.slice(at + 1)];
+  return state && !/^data:/iu.test(path) ? `${path}${path.includes('?') ? '&' : '?'}${state}#${state}` : logo;
+};
+
 /** The mark at rest, shown beside finished replies: `--app-logo` in the theme, else its `{theme}-logo.svg`. */
-export const brandLogo = computed(() => appLogo() || themeLogo());
+export const brandLogo = computed(() => ownCopyPerState(appLogo() || themeLogo()));
 
 /** The mark while the assistant waits for a question (the welcome screen): `--app-logo-idle`, else the mark at rest. */
-export const brandLogoIdle = computed(() => appLogoIdle() || brandLogo());
+export const brandLogoIdle = computed(() => ownCopyPerState(appLogoIdle()) || brandLogo());
 
 /** The mark while a reply is being written: `--app-logo-thinking`, else the mark at rest. */
-export const brandLogoThinking = computed(() => appLogoThinking() || brandLogo());
+export const brandLogoThinking = computed(() => ownCopyPerState(appLogoThinking()) || brandLogo());
 
 /**
  * A seasonal image laid over the mark wherever it shows, such as a Santa hat: `--app-logo-adorner` in the theme, and
