@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Orb</title>
+    <defs>
+        <clipPath id="OrbClip">
+            <circle cx="256" cy="256" r="172"/>
+        </clipPath>
+        <filter id="Soft" filterUnits="userSpaceOnUse" x="-100" y="-100" width="712" height="712">
+            <feGaussianBlur stdDeviation="44"/>
+        </filter>
+        <filter id="Aura" filterUnits="userSpaceOnUse" x="-100" y="-100" width="712" height="712">
+            <feGaussianBlur stdDeviation="30"/>
+        </filter>
+        <filter id="Gloss" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+            <feGaussianBlur stdDeviation="16"/>
+        </filter>
+        <filter id="EyeGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+            <feGaussianBlur stdDeviation="7" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <radialGradient id="Volume" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0.55" stop-color="#0B0B2A" stop-opacity="0"/>
+            <stop offset="1" stop-color="#0B0B2A" stop-opacity="0.5"/>
+        </radialGradient>
+    </defs>
+    <circle id="Background" cx="256" cy="256" r="256" fill="#0B0B12"/>
+    <circle cx="256" cy="256" r="176" fill="#7C5CFF" opacity="0.55" filter="url(#Aura)"/>
+    <g clip-path="url(#OrbClip)">
+        <rect width="512" height="512" fill="#4353FF"/>
+        <g filter="url(#Soft)">
+            <circle cx="150" cy="170" r="130" fill="#2FE0FF"/>
+            <circle cx="372" cy="176" r="120" fill="#3D6BFF"/>
+            <circle cx="350" cy="372" r="150" fill="#8E5BFF"/>
+            <circle cx="160" cy="386" r="120" fill="#FF6FD0"/>
+        </g>
+        <circle cx="256" cy="256" r="172" fill="url(#Volume)"/>
+        <ellipse cx="204" cy="164" rx="84" ry="40" fill="#FFFFFF" opacity="0.4" transform="rotate(-24 204 164)" filter="url(#Gloss)"/>
+    </g>
+    <path id="Eyes" d="M206 228L236 284M276 228L306 284" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" filter="url(#EyeGlow)"/>
+</svg>

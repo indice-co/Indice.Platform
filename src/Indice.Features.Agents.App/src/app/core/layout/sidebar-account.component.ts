@@ -34,7 +34,7 @@ import { injectSignedIn } from '../auth/auth-state';
               <img [userPicture]="userId()!" [displayName]="displayName()" [size]="64" alt="" />
             } @else {
               <!-- Guests have no picture on the identity server — the avatar is just the letter. -->
-              <span class="grid size-full place-items-center text-sm font-semibold text-base-content/70" aria-hidden="true">G</span>
+              <span class="grid size-full place-items-center bg-neutral text-sm font-semibold text-neutral-content" aria-hidden="true">G</span>
             }
           </span>
         </span>

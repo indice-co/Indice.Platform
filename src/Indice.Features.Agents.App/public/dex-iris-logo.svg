@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+    <title>Dex</title>
+    <!-- The still Dex mark in iris: the logo and favicon of the dex-iris theme. The animated mark is dex-logo.svg#iris. -->
+    <circle cx="250" cy="250" r="250" fill="#6D4AFF"/>
+    <g fill="#FFFFFF" transform="translate(52.3 0)">
+        <path d="M73 149.2l61.4 201.7h63.2l-61.7-201.7z"/>
+        <path d="M197.8 149.2l61.4 201.7h63.2l-61.7-201.7z"/>
+    </g>
+</svg>
