@@ -5,15 +5,13 @@
 @{
     var displayMenu = SignInManager.IsSignedIn(User) && !User.IsSignedInWithScheme(ExtendedIdentityConstants.ExtendedValidationScheme);
     var settings = GeneralSettingsWrapper.Value;
-    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-    var langSuffix = (lang == "el") ? ".el" : string.Empty;
     var applicationName = Localizer.ApplicationName(settings.ApplicationName ?? string.Empty);
 }
 
 <header class="site-header">
     <a class="site-header__brand" href="~/" aria-label="@applicationName">
-        <img class="site-header__logo site-header__logo--light" src="~/img/logo@(langSuffix).svg" alt="" />
-        <img class="site-header__logo site-header__logo--dark" src="~/img/logo-dark-bg@(langSuffix).svg" alt="" />
+        <img class="site-header__logo site-header__logo--light" src="~/img/identity-logo.svg" alt="" />
+        <img class="site-header__logo site-header__logo--dark" src="~/img/identity-logo-dark-bg.svg" alt="" />
     </a>
     <partial name="_ThemePicker.cshtml" />
     <div class="site-header__actions">

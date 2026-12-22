@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** removed the unused legacy images `img/mfa/*`, `img/icons/*`, `img/reveal.svg`, `img/reveal-hide.svg`,
   `img/eye.svg`, `img/view-on.svg` and `img/view-off.svg`. The password reveal and password rules use Lucide glyphs as CSS masks.
 - The MFA onboarding view model binds `iconHref` (sprite URL) instead of `iconClass`.
+- **Breaking:** the header shows the IAM logo, `img/identity-logo.svg` (and `img/identity-logo-dark-bg.svg` on image or dark
+  headers), for every language instead of `img/logo[.el].svg` / `img/logo-dark-bg[.el].svg`. Hosts that rebranded the
+  header by replacing the old files must ship theirs at the new paths. The old files are still shipped and the page heading
+  image still uses `img/logo[.el].svg`.
 ### Added (profile edit pages)
 - New **Edit profile details** page `/ChangeProfileDetails` (`/manage/profile/details`, `BaseChangeProfileDetailsModel`,
   input `ProfileDetailsInputModel` with `ProfileDetailsInputModelValidator`, view model `ProfileDetailsViewModel`). Besides
