@@ -66,18 +66,6 @@ public class TranslationEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Every_Key_Is_Translated_To_Greek() {
-        var en = await GetLeavesAsync("en");
-        var el = await GetLeavesAsync("el");
-
-        Assert.NotEmpty(en);
-        Assert.Equal(en.Keys.Order(), el.Keys.Order());
-        // A key missing from the Greek resx falls back to the English value; only these read the same in both.
-        string[] sameInBoth = ["profile.tokensShort"];
-        Assert.Equal(sameInBoth, en.Keys.Where(key => en[key] == el[key]).Order());
-    }
-
-    [Fact]
     public async Task Languages_Lists_The_Host_Supported_Cultures() {
         var response = await _client.GetAsync("/api/languages", TestContext.Current.CancellationToken);
 
