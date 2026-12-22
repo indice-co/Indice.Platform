@@ -19,7 +19,8 @@ import { EmbedBridgeService } from './embed-bridge.service';
 
 /**
  * The chat widget's frame (`/embed`): the full UI's mobile layout — a bar with the burger, brand and new chat, and the
- * conversation rail as a drawer — plus a close button. Guests only, so there is no sign-in and no account. Closing asks
+ * conversation rail as a drawer — plus a close button, and a button that switches the hosting page between its
+ * full-height drawer and its floating panel. Guests only, so there is no sign-in and no account. Closing asks
  * `widget.js` on the hosting page to collapse the panel; the frame itself stays alive. A theme with `--hide-sidebar: true`
  * drops the burger and the drawer.
  */
@@ -69,6 +70,28 @@ import { EmbedBridgeService } from './embed-bridge.service';
               <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
           </button>
+          @if (bridge.display(); as display) {
+            @if (display.resizable) {
+              <!-- Switches the hosting page between the full-height drawer and the floating panel. -->
+              <button
+                type="button"
+                class="btn btn-ghost btn-circle size-11 text-base-content/75"
+                (click)="bridge.setDisplay(display.mode === 'drawer' ? 'panel' : 'drawer')"
+                [attr.aria-label]="(display.mode === 'drawer' ? 'embed.shrinkChat' : 'embed.expandChat') | translate"
+                [title]="(display.mode === 'drawer' ? 'embed.shrinkChat' : 'embed.expandChat') | translate"
+              >
+                <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
+                  <path
+                    [attr.d]="display.mode === 'drawer' ? 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7' : 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            }
+          }
           @if (bridge.framed) {
             <button
               type="button"

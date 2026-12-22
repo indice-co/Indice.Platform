@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ChatComposerComponent } from './chat-composer.component';
 import { AgentInfo } from '../../core/services/dex-api.service';
+import { pinColourScheme, resolveColour } from '../../../testing/colour-testing';
 import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SPARKLES = 'M12 3c.5 3.8 2.7 6 6.5 6.5-3.8.5-6 2.7-6.5 6.5-.5-3.8-2.7-6-6.5-6.5C9.3 9 11.5 6.8 12 3z';
@@ -21,6 +22,10 @@ const AGENTS = [
 
 describe('ChatComposerComponent flow picker', () => {
   let fixture: ComponentFixture<ChatComposerComponent>;
+  let unpinColourScheme: () => void;
+
+  beforeEach(() => (unpinColourScheme = pinColourScheme('light')));
+  afterEach(() => unpinColourScheme());
 
   async function mount(agents: AgentInfo[]): Promise<HTMLElement> {
     fixture.componentRef.setInput('agents', agents);
@@ -110,6 +115,67 @@ describe('ChatComposerComponent flow picker', () => {
     expect(panel.top).toBeGreaterThanOrEqual(0);
     expect(panel.bottom).toBeLessThanOrEqual(window.innerHeight);
     picker.close();
+  });
+
+  /** The send arrow's fill and icon colour, as the button resolves them. */
+  function sendColours(el: HTMLElement): string[] {
+    const send = el.querySelector('button[aria-label="Send message"]')!;
+    return ['var(--btn-color)', 'var(--btn-fg)'].map((colour) => resolveColour(colour, send));
+  }
+
+  async function type(el: HTMLElement, text: string): Promise<void> {
+    const input = el.querySelector('textarea')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  /** Overrides the theme's brand accents switch on <html> and touches `data-theme`, so brand.ts re-reads it. */
+  async function setBrandAccents(value: string | null): Promise<void> {
+    const root = document.documentElement;
+    if (value === null) {
+      root.style.removeProperty('--brand-accents');
+    } else {
+      root.style.setProperty('--brand-accents', value);
+    }
+    root.setAttribute('data-theme', root.getAttribute('data-theme') || 'dex');
+    await Promise.resolve();
+  }
+
+  it('fills the send arrow with the brand colour once there is something to send', async () => {
+    const el = await mount(AGENTS);
+    expect(sendColours(el)).withContext('nothing to send').toEqual(['rgb(41, 41, 45)', 'rgb(255, 255, 255)']);
+
+    await type(el, 'Hello');
+    expect(sendColours(el)).toEqual(['rgb(200, 240, 49)', 'rgb(23, 23, 28)']);
+    // Only the welcome composer takes the accent border; the one pinned under a thread keeps the neutral one.
+    expect(getComputedStyle(el.querySelector('textarea')!.parentElement!).borderTopColor).toBe('rgb(229, 229, 231)');
+
+    pinColourScheme('dark');
+    expect(sendColours(el)).withContext('on the dark page').toEqual(['rgb(200, 240, 49)', 'rgb(23, 23, 28)']);
+  });
+
+  it('keeps the send arrow in the primary colour for a theme without brand accents', async () => {
+    await setBrandAccents('false');
+    try {
+      const el = await mount(AGENTS);
+      await type(el, 'Hello');
+      expect(sendColours(el)).toEqual(['rgb(41, 41, 45)', 'rgb(255, 255, 255)']);
+
+      pinColourScheme('dark');
+      expect(sendColours(el)).withContext('on the dark page').toEqual(['rgb(236, 236, 238)', 'rgb(24, 24, 27)']);
+    } finally {
+      await setBrandAccents(null);
+    }
+  });
+
+  it('outlines the welcome composer in the accent colour', async () => {
+    fixture.componentRef.setInput('centered', true);
+    const el = await mount(AGENTS);
+    const surface = el.querySelector('textarea')!.parentElement!;
+    // The border colour eases in; read the colour it settles on.
+    surface.style.transition = 'none';
+    expect(getComputedStyle(surface).borderTopColor).toBe('rgb(74, 104, 0)');
   });
 
   it('forms a capsule for short desktop input and caps the curve as it grows', async () => {

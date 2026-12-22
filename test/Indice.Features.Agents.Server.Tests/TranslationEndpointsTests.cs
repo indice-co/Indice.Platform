@@ -72,8 +72,9 @@ public class TranslationEndpointsTests : IAsyncLifetime
 
         Assert.NotEmpty(en);
         Assert.Equal(en.Keys.Order(), el.Keys.Order());
-        // A key missing from the Greek resx falls back to the English value; only these read the same in both.
-        string[] sameInBoth = ["profile.tokensShort"];
+        // A key missing from the Greek resx falls back to the English value; only these read the same in both:
+        // the copyright line has no words to translate, and the token count keeps its "tok" abbreviation.
+        string[] sameInBoth = ["chat.copyright", "profile.tokensShort", "sidebar.tagline"];
         Assert.Equal(sameInBoth, en.Keys.Where(key => en[key] == el[key]).Order());
     }
 

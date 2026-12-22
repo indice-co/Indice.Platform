@@ -12,7 +12,8 @@ public class AgentsUIOptions : SpaUIOptions
 
     /// <summary>
     /// The name of the visual theme to apply. Selects the colour palette as well as the logo and favicon. 
-    /// Built-in and default theme is <b>dex</b>.
+    /// Built-in and default theme is <b>dex</b>. Its colour variants are also built in: <b>dex-lime</b> (the same as dex),
+    /// <b>dex-sun</b>, <b>dex-coral</b>, <b>dex-mint</b>, <b>dex-iris</b>, <b>dex-ink</b> and <b>dex-chalk</b>.
     /// </summary>
     public string? Theme { get; set; }
 
