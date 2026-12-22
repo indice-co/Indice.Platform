@@ -136,7 +136,7 @@
     <value>Confirm your account.</value>
   </data>
   <data name="ForgotPasswordMessageBody" xml:space="preserve">
-    <value>Follow &lt;a href="{0}" &gt;this link&lt;a&gt;to create your new password</value>
+    <value>Follow &lt;a href="{0}"&gt;this link&lt;/a&gt; to create your new password</value>
   </data>
   <data name="ImpossibleTravelOtpMessage" xml:space="preserve">
     <value>Suspicious login attempt OTP code is {0}.</value>
@@ -149,6 +149,15 @@
   </data>
   <data name="InvalidPhoneNumber" xml:space="preserve">
     <value>Phone number is not valid '{0}'.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilRequiresTemporaryPassword" xml:space="preserve">
+    <value>An end date can only be given to a temporary password, that must be changed at the next sign-in.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilInThePast" xml:space="preserve">
+    <value>The end date of the temporary password must be in the future.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilTooLate" xml:space="preserve">
+    <value>A temporary password cannot be valid for more than {0:0.##} days.</value>
   </data>
   <data name="LargeNumberOfDevices" xml:space="preserve">
     <value>Cannot set max number of devices to {0}. Maximum value can be {1}.</value>
@@ -229,7 +238,7 @@
     <value>Please select your phone number so we can verify it before we continue.</value>
   </data>
   <data name="ForgotPasswordMessageSubject" xml:space="preserve">
-    <value>Forgot password</value>
+    <value>Reset your password</value>
   </data>
   <data name="ForgotPasswordConfirmationError" xml:space="preserve">
     <value>Something went wrong.</value>
@@ -275,6 +284,9 @@
   </data>
   <data name="LoginErrorLockedMessage" xml:space="preserve">
     <value>Your account is temporarily locked. Please contact a system administrator.</value>
+  </data>
+  <data name="LoginErrorTemporaryPasswordExpired" xml:space="preserve">
+    <value>Your temporary password has expired. Please reset your password or contact a system administrator.</value>
   </data>
   <data name="PasswordExpiredMessage" xml:space="preserve">
     <value>Your password has expired. Please choose a new password.</value>

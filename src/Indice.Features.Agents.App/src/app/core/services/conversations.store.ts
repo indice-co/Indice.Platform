@@ -1,9 +1,9 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, filter, pairwise } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 import { AuthGuestService } from '../auth/auth-guest.service';
-import { ConversationListItem, DexApiService } from './dex-api.service';
+import { ChatTopic, ConversationListItem, DexApiService } from './dex-api.service';
 
 /** How many sessions the rail fetches in one page — a generous single page covers the history. */
 const PAGE_SIZE = 100;
@@ -28,6 +28,11 @@ export class ConversationsStore {
   readonly loading = signal(false);
   /** The open conversation, or `null` for an unsent new chat. */
   readonly activeId = signal<string | null>(null);
+  /**
+   * Bumped by every `startNew`. A new chat asked for while none is open leaves `activeId` at `null`, so the chat page
+   * watches this too, to reset its surface (a failed start, a pending deep-link start) even then.
+   */
+  readonly newChatGeneration = signal(0);
   /** Last list-level failure (a delete that the server rejected); the rail shows and clears it. */
   readonly error = signal<string | null>(null);
 
@@ -36,21 +41,20 @@ export class ConversationsStore {
 
   /** The list fetch in flight, if any — at most one is ever allowed to land. */
   private refreshSub?: Subscription;
+  /** Topics of the conversations this page created grounded on a record or a knowledge category (see `adopt`). */
+  private readonly createdTopics = new Map<string, ChatTopic>();
 
   constructor() {
     // When the guest credential goes away (expired, rejected, or superseded by a sign-in) the rail it
     // populated no longer belongs to the caller — empty it and start fresh rather than 401 on every row.
-    this.guest.session$
-      .pipe(
-        pairwise(),
-        filter(([previous, current]) => previous !== null && current === null),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(() => {
-        this.cancelRefresh();
-        this.sessions.set([]);
-        this.startNew();
-      });
+    // Synchronous, so a new guest captured right after the clear never inherits the old one's rail.
+    this.guest.cleared$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.cancelRefresh();
+      this.sessions.set([]);
+      // Not a new chat the visitor asked for: a create in flight may have just dropped a dead guest and be retrying
+      // anonymously, and the chat page must not reset under it.
+      this.activeId.set(null);
+    });
   }
 
   /** (Re)fetch the session list — called on startup and after a turn settles. */
@@ -78,11 +82,26 @@ export class ConversationsStore {
   /** Start an unsent chat: no conversation is open until the first turn creates one. */
   startNew(): void {
     this.activeId.set(null);
+    this.newChatGeneration.update((generation) => generation + 1);
   }
 
-  /** Take ownership of a conversation the stream just created — no thread fetch follows. */
-  adopt(id: string): void {
+  /**
+   * Take ownership of a conversation the stream just created — no thread fetch follows. `topic` is the record and knowledge
+   * category the creating request was grounded on, if any; it is recorded before `activeId` changes, so readers of `topicOf` see it.
+   */
+  adopt(id: string, topic: ChatTopic | null = null): void {
+    if (topic?.referenceId || topic?.category) {
+      this.createdTopics.set(id, topic);
+    }
     this.activeId.set(id);
+  }
+
+  /**
+   * The record and knowledge category a conversation was created on, when this page created it with them. Unknown (`null`)
+   * for conversations created without a topic or opened from the list — the list does not carry topics.
+   */
+  topicOf(id: string): ChatTopic | null {
+    return this.createdTopics.get(id) ?? null;
   }
 
   /** Delete a conversation, dropping the row immediately and restoring it if the server refuses. */
@@ -101,7 +120,7 @@ export class ConversationsStore {
       .subscribe({
         error: () => {
           this.sessions.set(previous);
-          this.error.set('Could not delete the conversation.');
+          this.error.set('errors.deleteFailed');
         },
       });
   }

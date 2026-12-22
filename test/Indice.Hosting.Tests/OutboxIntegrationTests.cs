@@ -324,7 +324,7 @@ public class OutboxIntegrationTests : IAsyncLifetime
         _queue = _scope.ServiceProvider.GetRequiredService<IMessageQueue<TestEvent>>();
         _queue2 = _scope.ServiceProvider.GetRequiredService<IMessageQueue<TestEvent2>>();
 
-        await _integratorDbContext.Database.EnsureCreatedAsync();
+        await _integratorDbContext.Database.EnsureCreatedWithRetryAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() {

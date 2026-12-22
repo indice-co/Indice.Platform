@@ -98,7 +98,10 @@
             ],
             "styles": [
               "src/styles.css"
-            ]
+            ],
+            "loader": {
+              ".resx": "text"
+            }
           }
         }
       }

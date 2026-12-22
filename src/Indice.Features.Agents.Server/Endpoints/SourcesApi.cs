@@ -22,7 +22,7 @@ internal static class SourcesApi
         var allowedScopes = new[] { options.ChatRequiredScope }.FilterOutNulls().ToArray();
 
         var group = routes.MapGroup($"{options.PathPrefix.Value?.TrimEnd('/')}/")
-                          .WithName(options.GroupName)
+                          .WithGroupName(options.GroupName)
                           .WithTags("Sources");
 
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()

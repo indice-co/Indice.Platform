@@ -108,7 +108,7 @@ describe('ConversationsStore', () => {
     s.remove('c1');
 
     expect(s.sessions().map((x) => x.id)).withContext('rolled back').toEqual(['c1']);
-    expect(s.error()).toBe('Could not delete the conversation.');
+    expect(s.error()).toBe('errors.deleteFailed');
   });
 
   it('empties the rail and starts a new chat when the guest session is cleared', () => {
@@ -122,6 +122,55 @@ describe('ConversationsStore', () => {
 
     expect(store.sessions()).withContext('rows belonged to the old guest').toEqual([]);
     expect(store.activeId()).toBeNull();
+    sessionStorage.removeItem('dex.guest.session');
+  });
+
+  it('resets synchronously when a cleared guest is replaced before any change detection', () => {
+    const guest = TestBed.inject(AuthGuestService);
+    guest.capture({ accessToken: 'old', expiresIn: 3600 });
+    store.refresh();
+    controller.emit(0, listOf('c1'));
+    store.select('c1');
+
+    guest.clear();
+    guest.capture({ accessToken: 'new', expiresIn: 3600 });
+
+    expect(store.sessions()).withContext('rows belonged to the old guest').toEqual([]);
+    expect(store.activeId()).toBeNull();
+    sessionStorage.removeItem('dex.guest.session');
+  });
+
+  it('resets when a guest is captured and cleared before any change detection', () => {
+    const guest = TestBed.inject(AuthGuestService);
+    store.select('c1');
+
+    guest.capture({ accessToken: 'tok', expiresIn: 3600 });
+    guest.clear();
+
+    expect(store.activeId()).toBeNull();
+    sessionStorage.removeItem('dex.guest.session');
+  });
+
+  it('counts every new chat, even when none was open', () => {
+    const before = store.newChatGeneration();
+
+    store.startNew();
+    store.startNew();
+
+    expect(store.activeId()).toBeNull();
+    expect(store.newChatGeneration()).toBe(before + 2);
+  });
+
+  it('does not count a cleared guest as a new chat', () => {
+    const guest = TestBed.inject(AuthGuestService);
+    guest.capture({ accessToken: 'tok', expiresIn: 3600 });
+    store.select('c1');
+    const before = store.newChatGeneration();
+
+    guest.clear();
+
+    expect(store.activeId()).toBeNull();
+    expect(store.newChatGeneration()).withContext('a create in flight must not be reset').toBe(before);
     sessionStorage.removeItem('dex.guest.session');
   });
 });

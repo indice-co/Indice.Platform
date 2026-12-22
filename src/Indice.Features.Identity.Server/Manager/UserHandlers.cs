@@ -20,6 +20,8 @@ using Indice.Features.Identity.Core.Data;
 using Indice.Features.Identity.Core.Data.Models;
 using Indice.Features.Identity.Core.Events;
 using Indice.Features.Identity.Core.Events.Models;
+
+using Indice.Features.Identity.Server.ActivityLog;
 using Indice.Features.Identity.Server.Devices.Models;
 using Indice.Features.Identity.Server.Manager.Models;
 using Indice.Features.Identity.Server.Options;
@@ -115,7 +117,11 @@ internal static class UserHandlers
                 IsAdmin = user.Admin,
                 AccessFailedCount = user.AccessFailedCount,
                 LastSignInDate = user.LastSignInDate,
-                PasswordExpirationDate = user.PasswordExpirationDate
+                PasswordExpirationDate = user.PasswordExpirationDate,
+                PasswordIsTemporary = user.PasswordIsTemporary,
+                PasswordExpired = user.PasswordExpired,
+                HasPassword = user.PasswordHash != null,
+                LastPasswordChangeDate = user.LastPasswordChangeDate
             };
         if (expandClaims?.Length > 4) {
             return TypedResults.ValidationProblem(ValidationErrors.AddError(nameof(expandClaims), "Cannot expand more than three claim types"));
@@ -150,6 +156,10 @@ internal static class UserHandlers
                     AccessFailedCount = user.AccessFailedCount,
                     LastSignInDate = user.LastSignInDate,
                     PasswordExpirationDate = user.PasswordExpirationDate,
+                    PasswordIsTemporary = user.PasswordIsTemporary,
+                    PasswordExpired = user.PasswordExpired,
+                    HasPassword = user.HasPassword,
+                    LastPasswordChangeDate = user.LastPasswordChangeDate,
                     Claims = UserInfo.MergeClaims(user.Claims, claimType, ct.ClaimValue)
                 };
         }
@@ -190,6 +200,10 @@ internal static class UserHandlers
                 AccessFailedCount = user.AccessFailedCount,
                 LastSignInDate = user.LastSignInDate,
                 PasswordExpirationDate = user.PasswordExpirationDate,
+                PasswordIsTemporary = user.PasswordIsTemporary,
+                PasswordExpired = user.PasswordExpired,
+                HasPassword = user.PasswordHash != null,
+                LastPasswordChangeDate = user.LastPasswordChangeDate,
                 Claims = user.Claims.Select(claim => new ClaimInfo {
                     Id = claim.Id,
                     Type = claim.ClaimType,
@@ -269,18 +283,23 @@ internal static class UserHandlers
             claims.ForEach(c => user.Claims.Add(new() { ClaimType = c.Type, ClaimValue = c.Value, UserId = user.Id }));
         }
 
-        if (string.IsNullOrEmpty(request.Password)) {
+        var hasPassword = !string.IsNullOrEmpty(request.Password);
+        if (!hasPassword && request.PasswordValidUntil.HasValue) {
+            return TypedResults.ValidationProblem(ValidationErrors.AddError(nameof(request.PasswordValidUntil), "A valid until date can only be given together with a password."));
+        }
+        if (!hasPassword) {
             result = await userManager.CreateAsync(user);
         } else {
-            result = await userManager.CreateAsync(user, request.Password, validatePassword: !request.BypassPasswordValidation.GetValueOrDefault());
+            var temporaryPassword = request.ChangePasswordAfterFirstSignIn == true || userManager.RequirePasswordChangeAfterAdminSet;
+            result = await userManager.CreateAsync(user, request.Password!, validatePassword: !request.BypassPasswordValidation.GetValueOrDefault(), temporaryPassword, request.PasswordValidUntil);
         }
         if (!result.Succeeded) {
             return TypedResults.ValidationProblem(result.Errors.ToDictionary());
         }
-        if (request.ChangePasswordAfterFirstSignIn.HasValue && request.ChangePasswordAfterFirstSignIn.Value == true) {
+        if (!hasPassword && request.ChangePasswordAfterFirstSignIn == true) {
             await userManager.SetPasswordExpiredAsync(user, true);
         }
-        var response = SingleUserInfo.FromUser(user);
+        var response = user.ToSingleUserInfo();
         if (request.Roles?.Count > 0) {
             response.Roles = allRoles.FindAll(r => request.Roles.Contains(r.NormalizedName, StringComparer.OrdinalIgnoreCase)).Select(x => x.Name!).ToList();
         }
@@ -364,6 +383,10 @@ internal static class UserHandlers
             AccessFailedCount = user.AccessFailedCount,
             PasswordExpirationDate = user.PasswordExpirationDate,
             PasswordExpirationPolicy = user.PasswordExpirationPolicy,
+            PasswordIsTemporary = user.PasswordIsTemporary,
+            PasswordExpired = user.PasswordExpired,
+            HasPassword = user.PasswordHash != null,
+            LastPasswordChangeDate = user.LastPasswordChangeDate,
             UserName = user.UserName,
             Blocked = user.Blocked,
             IsAdmin = user.Admin,
@@ -509,6 +532,7 @@ internal static class UserHandlers
 
     internal static async Task<Results<CreatedAtRoute<ClaimInfo>, NotFound>> AddUserClaim(
         ExtendedIdentityDbContext<User, Role> dbContext,
+        IPlatformEventService platformEvents,
         string userId,
         CreateClaimRequest request
     ) {
@@ -523,6 +547,7 @@ internal static class UserHandlers
         };
         dbContext.UserClaims.Add(claimToAdd);
         await dbContext.SaveChangesAsync();
+        await platformEvents.Publish(new UserClaimAddedEvent(userId));
         return TypedResults.CreatedAtRoute(new ClaimInfo {
             Id = claimToAdd.Id,
             Type = claimToAdd.ClaimType,
@@ -532,6 +557,7 @@ internal static class UserHandlers
 
     internal static async Task<Results<Ok<ClaimInfo>, NotFound>> UpdateUserClaim(
         ExtendedIdentityDbContext<User, Role> dbContext,
+        IPlatformEventService platformEvents,
         string userId,
         int claimId,
         UpdateUserClaimRequest request
@@ -542,6 +568,7 @@ internal static class UserHandlers
         }
         userClaim.ClaimValue = request.ClaimValue;
         await dbContext.SaveChangesAsync();
+        await platformEvents.Publish(new UserClaimUpdatedEvent(userId));
         return TypedResults.Ok(new ClaimInfo {
             Id = userClaim.Id,
             Type = userClaim.ClaimType,
@@ -551,6 +578,7 @@ internal static class UserHandlers
 
     internal static async Task<Results<NoContent, NotFound>> DeleteUserClaim(
         ExtendedIdentityDbContext<User, Role> dbContext,
+        IPlatformEventService platformEvents,
         int claimId,
         string userId
     ) {
@@ -560,6 +588,7 @@ internal static class UserHandlers
         }
         dbContext.Remove(userClaim);
         await dbContext.SaveChangesAsync();
+        await platformEvents.Publish(new UserClaimDeletedEvent(userId));
         return TypedResults.NoContent();
     }
 
@@ -588,10 +617,12 @@ internal static class UserHandlers
         ExtendedUserManager<User> userManager,
         IPersistedGrantService grants,
         IEventService events,
+        IPlatformEventService platformEvents,
         string userId,
         string clientId) {
         await grants.RemoveAllGrantsAsync(userId, clientId);
         await events.RaiseAsync(new GrantsRevokedEvent(userId, clientId));
+        await platformEvents.Publish(new UserApplicationAccessRevokedEvent(userId, clientId));
         return TypedResults.NoContent();
     }
 
@@ -599,9 +630,11 @@ internal static class UserHandlers
         ExtendedUserManager<User> userManager,
         IPersistedGrantService grants,
         IEventService events,
+        IPlatformEventService platformEvents,
         string userId) {
         await grants.RemoveAllGrantsAsync(userId);
         await events.RaiseAsync(new GrantsRevokedEvent(userId, null));
+        await platformEvents.Publish(new UserAllApplicationAccessRevokedEvent(userId));
         return TypedResults.NoContent();
     }
 
@@ -793,13 +826,33 @@ internal static class UserHandlers
         if (user == null) {
             return TypedResults.NotFound();
         }
-        var result = await userManager.ResetPasswordAsync(user, request.Password!, validatePassword: !request.BypassPasswordValidation.GetValueOrDefault(), suppressNotification: request.SuppressNotification.GetValueOrDefault(), selfServicePasswordReset: false);
+        var temporaryPassword = request.ChangePasswordAfterFirstSignIn == true || userManager.RequirePasswordChangeAfterAdminSet;
+        var result = await userManager.ResetPasswordAsync(user, request.Password!, validatePassword: !request.BypassPasswordValidation.GetValueOrDefault(), suppressNotification: request.SuppressNotification.GetValueOrDefault(), selfServicePasswordReset: false, temporaryPassword: temporaryPassword, temporaryPasswordValidUntil: request.PasswordValidUntil);
         if (!result.Succeeded) {
             return TypedResults.ValidationProblem(result.Errors.ToDictionary());
         }
-        if (request.ChangePasswordAfterFirstSignIn == true) {
-            await userManager.SetPasswordExpiredAsync(user, true);
+        return TypedResults.NoContent();
+    }
+
+    internal static async Task<Results<NoContent, NotFound, ValidationProblem>> SendPasswordResetEmail(
+        ExtendedUserManager<User> userManager,
+        IOptions<ExtendedEndpointOptions> endpointOptions,
+        [Microsoft.AspNetCore.Mvc.FromServices] IEmailService emailService,
+        LinkGenerator linkGenerator,
+        HttpContext httpContext,
+        IPlatformEventService eventService,
+        string userId,
+        SendPasswordResetEmailRequest? request
+    ) {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user == null) {
+            return TypedResults.NotFound();
         }
+        if (string.IsNullOrWhiteSpace(user.Email)) {
+            return TypedResults.ValidationProblem(ValidationErrors.AddError("email", "The user does not have an email address."));
+        }
+        await MyAccountHandlers.SendForgotPasswordEmailAsync(userManager, endpointOptions.Value, emailService, linkGenerator, httpContext, user, request?.ReturnUrl);
+        await eventService.Publish(new PasswordResetRequestEvent(user.Email, PasswordResetRequestOutcome.EmailSent, UserEventContext.InitializeFromUser(user), initiatedByAdmin: true));
         return TypedResults.NoContent();
     }
 
@@ -872,7 +925,8 @@ internal static class UserHandlers
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> RemovePassword(
         ExtendedUserManager<User> userManager,
         ClaimsPrincipal currentUser,
-        string userId
+        string userId,
+        IPlatformEventService platformEvents
     ) {
         var currentUserId = currentUser.FindSubjectId();
         if (!string.IsNullOrWhiteSpace(currentUserId) && currentUserId.Equals(userId, StringComparison.OrdinalIgnoreCase)) {
@@ -886,6 +940,7 @@ internal static class UserHandlers
         if (!result.Succeeded) {
             return TypedResults.ValidationProblem(result.Errors.ToDictionary());
         }
+        await platformEvents.Publish(new UserPasswordRemovedEvent(userId));
         return TypedResults.NoContent();
     }
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> ResetMfa(

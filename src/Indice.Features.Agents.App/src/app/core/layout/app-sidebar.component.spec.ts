@@ -5,7 +5,9 @@ import { AUTH_SETTINGS, AuthService } from '@indice/ng-auth';
 import { of } from 'rxjs';
 
 import { AppSidebarComponent } from './app-sidebar.component';
+import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -38,6 +40,7 @@ describe('AppSidebarComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
       ],
@@ -62,6 +65,18 @@ describe('AppSidebarComponent', () => {
       .toBeTruthy();
   });
 
+  it('renders conversation dates in each selected language', async () => {
+    const date = new Date(2025, 2, 15, 12);
+    fixture.componentRef.setInput('sessions', [new ConversationListItem({ id: 'dated', title: 'Dated chat', lastActivityAt: date })]);
+    const languages = TestBed.inject(AppLanguagesService);
+    for (const locale of ['en', 'el', 'de', 'fr']) {
+      languages.setSelected(locale);
+      await fixture.whenStable();
+      const expected = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+      expect((fixture.nativeElement as HTMLElement).textContent).withContext(locale).toContain(expected);
+    }
+  });
+
   it('expanded: delete is visible on touch and hover-revealed from md up', () => {
     const trash = (fixture.nativeElement as HTMLElement).querySelector(
       'button[aria-label="Delete conversation"]',
@@ -72,18 +87,32 @@ describe('AppSidebarComponent', () => {
     expect(trash.className).withContext('never hidden on touch').not.toMatch(/(^|\s)opacity-0(\s|$)/);
   });
 
-  it('collapsed: swaps to the icon rail — dots with tooltips, no search field', async () => {
+  it('collapsed: shows navigation actions rather than individual sessions', async () => {
     fixture.componentRef.setInput('collapsed', true);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('input[type=search]')).withContext('search hidden').toBeNull();
-    const dots = el.querySelectorAll('li.tooltip');
-    expect(dots.length).toBe(3);
-    expect(dots[0].getAttribute('data-tip')).toBe('Vector search');
-    expect(dots[2].getAttribute('data-tip')).toBe('Untitled conversation');
+    expect(el.querySelectorAll('nav li').length).toBe(0);
+    expect(el.querySelector('button[aria-label="Search conversations"]')).toBeTruthy();
+    expect(el.querySelector('button[aria-label="History"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="New chat"]')).toBeTruthy();
     expect(el.querySelector('button[aria-label="Expand sidebar"]')).toBeTruthy();
     expect(el.querySelector('app-sidebar-account')).withContext('account stays').toBeTruthy();
+  });
+
+  it('heads the rail with a full-size toggle icon and no logo, expanded or collapsed', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('aside')!.firstElementChild!;
+    for (const collapsed of [false, true]) {
+      fixture.componentRef.setInput('collapsed', collapsed);
+      await fixture.whenStable();
+      expect(header.querySelector('img')).withContext(`collapsed: ${collapsed}`).toBeNull();
+      expect(header.querySelectorAll('svg').length).toBe(1);
+      const icon = header.querySelector('button svg')!.getBoundingClientRect();
+      expect(icon.width).withContext(`collapsed: ${collapsed}`).toBe(20);
+      expect(icon.height).toBe(20);
+      expect(header.querySelector('a') === null).withContext('name only when expanded').toBe(collapsed);
+    }
   });
 
   it('delete asks for confirmation before emitting', async () => {

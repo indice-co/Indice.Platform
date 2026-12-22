@@ -1,8 +1,36 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { LucideAppWindow, LucideCpu, LucideGlobe, LucideIcon, LucideMonitorSmartphone, LucideServer, LucideTabletSmartphone } from '@lucide/angular';
 import { ClientType } from 'src/app/core/services/identity-api.service';
 
-/** Loose URL check kept from the previous UI: scheme optional, `localhost` or a dotted host, optional port and path. */
-export const URL_PATTERN = /(?:^|\s)((https?:\/\/)?(?:localhost|[\w-]+(?:\.[\w-]+)+)(:\d+)?(\/\S*)?)/;
+const DENIED_SCHEMES = new Set(['javascript', 'data', 'vbscript', 'file', 'blob']);
+const SCHEME_PREFIX = /^([a-z][a-z\d+.-]*):(\/\/?)[^/]/i;
+
+/**
+ * Redirect / post-logout URL check, mirrored on the server by `ClientRedirectUriValidation`.
+ * Accepts absolute `http(s)` URLs and private-use URI schemes used by native apps (RFC 8252 §7.1), e.g. `com.example.app:/callback` or `my-app://callback`.
+ * Rejects fragments (RFC 6749 §3.1.2) and schemes that would run in the identity server origin when rendered as a link (e.g. `javascript:`).
+ */
+export function isValidRedirectUrl(value: string): boolean {
+  const url = value.trim();
+  if (!url || /[\s\x00-\x1f\x7f#]/.test(url)) {
+    return false;
+  }
+  const match = SCHEME_PREFIX.exec(url);
+  if (!match || DENIED_SCHEMES.has(match[1].toLowerCase())) {
+    return false;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return !/^https?:$/.test(parsed.protocol) || (match[2] === '//' && !!parsed.hostname);
+}
+
+/** Form validator for {@link isValidRedirectUrl}. Empty values are left to `Validators.required`. */
+export const redirectUrlValidator: ValidatorFn = (control: AbstractControl<string | null>): ValidationErrors | null =>
+  !control.value || isValidRedirectUrl(control.value) ? null : { redirectUrl: true };
 
 /** A valid CORS origin: scheme, host and optional port, nothing else. */
 export const ORIGIN_PATTERN = /^https?:\/\/(?=.{1,254}(?::|$))(?:(?!\d|-)(?![a-z0-9\-]{1,62}-(?:\.|:|$))[a-z0-9\-]{1,63}\b(?!\.$)\.?)+(:\d+)?$/i;

@@ -1,12 +1,14 @@
-<div class="flex h-full flex-col bg-base-200">
+<div class="@container flex h-full min-w-0 flex-col bg-base-200">
   @if (isEmptySession()) {
-    <!-- New, unsent chat: hero + composer centered in the canvas, ChatGPT-style. -->
-    <div class="dex-canvas flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 sm:px-6">
-      <div class="flex w-full max-w-3xl flex-col items-center text-center">
-        <h1 class="text-3xl font-semibold tracking-tight text-base-content">
-          What can I help with?
+    <div class="dex-canvas dex-scroll flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 py-5 @lg:px-6">
+      <div class="my-auto flex w-full max-w-3xl shrink-0 flex-col items-center pb-[min(5dvh,3rem)] text-center">
+        @if (!hideWelcomeLogo()) {
+          <img [src]="logo()" alt="" class="mb-3 size-11 rounded-full object-contain @lg:size-13" />
+        }
+        <h1 class="text-[clamp(1.5rem,6cqi,2rem)] leading-tight font-semibold tracking-tight text-balance text-base-content">
+          {{ 'chat.hero' | translate }}
         </h1>
-        <div class="mt-6 w-full">
+        <div class="mt-5 w-full @lg:mt-6">
           <app-chat-composer
             [centered]="true"
             [streaming]="isStreaming()"
@@ -16,24 +18,28 @@
             (stop)="stop()"
           />
         </div>
-        <div class="mt-6 flex flex-wrap justify-center gap-2">
-          @for (prompt of examplePrompts; track prompt) {
+        <div class="mt-4 flex w-full flex-wrap justify-center gap-2 empty:hidden">
+          @for (prompt of examplePrompts(); track prompt) {
             <button
               type="button"
-              class="rounded-selector border border-base-300/80 bg-base-100 px-3.5 py-1.5 text-sm
-                     text-base-content/60 transition hover:border-primary/40
-                     hover:text-base-content"
+              class="flex min-h-11 min-w-0 max-w-full items-center gap-3 rounded-[calc(var(--radius-selector)*1.25)]
+                     border border-base-300 bg-base-100 px-3.5 py-2 text-start text-sm text-base-content/80
+                     transition hover:border-primary/40 hover:text-base-content focus-visible:outline-primary"
               (click)="send(prompt)"
             >
-              {{ prompt }}
+              <span class="[overflow-wrap:anywhere]">{{ prompt }}</span>
+              <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 text-base-content/55" aria-hidden="true">
+                <path d="M6 18 18 6M6 6h12v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </button>
           }
         </div>
       </div>
     </div>
-    <!-- Disclaimer, ChatGPT-style: only on the vanilla blank slate. -->
-    <footer class="shrink-0 pb-1.5 text-center text-[0.7rem] text-base-content/45">
-      {{ assistantName }} is AI and can make mistakes.
+    <!-- The product-fixed disclaimer appears only on the blank slate. -->
+    <footer class="shrink-0 px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-xs text-base-content/65 [overflow-wrap:anywhere]">
+      <p>{{ 'chat.disclaimer' | translate }}</p>
+      <p>{{ 'chat.copyright' | translate: { year: copyrightYear } }}</p>
     </footer>
   } @else {
     <div class="min-h-0 flex-1">
@@ -43,13 +49,15 @@
         [streamingMessage]="streamingMessage()"
         [step]="currentStep()"
         [error]="error()"
+        [retryable]="startupFailed() && !isStreaming()"
         [busy]="threadLoading()"
         [questionsTotal]="questionsTotal()"
         (pick)="send($event)"
         (likeChanged)="setLike($event)"
+        (retry)="retryStartup()"
       />
     </div>
-    <app-chat-composer
+    <app-chat-composer class="shrink-0"
       [streaming]="isStreaming()"
       [readOnly]="conversationReadOnly()"
       [agents]="agents()"

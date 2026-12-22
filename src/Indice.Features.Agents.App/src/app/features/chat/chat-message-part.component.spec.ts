@@ -3,8 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideMarkdown } from 'ngx-markdown';
 
 import { ChatMessagePartComponent } from './chat-message-part.component';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   CALLOUT_MEDIA_TYPE,
+  CLIENT_FUNCTION_MEDIA_TYPE,
   CONFIRM_MEDIA_TYPE,
   HITL_REQUEST_MEDIA_TYPE,
   IMAGE_MEDIA_TYPE,
@@ -57,7 +59,7 @@ describe('ChatMessagePartComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatMessagePartComponent],
-      providers: [provideZonelessChangeDetection(), provideMarkdown()],
+      providers: [provideZonelessChangeDetection(), provideMarkdown(), provideTranslateTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(ChatMessagePartComponent);
   });
@@ -97,15 +99,16 @@ describe('ChatMessagePartComponent', () => {
       expect(host.querySelector('.markdown')?.innerHTML).toContain('<strong>world</strong>');
     });
 
-    it('carries its own bubble chrome, since the thread no longer wraps the parts', () => {
+    it('renders prose directly on the canvas without a card', () => {
       const bubble = bubbleOf(render({ contentType: 'text/markdown', value: 'hi' }));
-      expect(bubble).toContain('rounded-box');
-      expect(bubble).toContain('border-base-300');
+      expect(bubble).toContain('leading-relaxed');
+      expect(bubble).not.toContain('border-base-300');
+      expect(bubble).not.toContain('shadow-sm');
     });
 
-    it('gets the bubble tail only when it is the first part of the message', () => {
+    it('keeps the same prose presentation across message parts', () => {
       const first = bubbleOf(render({ contentType: 'text/markdown', value: 'hi' }, { first: true }));
-      expect(first).toContain('rounded-tl-sm');
+      expect(first).not.toContain('rounded-tl-sm');
       const later = bubbleOf(render({ contentType: 'text/markdown', value: 'hi' }, { first: false }));
       expect(later).not.toContain('rounded-tl-sm');
     });
@@ -180,6 +183,91 @@ describe('ChatMessagePartComponent', () => {
     });
   });
 
+  describe('client function', () => {
+    const WEATHER_PART = {
+      contentType: CLIENT_FUNCTION_MEDIA_TYPE,
+      name: 'showWeather',
+      value:
+        '{"city":"Thessaloniki","country":"Greece","condition":"Overcast","icon":"cloud","temperature":24.5,"feelsLike":25.9,"humidity":48,"windSpeed":9.4}',
+    };
+    const page = globalThis as { DexClientFunctions?: Record<string, unknown> };
+
+    afterEach(() => delete page.DexClientFunctions);
+
+    it('draws the weather card the app ships for showWeather', () => {
+      const card = render(WEATHER_PART).querySelector('app-chat-weather');
+      expect(card?.textContent).toContain('Thessaloniki, Greece');
+      expect(card?.textContent).toContain('25°C');
+      expect(card?.textContent).toContain('Overcast');
+      expect(card?.textContent).toContain('48%');
+      expect(card?.textContent).toContain('9 km/h');
+    });
+
+    it('credits the weather service on the card and shows its disclaimer', () => {
+      const card = render(WEATHER_PART).querySelector('app-chat-weather');
+      expect(card?.querySelector('a')?.getAttribute('href')).toBe('https://www.weatherapi.com/');
+      expect(card?.querySelector('a')?.textContent).toBe('WeatherAPI.com');
+      expect(card?.textContent).toContain('general informational purposes only');
+    });
+
+    it('renders nothing for a weather report without a temperature', () => {
+      const host = render({ ...WEATHER_PART, value: '{"city":"Thessaloniki"}' });
+      expect(host.querySelector('[role="figure"]')).toBeNull();
+    });
+
+    it('calls the function the page registered, with the arguments and an element to draw in', () => {
+      page.DexClientFunctions = {
+        showScore: (args: Record<string, unknown>, element: HTMLElement) => (element.textContent = `Score ${args['home']}`),
+      };
+      const host = render({ contentType: CLIENT_FUNCTION_MEDIA_TYPE, name: 'showScore', value: '{"home":3}' });
+      TestBed.tick();
+      expect(host.querySelector('[data-client-function="showScore"]')?.textContent).toBe('Score 3');
+    });
+
+    for (const value of ['not json', 'null', '[]', '"text"', '42', 'true', undefined]) {
+      it(`clears previous page-function output when arguments become ${value}`, () => {
+        const showScore = jasmine.createSpy('showScore').and.callFake(
+          (args: Record<string, unknown>, element: HTMLElement) => (element.textContent = `Score ${args['home']}`),
+        );
+        page.DexClientFunctions = { showScore };
+        const part = { contentType: CLIENT_FUNCTION_MEDIA_TYPE, name: 'showScore', value: '{"home":3}' };
+        const host = render(part);
+        TestBed.tick();
+        const target = host.querySelector('[data-client-function="showScore"]');
+        expect(target?.textContent).toBe('Score 3');
+
+        render({ ...part, value });
+        TestBed.tick();
+
+        expect(host.querySelector('[data-client-function="showScore"]')).toBe(target);
+        expect(target?.textContent).toBe('');
+        expect(showScore).toHaveBeenCalledTimes(1);
+      });
+    }
+
+    it('lets a page function replace a shipped one', () => {
+      page.DexClientFunctions = { showWeather: (_: unknown, element: HTMLElement) => (element.textContent = 'custom') };
+      const host = render(WEATHER_PART);
+      TestBed.tick();
+      expect(host.querySelector('app-chat-weather')).toBeNull();
+      expect(host.textContent).toContain('custom');
+    });
+
+    it('renders nothing for a function nobody knows, or one that throws', () => {
+      page.DexClientFunctions = {
+        broken: () => {
+          throw new Error('no');
+        },
+      };
+      spyOn(console, 'error');
+      const unknown = render({ contentType: CLIENT_FUNCTION_MEDIA_TYPE, name: 'nope', value: '{}' });
+      expect(unknown.textContent?.trim()).toBe('');
+      const broken = render({ contentType: CLIENT_FUNCTION_MEDIA_TYPE, name: 'broken', value: '{}' });
+      TestBed.tick();
+      expect(broken.textContent?.trim()).toBe('');
+    });
+  });
+
   describe('multiple choice', () => {
     it('renders one button per option', () => {
       const labels = buttons(render(CHOICE_PART)).map((button) => button.textContent?.trim());
@@ -250,10 +338,39 @@ describe('ChatMessagePartComponent', () => {
   });
 
   describe('hitl request', () => {
-    it('renders the prompt and a field to answer it in', () => {
+    it('labels the answer field with the prompt', () => {
       const host = render(HITL_PART);
-      expect(host.textContent).toContain("What is the customer's VAT number?");
-      expect(host.querySelector('input')).toBeTruthy();
+      expect(host.querySelector('input')?.labels?.[0].textContent).toContain("What is the customer's VAT number?");
+    });
+
+    it('keeps the send arrow inside the field at narrow and wide widths', () => {
+      const host = render(HITL_PART);
+      const field = host.querySelector('input')!;
+      const send = host.querySelector<HTMLButtonElement>('button[aria-label="Send answer"]')!;
+      expect(send.querySelector('svg')).toBeTruthy();
+      const control = host.querySelector<HTMLElement>('app-chat-hitl')!;
+      for (const width of [220, 720]) {
+        control.style.cssText = `display:block;width:${width}px`;
+        const input = field.getBoundingClientRect();
+        const action = send.getBoundingClientRect();
+        expect(action.width).toBeGreaterThanOrEqual(36);
+        expect(action.height).toEqual(action.width);
+        expect(action.top + action.height / 2).toBeCloseTo(input.top + input.height / 2, 0);
+        expect(input.right).toBeLessThan(action.left);
+        expect(action.right).toBeLessThan(control.getBoundingClientRect().right);
+      }
+    });
+
+    it('sends on Enter but not while composing text', () => {
+      const picked: string[] = [];
+      fixture.componentInstance.pick.subscribe(answer => picked.push(answer));
+      const host = render(HITL_PART);
+      typeAnswer(host, 'ABC123');
+      const field = host.querySelector('input')!;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }));
+      expect(picked).toEqual([]);
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(picked).toEqual(['ABC123']);
     });
 
     it('keeps submit disabled until something has been typed', () => {

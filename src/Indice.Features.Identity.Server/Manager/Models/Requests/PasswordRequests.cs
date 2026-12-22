@@ -24,6 +24,12 @@ public class SetPasswordRequest
     public string? Password { get; set; }
     /// <summary>Forces the user to change his password after changed by the system admin.</summary>
     public bool? ChangePasswordAfterFirstSignIn { get; set; }
+    /// <summary>
+    /// The date after which the temporary password is refused at sign-in. Overrides <c>IdentityOptions:Password:TemporaryPasswordLifetime</c> for this password. 
+    /// Only valid when the password is temporary (<see cref="ChangePasswordAfterFirstSignIn"/> or <c>IdentityOptions:Password:RequirePasswordChangeAfterAdminSet</c>), 
+    /// must be in the future and no later than <c>IdentityOptions:Password:TemporaryPasswordMaxLifetime</c> (30 days by default) from now.
+    /// </summary>
+    public DateTimeOffset? PasswordValidUntil { get; set; }
     /// <summary>Bypasses all password validation rules.</summary>
     public bool? BypassPasswordValidation { get; set; }
     /// <summary>Suppresses notification after password change.</summary>
@@ -45,6 +51,13 @@ public class ForgotPasswordRequest
     /// <summary>The user's email.</summary>
     public string? Email { get; set; }
     /// <summary>The url to return to.</summary>
+    public string? ReturnUrl { get; set; }
+}
+
+/// <summary>Models a request by an administrator to email a password reset link to a user.</summary>
+public class SendPasswordResetEmailRequest
+{
+    /// <summary>The url to return to after the user has reset the password.</summary>
     public string? ReturnUrl { get; set; }
 }
 

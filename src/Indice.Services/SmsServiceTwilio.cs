@@ -157,6 +157,21 @@ public class SmsServiceTwilioSettings
 /// <inheritdoc/>
 public sealed class TwilioWebhookHttpHandler : IWebhookHttpHandler {
     private readonly SmsServiceTwilioSettings _settings;
+    private static readonly HashSet<string> SucceededStatuses = new(StringComparer.OrdinalIgnoreCase) {
+        "Status:queued",
+        "Status:sending",
+        "Status:sent",
+        "Status:delivered",
+        "Status:receiving",
+        "Status:received",
+        "Status:accepted",
+        "Status:scheduled"
+    };
+    private static readonly IReadOnlyDictionary<string, WebhookEventKind> EventCategories = new Dictionary<string, WebhookEventKind>(StringComparer.OrdinalIgnoreCase) {
+        ["Status:sent"] = WebhookEventKind.Sent,
+        ["Status:delivered"] = WebhookEventKind.Delivered
+    };
+
 
     /// <inheritdoc/>
     public TwilioWebhookHttpHandler(IOptionsSnapshot<SmsServiceTwilioSettings> settings) {
@@ -205,16 +220,26 @@ public sealed class TwilioWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "Twilio",
                 EventType = eventType,
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Recipient = recipient,
                 Subject = sender,
                 Timestamp = timestamp,
-                Payload = payload
+                Payload = payload,
+                Succeeded = EventSucceeded(eventType),
+                Channel = WebhookChannel.Sms
             }
         }, 204);
     }
 
+
+    private static WebhookEventKind GetCategory(string eventType) =>
+        EventCategories.TryGetValue(eventType, out var category) ? category : WebhookEventKind.Unknown;
+
+    private static bool EventSucceeded(string eventType) {
+        return SucceededStatuses.Contains(eventType);
+    }
     private bool IsTwilioSignatureValid(
         IDictionary<string, StringValues> requestHeaders,
         IDictionary<string, string> parameters) {

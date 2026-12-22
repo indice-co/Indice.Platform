@@ -3,21 +3,24 @@ import {
   Component,
   ElementRef,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 
-import { assistantName, brandLogo } from '../models/brand';
+import { assistantName, hideAccount } from '../models/brand';
+import { AppLanguagesService } from '../services/app-languages.service';
 import { ConversationListItem } from '../services/dex-api.service';
+import { LocalizedDatePipe } from '../services/localized-date.pipe';
 import { PoweredByComponent } from './powered-by.component';
 import { SidebarAccountComponent } from './sidebar-account.component';
 
-/** How many sessions the collapsed icon rail shows as dots before it stops. */
-const COLLAPSED_LIMIT = 8;
+export type RailAction = 'toggle' | 'search' | 'history';
 
 /**
  * The application rail: brand, new chat, search, the caller's conversations and the account
@@ -29,141 +32,62 @@ const COLLAPSED_LIMIT = 8;
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent],
+  imports: [LocalizedDatePipe, RouterLink, PoweredByComponent, SidebarAccountComponent,
+    LucideHistory, LucidePanelLeft, LucideSearch, LucideSquarePen, TranslatePipe],
   template: `
-    <aside class="flex h-full w-full flex-col overflow-hidden bg-base-100">
-      <!-- Brand + collapse control -->
-      <div class="flex shrink-0 flex-col gap-1 px-3 pt-3">
-        <div class="flex items-center gap-2.5" [class.justify-center]="collapsed()">
-          <a routerLink="/" class="flex min-w-0 items-center gap-2.5" (click)="navigated.emit()">
-            <img [src]="logo()" [alt]="assistantName" class="size-8 shrink-0 rounded-full" />
-            @if (!collapsed()) {
-              <span class="min-w-0 leading-tight">
-                <span class="block text-lg font-semibold tracking-tight text-base-content">{{ assistantName }}</span>
-                <span
-                  class="-mt-0.5 block truncate font-mono text-[0.6rem] uppercase
-                         tracking-[0.22em] text-base-content/45"
-                >
-                  knowledge assistant
-                </span>
-              </span>
-            }
-          </a>
-          @if (!collapsed()) {
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm btn-circle ml-auto hidden text-base-content/50
-                     md:inline-flex"
-              (click)="toggle.emit()"
-              aria-label="Collapse sidebar"
-              aria-expanded="true"
-              title="Collapse sidebar"
-            >
-              <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
-                <path
-                  d="M15 6l-6 6 6 6"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-          }
-        </div>
-        @if (collapsed()) {
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm btn-circle mx-auto text-base-content/50"
-            (click)="toggle.emit()"
-            aria-label="Expand sidebar"
-            aria-expanded="false"
-            title="Expand sidebar"
-          >
-            <svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
-              <path
-                d="M9 6l6 6-6 6"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
+    <aside class="flex h-full w-full flex-col bg-[var(--sidebar-bg,var(--color-base-100))]">
+      <!-- Name + collapse control -->
+      <div class="flex shrink-0 items-center gap-2 px-2 pt-2">
+        @if (!collapsed()) {
+          <a [routerLink]="embed() ? null : '/'" class="min-w-0 truncate ps-2 text-lg font-semibold tracking-tight"
+             (click)="navigated.emit()">{{ assistantName }}</a>
         }
+        <button type="button" class="btn btn-ghost h-11 shrink-0 rounded-field p-0"
+                [class.w-full]="collapsed()" [class.w-11]="!collapsed()" [class.ms-auto]="!collapsed()"
+                (click)="toggle.emit('toggle')"
+                [attr.aria-expanded]="!collapsed()" [attr.aria-label]="(collapsed() ? 'sidebar.expand' : 'sidebar.collapse') | translate"
+                [title]="(collapsed() ? 'sidebar.expand' : 'sidebar.collapse') | translate">
+          <svg lucidePanelLeft class="size-5" aria-hidden="true"></svg>
+        </button>
       </div>
 
       <!-- New chat -->
-      <div class="shrink-0 px-3 pt-3">
-        @if (collapsed()) {
-          <button
-            type="button"
-            class="btn btn-primary btn-circle mx-auto flex shadow-sm"
-            (click)="onCreate()"
-            aria-label="New chat"
-            title="New chat"
-          >
-            <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="btn btn-primary btn-block justify-start gap-2 shadow-sm"
-            (click)="onCreate()"
-          >
-            <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
-              <path
-                d="M12 5v14M5 12h14"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-            New chat
-          </button>
-        }
+      <div class="shrink-0 px-2 pt-3">
+        <button type="button" class="btn btn-ghost h-11 w-full gap-3 rounded-field px-2 font-medium"
+                [class.justify-start]="!collapsed()" (click)="onCreate()"
+                [attr.aria-label]="'sidebar.newChat' | translate" [title]="'sidebar.newChat' | translate">
+          <svg lucideSquarePen class="size-5 shrink-0" aria-hidden="true"></svg>
+          @if (!collapsed()) { {{ 'sidebar.newChat' | translate }} }
+        </button>
       </div>
 
       <!-- Search -->
-      <div class="shrink-0 px-3 py-3">
+      <div class="shrink-0 px-2 pb-3">
         @if (collapsed()) {
           <button
             type="button"
-            class="btn btn-ghost btn-circle mx-auto flex text-base-content/50"
-            (click)="toggle.emit()"
-            aria-label="Search conversations"
-            title="Search conversations"
+            class="btn btn-ghost h-11 w-full rounded-field p-0"
+            (click)="toggle.emit('search')"
+            [attr.aria-label]="'sidebar.search' | translate"
+            [title]="'sidebar.search' | translate"
           >
-            <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-              <path d="m20 20-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
+            <svg lucideSearch class="size-5" aria-hidden="true"></svg>
+          </button>
+          <button type="button" class="btn btn-ghost h-11 w-full rounded-field p-0"
+                  (click)="toggle.emit('history')" [attr.aria-label]="'sidebar.history' | translate" [title]="'sidebar.history' | translate">
+            <svg lucideHistory class="size-5" aria-hidden="true"></svg>
           </button>
         } @else {
           <label
-            class="flex items-center gap-2 rounded-field border border-base-300 bg-base-200 px-3"
+            class="flex h-11 items-center gap-3 rounded-field px-2 hover:bg-base-content/5 focus-within:bg-base-100 focus-within:ring-1 focus-within:ring-base-300"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              class="size-4 text-base-content/40"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-              <path d="m20 20-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
+            <svg lucideSearch class="size-5 shrink-0" aria-hidden="true"></svg>
             <input
+              #searchBox
               type="search"
-              class="w-full bg-transparent py-2 text-sm outline-none
-                     placeholder:text-base-content/40"
-              placeholder="Search conversations"
+              class="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-base-content/75"
+              [placeholder]="'sidebar.search' | translate"
+              [attr.aria-label]="'sidebar.search' | translate"
               [value]="search()"
               (input)="onSearch($event)"
             />
@@ -175,12 +99,12 @@ const COLLAPSED_LIMIT = 8;
       @if (error(); as message) {
         <div class="shrink-0 px-3 pb-2">
           <div role="alert" class="alert alert-error alert-soft px-3 py-2 text-xs">
-            <span class="flex-1">{{ collapsed() ? '!' : message }}</span>
+            <span class="flex-1">{{ collapsed() ? '!' : (message | translate) }}</span>
             <button
               type="button"
               class="btn btn-ghost btn-xs btn-circle"
               (click)="dismissError.emit()"
-              aria-label="Dismiss"
+              [attr.aria-label]="'common.dismiss' | translate"
             >
               &#10005;
             </button>
@@ -189,124 +113,101 @@ const COLLAPSED_LIMIT = 8;
       }
 
       <!-- Conversations -->
-      <nav class="dex-scroll flex-1 overflow-x-hidden overflow-y-auto pb-3" [class.px-2]="!collapsed()">
-        @if (loading()) {
-          <div class="space-y-2 px-2 pt-2">
-            @for (i of skeletons; track i) {
-              <div
-                class="animate-pulse rounded-field bg-base-200"
-                [class.h-12]="!collapsed()"
-                [class.h-9]="collapsed()"
-              ></div>
-            }
-          </div>
-        } @else if (collapsed()) {
-          <ul class="flex w-full max-w-full flex-col items-center gap-1 pt-1">
-            @for (s of collapsedSessions(); track s.id) {
-              <li class="tooltip tooltip-right max-w-full" [attr.data-tip]="titleOf(s)">
-                <button
-                  type="button"
-                  class="grid size-9 place-items-center rounded-field transition-colors
-                         hover:bg-base-200"
-                  [class.bg-base-200]="s.id === activeId()"
-                  (click)="choose(s)"
-                  [attr.aria-label]="titleOf(s)"
-                >
-                  <span
-                    class="size-2 rounded-full transition-colors"
-                    [class.bg-primary]="s.id === activeId()"
-                    [class.bg-base-300]="s.id !== activeId()"
-                  ></span>
-                </button>
-              </li>
-            }
-          </ul>
-        } @else if (filtered().length === 0) {
-          <p class="px-3 pt-8 text-center text-sm text-base-content/45">
-            {{ sessions().length === 0 ? 'No conversations yet.' : 'No matches.' }}
-          </p>
-        } @else {
-          <ul class="space-y-0.5">
-            @for (s of filtered(); track s.id) {
-              <li>
-                <div
-                  class="group flex cursor-pointer items-center gap-2 rounded-field px-3 py-2.5
-                         transition-colors"
-                  [class.bg-base-200]="s.id === activeId()"
-                  [class.hover:bg-base-200]="s.id !== activeId()"
-                  (click)="choose(s)"
-                >
-                  <span
-                    class="mt-1.5 size-1.5 shrink-0 self-start rounded-full transition-colors"
-                    [class.bg-primary]="s.id === activeId()"
-                    [class.bg-base-300]="s.id !== activeId()"
-                  ></span>
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-medium text-base-content">{{ titleOf(s) }}</p>
-                    <p class="mt-0.5 truncate font-mono text-[0.68rem] text-base-content/45">
-                      {{ s.lastActivityAt | date: 'MMM d · HH:mm' }}
-                    </p>
-                  </div>
-                  <!-- Always visible on touch; hover/focus-revealed from md up. -->
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs btn-circle text-base-content/40 transition
-                           hover:text-error md:opacity-0 md:group-hover:opacity-100
-                           md:focus-visible:opacity-100"
-                    (click)="askRemove($event, s)"
-                    aria-label="Delete conversation"
+      <nav #history tabindex="-1" [attr.aria-label]="'sidebar.recentConversations' | translate" class="dex-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3">
+        @if (!collapsed()) {
+          <h2 class="px-3 py-2 text-xs font-medium text-base-content/65">{{ 'sidebar.recents' | translate }}</h2>
+          @if (loading()) {
+            <div class="space-y-2 px-2 pt-2">
+              @for (i of skeletons; track i) {
+                <div class="h-12 animate-pulse rounded-field bg-base-content/5"></div>
+              }
+            </div>
+          } @else if (filtered().length === 0) {
+            <p class="px-3 pt-8 text-center text-sm text-base-content/45">
+              {{ (sessions().length === 0 ? 'sidebar.empty' : 'sidebar.noMatches') | translate }}
+            </p>
+          } @else {
+            <ul class="space-y-0.5">
+              @for (s of filtered(); track s.id) {
+                <li>
+                  <div
+                    class="group flex cursor-pointer items-center gap-2 rounded-field px-3 py-2.5
+                           transition-colors"
+                    [class.bg-base-content/10]="s.id === activeId()"
+                    [class.hover:bg-base-content/5]="s.id !== activeId()"
+                    (click)="choose(s)"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
-                      <path
-                        d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              </li>
-            }
-          </ul>
+                    <button type="button" class="min-w-0 flex-1 text-start" [attr.aria-current]="s.id === activeId() ? 'page' : null">
+                      <p class="truncate text-sm font-medium text-base-content">{{ s.title || ('sidebar.untitled' | translate) }}</p>
+                      <p class="mt-0.5 truncate font-mono text-[0.68rem] text-base-content/45">
+                        {{ s.lastActivityAt | localizedDate: locale() : 'dateTime' }}
+                      </p>
+                    </button>
+                    <!-- Always visible on touch; hover/focus-revealed from md up. -->
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs btn-circle text-base-content/40 transition
+                             hover:text-error md:opacity-0 md:group-hover:opacity-100
+                             md:focus-visible:opacity-100"
+                      (click)="askRemove($event, s)"
+                      [attr.aria-label]="'sidebar.delete' | translate"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true">
+                        <path
+                          d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
         }
       </nav>
 
       <!-- Account anchor -->
-      <div class="shrink-0 border-t border-base-300 px-3 py-3">
-        <app-sidebar-account [collapsed]="collapsed()" (navigated)="navigated.emit()" />
-        @if (!collapsed()) {
-          <div class="mt-3">
-            <app-powered-by />
-          </div>
-        }
-      </div>
+      @if (showAccount() || !collapsed()) {
+        <div class="shrink-0 border-t border-base-300 px-3 py-3">
+          @if (showAccount()) {
+            <app-sidebar-account [collapsed]="collapsed()" (navigated)="navigated.emit()" />
+          }
+          @if (!collapsed()) {
+            <div class="flex items-center gap-1" [class.mt-3]="showAccount()">
+              <app-powered-by class="min-w-0 flex-1" />
+            </div>
+          }
+        </div>
+      }
     </aside>
 
     <!-- Deletion is server-side and irreversible, so it always goes through a confirmation. -->
     <dialog #confirmDialog class="modal" (close)="pending.set(null)">
       <div class="modal-box max-w-sm">
-        <h3 class="text-lg font-semibold text-base-content">Delete conversation?</h3>
+        <h3 class="text-lg font-semibold text-base-content">{{ 'sidebar.deleteTitle' | translate }}</h3>
         <p class="mt-2 text-sm text-base-content/70">
-          &ldquo;{{ pendingTitle() }}&rdquo; will be removed permanently. This cannot be undone.
+          {{ 'sidebar.deleteBody' | translate: { title: pendingTitle() || ('sidebar.untitled' | translate) } }}
         </p>
         <div class="modal-action">
-          <button type="button" class="btn btn-ghost" (click)="closeDialog()">Cancel</button>
-          <button type="button" class="btn btn-error" (click)="confirmRemove()">Delete</button>
+          <button type="button" class="btn btn-ghost" (click)="closeDialog()">{{ 'common.cancel' | translate }}</button>
+          <button type="button" class="btn btn-error" (click)="confirmRemove()">{{ 'common.delete' | translate }}</button>
         </div>
       </div>
       <form method="dialog" class="modal-backdrop">
-        <button>close</button>
+        <button>{{ 'common.close' | translate }}</button>
       </form>
     </dialog>
   `,
 })
 export class AppSidebarComponent {
-  /** Brand mark of the active theme. */
-  protected readonly logo = brandLogo;
   /** Display name of the assistant. */
   protected readonly assistantName = assistantName;
+  /** The UI language, used to format dates. */
+  protected readonly locale = inject(AppLanguagesService).current;
 
   /** The caller's conversations, most-recently-active first. */
   readonly sessions = input<ConversationListItem[]>([]);
@@ -316,6 +217,13 @@ export class AppSidebarComponent {
   readonly loading = input(false);
   /** Desktop icon-rail mode; always `false` inside the mobile drawer. */
   readonly collapsed = input(false);
+  /**
+   * Inside the chat widget's frame: guests only and a single route, so there is no account anchor and the brand is
+   * not a link (it would navigate the frame out of `/embed`).
+   */
+  readonly embed = input(false);
+  /** Whether the rail ends with the account anchor: not in the widget, nor when the theme sets `--hide-account`. */
+  protected readonly showAccount = computed(() => !this.embed() && !hideAccount());
   /** A list-level failure to surface above the conversations. */
   readonly error = input<string | null>(null);
 
@@ -326,7 +234,7 @@ export class AppSidebarComponent {
   /** The new-chat action was invoked. */
   readonly create = output<void>();
   /** The collapse/expand control was used. */
-  readonly toggle = output<void>();
+  readonly toggle = output<RailAction>();
   /** The error banner was dismissed. */
   readonly dismissError = output<void>();
   /** Something navigational happened — the shell closes the mobile drawer on it. */
@@ -349,18 +257,21 @@ export class AppSidebarComponent {
     return list.filter((s) => (s.title ?? '').toLowerCase().includes(query));
   });
 
-  /** The handful of most-recent conversations the collapsed rail shows as dots. */
-  protected readonly collapsedSessions = computed(() => this.sessions().slice(0, COLLAPSED_LIMIT));
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  private readonly history = viewChild.required<ElementRef<HTMLElement>>('history');
 
-  /** The pending conversation's display title — empty while the dialog is closed. */
-  protected readonly pendingTitle = computed(() => {
-    const item = this.pending();
-    return item ? this.titleOf(item) : '';
-  });
-
-  protected titleOf(item: ConversationListItem): string {
-    return item.title || 'Untitled conversation';
+  focusAction(action: RailAction): void {
+    if (action === 'search') {
+      this.searchBox()?.nativeElement.focus();
+    } else if (action === 'history') {
+      this.search.set('');
+      this.history().nativeElement.scrollTop = 0;
+      this.history().nativeElement.focus();
+    }
   }
+
+  /** The pending conversation's title — empty while the dialog is closed or the conversation is untitled. */
+  protected readonly pendingTitle = computed(() => this.pending()?.title ?? '');
 
   protected onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);

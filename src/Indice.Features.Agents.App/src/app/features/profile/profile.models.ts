@@ -60,19 +60,22 @@ function trimZero(n: number): string {
   return n.toFixed(1).replace(/\.0$/, '');
 }
 
-/** Map a language code from the Dex taxonomy to a friendly label (falls back to the upper-cased code). */
-const LANGUAGE_LABELS: Record<string, string> = { en: 'English', el: 'Greek' };
+/**
+ * Map a language code from the Dex taxonomy to a translation key for its label (falls back to the
+ * upper-cased code, which the translate pipe passes through).
+ */
+const LANGUAGE_LABELS: Record<string, string> = { en: 'profile.languages.en', el: 'profile.languages.el' };
 export function languageLabel(code: string | undefined): string {
   if (!code) {
-    return 'Not set';
+    return 'profile.notSet';
   }
   return LANGUAGE_LABELS[code.toLowerCase()] ?? code.toUpperCase();
 }
 
-/** Capitalize a response-style value (`concise` → `Concise`); empty → "Not set". */
+/** Capitalize a response-style value (`concise` → `Concise`); empty → the "Not set" translation key. */
 export function styleLabel(style: string | undefined): string {
   if (!style) {
-    return 'Not set';
+    return 'profile.notSet';
   }
   return style.charAt(0).toUpperCase() + style.slice(1);
 }

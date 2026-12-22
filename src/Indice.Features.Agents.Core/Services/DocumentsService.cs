@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
+using Indice.Events;
 using Indice.Features.Agents.Core.Data;
+using Indice.Features.Agents.Core.Events;
 using Indice.Features.Agents.Core.Models;
 using Indice.Features.Agents.Core.Workflows.Ingestion;
 using Microsoft.Data.SqlTypes;
@@ -11,15 +13,22 @@ namespace Indice.Features.Agents.Core.Services;
 /// <inheritdoc/>
 public class DocumentsService : IDocumentsService
 {
+    // The widest pool of ids capped per document, in multiples of the K asked for (pools of 2, 8 and 32 K).
+    private const int MaxPoolFactor = 32;
     private readonly AgentsDbContext _db;
     private readonly ISourceLinkGenerator _sourceLinkGenerator;
+    private readonly KnowledgeDiscoveryCache _discoveryCache;
+    private readonly IPlatformEventService _events;
     private readonly string _embeddingModel;
     private readonly int _embeddingDimensions;
 
     /// <summary>Creates a new <see cref="DocumentsService"/>.</summary>
-    public DocumentsService(AgentsDbContext db, IOptions<AgentsOptions> options, ISourceLinkGenerator sourceLinkGenerator) {
+    /// <remarks>Publishes a <see cref="KnowledgeDocumentsChangedEvent"/> on <paramref name="events"/> once a change is committed.</remarks>
+    public DocumentsService(AgentsDbContext db, IOptions<AgentsOptions> options, ISourceLinkGenerator sourceLinkGenerator, KnowledgeDiscoveryCache discoveryCache, IPlatformEventService events) {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _sourceLinkGenerator = sourceLinkGenerator ?? throw new ArgumentNullException(nameof(sourceLinkGenerator));
+        _discoveryCache = discoveryCache ?? throw new ArgumentNullException(nameof(discoveryCache));
+        _events = events ?? throw new ArgumentNullException(nameof(events));
         _embeddingModel = options.Value.AzureOpenAI.Deployments.Embedding ?? string.Empty;
         _embeddingDimensions = options.Value.AzureOpenAI.EmbeddingDimensions;
     }
@@ -52,7 +61,13 @@ public class DocumentsService : IDocumentsService
     public async Task<Guid> ReplaceAsync(Guid? existingDocumentId, IngestedDocument document, IReadOnlyList<EmbeddedChunk> chunks, CancellationToken cancellationToken) {
         await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
+        string? previousCategory = null;
         if (existingDocumentId is Guid existingId) {
+            // A replacement may move the document to another category, whose counts change too.
+            previousCategory = await _db.Set<DbDocument>()
+                .Where(d => d.Id == existingId)
+                .Select(d => d.Category)
+                .FirstOrDefaultAsync(cancellationToken);
             await _db.Set<DbChunk>()
                 .Where(c => c.DocumentId == existingId)
                 .ExecuteDeleteAsync(cancellationToken);
@@ -93,7 +108,6 @@ public class DocumentsService : IDocumentsService
                 ChunkIndex = ec.Chunk.ChunkIndex,
                 Content = ec.Chunk.Content,
                 ContentHash = ec.Chunk.ContentHash,
-                Category = ec.Chunk.Category ?? document.Category,
                 Language = document.Language,
                 HeadingPath = ec.Chunk.HeadingPath,
                 Embedding = new SqlVector<float>(ec.Embedding),
@@ -104,6 +118,9 @@ public class DocumentsService : IDocumentsService
         }
         await _db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
+        // Not cancelled once committed, so that the starters and outlines do not outlive the change.
+        await _discoveryCache.InvalidateAsync(CancellationToken.None);
+        await _events.Publish(KnowledgeDocumentsChangedEvent.Replaced(docId, document.Category, previousCategory));
         return docId;
     }
 
@@ -111,12 +128,11 @@ public class DocumentsService : IDocumentsService
     public async Task<IReadOnlyList<RetrievedChunk>> SearchAsync(ReadOnlyMemory<float> queryVector, RetrievalFilters filters, int topK, double minScore, CancellationToken cancellationToken) {
         var sqlVector = new SqlVector<float>(queryVector);
         var maxDistance = 1 - minScore;
-        var category = filters.Category;
         var language = filters.Language;
 
-        var candidates = _db.Set<DbChunk>().AsNoTracking();
-        if (!string.IsNullOrEmpty(category)) {
-            candidates = candidates.Where(c => c.Category == null || c.Category == category);
+        var candidates = _db.Set<DbChunk>().AsNoTracking().WithinCategory(filters.CategoryScope);
+        if (!filters.IncludePrivate) {
+            candidates = candidates.Where(c => !c.Document.IsPrivate);
         }
         if (!string.IsNullOrEmpty(language)) {
             candidates = candidates.Where(c => c.Language == null || c.Language == language);
@@ -126,12 +142,44 @@ public class DocumentsService : IDocumentsService
         // Distinct() is a no-op on {Id, Distance} (Id is the PK) but it stops EF from pushing the projection
         // through the subquery, so Distance is materialized once as a column instead of VECTOR_DISTANCE
         // (and the Embedding column) being re-evaluated in the outer query.
-        var ranked = candidates
-            .Select(c => new { c.Id, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
-            .Where(x => x.Distance <= maxDistance)
+        var scored = candidates
+            .Select(c => new { c.Id, c.DocumentId, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
+            .Where(x => x.Distance <= maxDistance);
+        var ranked = scored
             .OrderBy(x => x.Distance)
             .Take(topK)
+            .Select(x => new { x.Id, x.Distance })
             .Distinct();
+        if (filters.MaxChunksPerDocument > 0) {
+            // The closest ids of a pool, capped per document here: ROW_NUMBER() OVER (PARTITION BY DocumentId) gives up the top-N sort of the
+            // vector distance and is several times slower. The pool widens while capping leaves fewer than K and there were more to pool.
+            var maxPerDocument = filters.MaxChunksPerDocument;
+            var ids = new List<Guid>(topK);
+            for (var pool = topK * 2; ; pool *= 4) {
+                var pooled = await scored.OrderBy(x => x.Distance).Take(pool).Select(x => new { x.Id, x.DocumentId }).ToListAsync(cancellationToken);
+                var perDocument = new Dictionary<Guid, int>();
+                ids.Clear();
+                foreach (var row in pooled) {
+                    var count = perDocument.GetValueOrDefault(row.DocumentId);
+                    if (count >= maxPerDocument) {
+                        continue;
+                    }
+                    perDocument[row.DocumentId] = count + 1;
+                    ids.Add(row.Id);
+                    if (ids.Count == topK) {
+                        break;
+                    }
+                }
+                if (ids.Count >= topK || pooled.Count < pool || pool >= topK * MaxPoolFactor) {
+                    break;
+                }
+            }
+            // The distance of the K survivors only, evaluated again.
+            ranked = _db.Set<DbChunk>()
+                .Where(c => ids.Contains(c.Id))
+                .Select(c => new { c.Id, Distance = EF.Functions.VectorDistance("cosine", c.Embedding, sqlVector) })
+                .Distinct();
+        }
 
         // Stage 2: join the K survivors back to chunk/document/blob metadata.
         var rows = await ranked
@@ -201,6 +249,8 @@ public class DocumentsService : IDocumentsService
 
         await _db.Set<DbChunk>().ExecuteDeleteAsync();
         await _db.Set<DbDocument>().ExecuteDeleteAsync();
+        await _discoveryCache.InvalidateAsync();
+        await _events.Publish(KnowledgeDocumentsChangedEvent.Cleared());
     }
 
 }

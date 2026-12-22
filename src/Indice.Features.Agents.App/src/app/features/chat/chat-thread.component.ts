@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { assistantName, brandLogo } from '../../core/models/brand';
 import { ChatCitationsComponent } from './chat-citations.component';
@@ -16,29 +17,36 @@ import { ChatMessagePartComponent } from './chat-message-part.component';
 import { ThreadMessage } from './chat.models';
 import { isTextPart } from './parts/part-contracts';
 
-/** The scrolling conversation: message bubbles, live streaming answer, citations and empty state. */
+/**
+ * The scrolling conversation: message bubbles, live streaming answer, citations and empty state.
+ * `step` and `error` are translation keys, or server text the `translate` pipe passes through.
+ */
 @Component({
   selector: 'app-chat-thread',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent],
+  imports: [CommonModule, ChatCitationsComponent, ChatMessagePartComponent, TranslatePipe],
   template: `
     <div #scroller class="dex-scroll dex-canvas h-full overflow-y-auto">
-      <div class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
+        <div class="mx-auto w-full max-w-3xl px-4 py-5 [overflow-wrap:anywhere] @lg:px-6 @lg:py-8">
         @if (busy()) {
           <div class="flex h-64 items-center justify-center">
             <span class="loading loading-ring loading-lg text-primary/60"></span>
           </div>
         } @else if (messages().length === 0 && !streaming()) {
-          <!-- Empty: the new-session hero (and centered composer) is rendered by the chat page. -->
+          <!-- Empty: the new-session hero (and centered composer) is rendered by the chat page — unless there is an error,
+               such as a deep-linked conversation that could not start. -->
+          @if (error()) {
+            <ng-container [ngTemplateOutlet]="errorAlert" />
+          }
         } @else {
           <div class="flex flex-col gap-6">
             @for (turn of turns(); track $index) {
               @if (turn.message.role === 'User') {
                 <div class="dex-rise flex justify-end">
                   <div
-                    class="max-w-[85%] whitespace-pre-wrap break-words rounded-box rounded-br-sm
-                           bg-primary px-4 py-2.5 text-[0.95rem] leading-relaxed text-primary-content
-                           shadow-sm"
+                      class="min-w-0 max-w-[90%] whitespace-pre-wrap rounded-[calc(var(--radius-box)*1.375)] @lg:max-w-[85%]
+                           bg-[var(--user-message-bg,var(--color-primary))] px-4 py-2.5 text-[0.95rem] leading-relaxed
+                           text-[color:var(--user-message-content,var(--color-primary-content))]"
                   >
                     <!-- Text only: a user turn can also carry structured payload (a HITL answer), whose value is a
                          data URI that must never reach the bubble — on send or on reload from history. -->
@@ -52,11 +60,11 @@ import { isTextPart } from './parts/part-contracts';
                   </div>
                 </div>
               } @else {
-                <div class="group dex-rise flex gap-3">
+                <div class="dex-rise flex gap-3">
                   <img
                     [src]="logo()"
                     [alt]="assistantName"
-                    class="mt-0.5 size-8 shrink-0 rounded-full ring-1 ring-base-300"
+                      class="size-8 shrink-0 rounded-full object-contain"
                   />
                   <div class="min-w-0 flex-1">
                     <!-- One block per part, spaced: still one answer, but an image or an options row is not welded into the prose card. -->
@@ -71,24 +79,22 @@ import { isTextPart } from './parts/part-contracts';
                       }
                     </div>
 
-                            @if ((turn.message.citations ?? []).length > 0 || turn.message.messageId) {
+                            @if (turn.message.citations?.length || turn.message.messageId || turn.questionNumber !== null) {
                               <app-chat-citations [citations]="turn.message.citations ?? []">
                                 @if (turn.message.messageId) {
-                                  <!-- -mr compensates the circle buttons' padding so the icons end flush with the counter. -->
-                                  <div
-                                    class="-mr-[5px] flex items-center gap-0.5 transition"
-                                    [ngClass]="turn.message.liked != null ? 'opacity-100' : 'opacity-0 focus-within:opacity-100 group-hover:opacity-100'"
+                                  <div feedback role="group" aria-label="Rate this answer"
+                                    class="-ms-2 flex shrink-0 items-center pointer-coarse:-ms-3.5"
                                   >
                                     <button
                                       type="button"
-                                      class="btn btn-ghost btn-xs btn-circle"
-                                      [class]="turn.message.liked === true ? 'text-primary' : 'text-base-content/40 hover:text-primary'"
+                                      class="grid size-8 place-items-center rounded-field bg-transparent text-base-content/60
+                                             hover:text-base-content focus-visible:outline-2 aria-pressed:text-base-content pointer-coarse:size-11"
                                       (click)="toggleLike(turn.message, true)"
                                       [attr.aria-pressed]="turn.message.liked === true"
-                                      aria-label="Good answer"
-                                      title="Good answer"
+                                      [attr.aria-label]="'thread.goodAnswer' | translate"
+                                      [title]="'thread.goodAnswer' | translate"
                                     >
-                                      <svg viewBox="0 0 24 24" fill="none" class="size-3.5" aria-hidden="true">
+                                      <svg viewBox="0 0 24 24" [attr.fill]="turn.message.liked === true ? 'currentColor' : 'none'" class="size-4" aria-hidden="true">
                                         <path
                                           d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"
                                           stroke="currentColor"
@@ -100,14 +106,14 @@ import { isTextPart } from './parts/part-contracts';
                                     </button>
                                     <button
                                       type="button"
-                                      class="btn btn-ghost btn-xs btn-circle"
-                                      [class]="turn.message.liked === false ? 'text-error' : 'text-base-content/40 hover:text-error'"
+                                      class="grid size-8 place-items-center rounded-field bg-transparent text-base-content/60
+                                             hover:text-base-content focus-visible:outline-2 aria-pressed:text-base-content pointer-coarse:size-11"
                                       (click)="toggleLike(turn.message, false)"
                                       [attr.aria-pressed]="turn.message.liked === false"
-                                      aria-label="Bad answer"
-                                      title="Bad answer"
+                                      [attr.aria-label]="'thread.badAnswer' | translate"
+                                      [title]="'thread.badAnswer' | translate"
                                     >
-                                      <svg viewBox="0 0 24 24" fill="none" class="size-3.5" aria-hidden="true">
+                                      <svg viewBox="0 0 24 24" [attr.fill]="turn.message.liked === false ? 'currentColor' : 'none'" class="size-4" aria-hidden="true">
                                         <path
                                           d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zM17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"
                                           stroke="currentColor"
@@ -119,13 +125,11 @@ import { isTextPart } from './parts/part-contracts';
                                     </button>
                                   </div>
                                 }
-                              </app-chat-citations>
-                            }
-                            @if (turn.questionNumber !== null && questionsTotal() !== null) {
+                            @if (turn.questionNumber !== null) {
                               <div
-                                class="mt-1 flex items-center justify-end gap-1.5 font-mono text-sm
+                                class="ms-auto flex shrink-0 items-center gap-1.5 font-mono text-xs
                                        tabular-nums text-base-content/45"
-                                title="Questions used in this conversation"
+                                [title]="'thread.questionsUsed' | translate"
                               >
                                 <span
                                   class="inline-block size-2.5 rounded-full"
@@ -133,6 +137,8 @@ import { isTextPart } from './parts/part-contracts';
                                 ></span>
                                 {{ turn.questionNumber }}/{{ questionsTotal() }}
                               </div>
+                            }
+                              </app-chat-citations>
                             }
                 </div>
                 </div>
@@ -144,7 +150,7 @@ import { isTextPart } from './parts/part-contracts';
                 <img
                   [src]="logo()"
                   [alt]="assistantName"
-                  class="mt-0.5 size-8 shrink-0 rounded-full ring-1 ring-base-300"
+                    class="size-8 shrink-0 rounded-full object-contain"
                 />
                 <div class="min-w-0 flex-1">
                   @if (step() && !hasStreamContent()) {
@@ -153,7 +159,7 @@ import { isTextPart } from './parts/part-contracts';
                              text-sm text-base-content/60 ring-1 ring-base-300"
                     >
                       <span class="loading loading-dots loading-xs text-primary"></span>
-                      {{ step() }}
+                      {{ step()! | translate }}
                     </div>
                   } @else if (streamingMessage(); as live) {
                     <div class="flex flex-col gap-3">
@@ -171,16 +177,23 @@ import { isTextPart } from './parts/part-contracts';
             }
 
             @if (error()) {
-              <div role="alert" class="alert alert-error border-0 text-sm shadow-sm">
-                <svg viewBox="0 0 24 24" fill="none" class="size-5 shrink-0" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                  <path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-                <span>{{ error() }}</span>
-              </div>
+              <ng-container [ngTemplateOutlet]="errorAlert" />
             }
           </div>
         }
+
+        <ng-template #errorAlert>
+          <div role="alert" class="alert alert-error border-0 text-sm shadow-sm">
+            <svg viewBox="0 0 24 24" fill="none" class="size-5 shrink-0" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>{{ error()! | translate }}</span>
+            @if (retryable()) {
+              <button type="button" class="btn btn-sm" (click)="retry.emit()">{{ 'thread.tryAgain' | translate }}</button>
+            }
+          </div>
+        </ng-template>
 
         <div #anchor></div>
       </div>
@@ -198,6 +211,9 @@ export class ChatThreadComponent {
   readonly streamingMessage = input<ThreadMessage | null>(null);
   readonly step = input<string | null>(null);
   readonly error = input<string | null>(null);
+  /** Whether the error offers to try again (a deep-linked conversation that could not start). */
+  readonly retryable = input(false);
+  readonly retry = output<void>();
   readonly busy = input(false);
   readonly questionsTotal = input<number | null>(null);
 

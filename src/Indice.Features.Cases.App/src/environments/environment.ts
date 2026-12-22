@@ -16,7 +16,7 @@ export const environment = {
     filterProtocolClaims: true,
     loadUserInfo: true,
     monitorSession: true,
-    post_logout_redirect_uri: self,
+    post_logout_redirect_uri: `${self}/logged-out`,
     redirect_uri: `${self}/auth-callback`,
     response_type: 'code',
     revokeAccessTokenOnSignout: true,
@@ -31,7 +31,8 @@ export const environment = {
   dashboardTags: '',
   dashboardChannels: 'Managed,External',
   caseListColumns: '',
-  caseListFilters: ''
+  caseListFilters: '',
+  attachmentScanningEnabled: false
 };
 
 /*

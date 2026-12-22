@@ -72,6 +72,8 @@ public sealed class WebhookEvent
     public string Provider { get; set; } = null!;
     /// <summary>Gets or sets the type of the webhook event.</summary>
     public string EventType { get; set; } = null!;
+    /// <summary>Gets or sets the provider-independent category of the webhook event.</summary>
+    public WebhookEventKind EventKind { get; set; } = WebhookEventKind.Unknown;
     /// <summary>Gets or sets the unique identifier of the webhook event.</summary>
     public string MessageId { get; set; } = null!;
     /// <summary>Gets or sets the timestamp of the webhook event.</summary>
@@ -79,11 +81,39 @@ public sealed class WebhookEvent
     /// <summary>Gets or sets the unique identifier of the event.</summary>
     public string EventId { get; set; } = null!;
     /// <summary>Gets or sets the recipient of the webhook event.</summary>
-    public string Recipient { get; set; } = null!;
+    public string? Recipient { get; set; } = null!;
     /// <summary>Gets or sets the subject of the webhook event.</summary>
     public string? Subject { get; set; }
     /// <summary>Gets or sets the payload of the webhook event.</summary>
     public JsonNode? Payload { get; set; }
+    /// <summary>Gets or sets a value indicating whether the webhook event was processed successfully.</summary>
+    public bool Succeeded { get; set; }
+    /// <summary>Gets or sets the channel that the message was sent through.</summary>
+    public WebhookChannel Channel { get; set; }
+}
+
+/// <summary>Provider-independent kind of a messaging event.</summary>
+public enum WebhookEventKind : byte
+{
+    /// <summary>The event does not map to a known provider-independent kind.</summary>
+    Unknown = 0,
+    /// <summary>The provider accepted the message or handed it to the carrier or MTA.</summary>
+    Sent = 1,
+    /// <summary>The message reached the recipient's mailbox or handset.</summary>
+    Delivered = 2,
+    /// <summary>The recipient opened or saw the message.</summary>
+    Opened = 3,
+    /// <summary>The recipient clicked a link in the message.</summary>
+    Clicked = 4
+}
+
+/// <summary>The channel that a webhook event's message was sent through.</summary>
+public enum WebhookChannel
+{
+    /// <summary>The message was sent as SMS.</summary>
+    Sms,
+    /// <summary>The message was sent as email.</summary>
+    Email
 }
 
 /// <summary>Represents the result of parsing a webhook request.</summary>
@@ -105,8 +135,9 @@ public sealed class WebhookHttpResult
     public JsonNode? Result { get; set; }
     /// <summary>Creates a new <see cref="WebhookHttpResult"/> instance representing an error with the specified status code and error messages.</summary>
     public static WebhookHttpResult FromError(int statusCode, params string[] errors) {
-        var result = new WebhookHttpResult(new List<WebhookEvent>());
-        result.Status = statusCode;
+        var result = new WebhookHttpResult(new List<WebhookEvent>()) {
+            Status = statusCode
+        };
         result.Errors.AddRange(errors);
         return result;
     }

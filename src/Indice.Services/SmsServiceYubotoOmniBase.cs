@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Indice.Extensions;
 using Indice.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -432,6 +433,29 @@ public class SmsServiceYubotoOmniSettings : SmsServiceSettings
 /// <inheritdoc/>
 public sealed class YubotoWebhookHttpHandler : IWebhookHttpHandler {
     private readonly SmsServiceYubotoOmniSettings _settings;
+    private static readonly HashSet<string> SucceededStatuses = new(StringComparer.OrdinalIgnoreCase) {
+        "Delivered",
+        "Viber or SMS delivered",
+        "Seen",
+        "Clicked",
+        "Subscribed",
+        "Unsubscribed",
+        "Status:1",
+        "Status:3",
+        "Status:7",
+        "Status:9",
+        "Status:10"
+    };
+    private static readonly IReadOnlyDictionary<string, WebhookEventKind> EventCategories = new Dictionary<string, WebhookEventKind>(StringComparer.OrdinalIgnoreCase) {
+        ["Delivered"] = WebhookEventKind.Delivered,
+        ["Viber or SMS delivered"] = WebhookEventKind.Delivered,
+        ["Status:1"] = WebhookEventKind.Delivered,
+        ["Seen"] = WebhookEventKind.Opened,
+        ["Status:3"] = WebhookEventKind.Opened,
+        ["Clicked"] = WebhookEventKind.Clicked,
+        ["Status:7"] = WebhookEventKind.Clicked
+    };
+
 
     /// <inheritdoc/>
     public YubotoWebhookHttpHandler(IOptionsSnapshot<SmsServiceYubotoOmniSettings> settings) {
@@ -485,12 +509,15 @@ public sealed class YubotoWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "Yuboto",
                 EventType = eventType,
+                EventKind = GetCategory(eventType),
                 EventId = eventid,
                 MessageId = messageId,
                 Recipient = recipient,
                 Subject = sender,
                 Timestamp = timestamp,
-                Payload = payload
+                Payload = payload,
+                Succeeded = EventSucceeded(eventType),
+                Channel = WebhookChannel.Sms
             }
         };
 
@@ -498,6 +525,12 @@ public sealed class YubotoWebhookHttpHandler : IWebhookHttpHandler {
         return WebhookHttpResult.Ok(incomingEvents, statusCode: 204);
     }
 
+
+    private static WebhookEventKind GetCategory(string eventType) =>
+        EventCategories.TryGetValue(eventType, out var category) ? category : WebhookEventKind.Unknown;
+
+    private static bool EventSucceeded(string eventType) =>
+        SucceededStatuses.Contains(eventType);
     private bool IsSignatureInvalid(IEnumerable<KeyValuePair<string, StringValues>> requestParameters) {
         if (string.IsNullOrWhiteSpace(_settings.WebhookSecret)) {
             return false;
@@ -574,7 +607,7 @@ internal static class YubotoSmsServiceExtensions {
         var payload = $"{referenceId}:{timestamp}";
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secretKey));
         var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
-        var signature = Convert.ToBase64String(hash).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var signature = hash.ToBase64UrlSafe();
         var option1 = signature;
         request.Option1 = option1;
         var option2 = payload.Replace(":", "_");

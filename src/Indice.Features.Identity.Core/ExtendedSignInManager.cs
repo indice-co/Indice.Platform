@@ -183,7 +183,7 @@ public IReadOnlySet<string> MfaImplicitLoginProviders { get; }
         var userDevice = !deviceId.IsEmpty ? user.Devices?.FirstOrDefault(x => x.DeviceId == deviceId.Value) : null;
         if (userDevice is not null) {
             userDevice.LastSignInDate = DateTimeOffset.UtcNow;
-            await ExtendedUserManager.UpdateDeviceAsync(user, userDevice);
+            await ExtendedUserManager.UpdateDeviceAsync(user, userDevice, DeviceUpdateReason.SignInRefresh);
         }
         if (RememberExpirationType == MfaExpirationType.Sliding && await IsTwoFactorClientRememberedAsync(user)) {
             await RememberTwoFactorClientAsync(user);
@@ -309,6 +309,10 @@ public IReadOnlySet<string> MfaImplicitLoginProviders { get; }
         var attempt = await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
         if (!attempt.Succeeded) {
             return attempt;
+        }
+        if (user.HasExpiredTemporaryPassword()) {
+            Logger.LogWarning("User '{UserId}' tried to sign in with an expired temporary password.", user.Id);
+            return ExtendedSignInResult.TemporaryPasswordExpired;
         }
         var result = await _signInGuard.IsSuspiciousLogin(Context, user);
         await _eventService.Publish(UserPasswordLoginEvent.Success(UserEventContext.InitializeFromUser(user), result.Warning));
@@ -487,8 +491,11 @@ public IReadOnlySet<string> MfaImplicitLoginProviders { get; }
         if (PersistTrustedBrowsers && !string.IsNullOrWhiteSpace(deviceId.Value)) {
             var device = await ExtendedUserManager.GetDeviceByIdAsync(user, deviceId.Value);
             if (device is not null) {
+                var reason = device.IsTrusted && device.TrustActivationDate.HasValue
+                    ? DeviceUpdateReason.TrustedBrowserRefresh
+                    : DeviceUpdateReason.ExplicitUpdate;
                 device.RenewTrust(MfaRememberDurationInDays);
-                await ExtendedUserManager.UpdateDeviceAsync(user, device);
+                await ExtendedUserManager.UpdateDeviceAsync(user, device, reason);
             } else {
                 var userAgentHeader = Context.Request.Headers[HeaderNames.UserAgent];
                 device = UserDevice.FromUserAgent(userAgentHeader!, deviceId, user.Id, MfaRememberDurationInDays);
@@ -566,6 +573,7 @@ public IReadOnlySet<string> MfaImplicitLoginProviders { get; }
 public class ExtendedSignInResult : SignInResult
 {
     private static readonly SignInResult _validationRequired = new ExtendedSignInResult { RequiresValidation = true };
+    private static readonly SignInResult _temporaryPasswordExpired = new ExtendedSignInResult { IsTemporaryPasswordExpired = true };
     /// <summary>Constructs an instance of <see cref="ExtendedSignInResult"/>.</summary>
     public ExtendedSignInResult() {
     }
@@ -580,8 +588,14 @@ public class ExtendedSignInResult : SignInResult
     /// <returns>A <see cref="SignInResult"/> that represents sign-in attempt that needs user validation.</returns>
     public static SignInResult ValidationRequired => _validationRequired;
 
+    /// <summary>Returns a flag indicating whether the sign-in failed because the user's temporary password has expired.</summary>
+    public bool IsTemporaryPasswordExpired { get; protected set; }
+
+    /// <summary>Returns a <see cref="SignInResult"/> that represents a sign-in attempt with a valid but expired temporary password.</summary>
+    public static SignInResult TemporaryPasswordExpired => _temporaryPasswordExpired;
+
     /// <inheritdoc/>
-    public override string ToString() => RequiresValidation ? "RequiresValidation" : base.ToString();
+    public override string ToString() => RequiresValidation ? "RequiresValidation" : IsTemporaryPasswordExpired ? "TemporaryPasswordExpired" : base.ToString();
 }
 
 /// <summary>Extensions on <see cref="SignInResult"/> type.</summary>
@@ -589,6 +603,9 @@ public static class ExtendedSignInManagerExtensions
 {
     /// <summary>Returns a flag indication whether the user attempting to sign-in requires extended validation.</summary>
     public static bool RequiresValidation(this SignInResult result) => result is ExtendedSignInResult { RequiresValidation: true };
+
+    /// <summary>Returns a flag indicating whether the sign-in failed because the user's temporary password has expired.</summary>
+    public static bool IsTemporaryPasswordExpired(this SignInResult result) => result is ExtendedSignInResult { IsTemporaryPasswordExpired: true };
 }
 
 internal sealed class TwoFactorAuthenticationInfo

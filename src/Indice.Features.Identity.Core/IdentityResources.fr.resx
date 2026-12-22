@@ -136,7 +136,7 @@
     <value>Confirmez votre compte.</value>
   </data>
   <data name="ForgotPasswordMessageBody" xml:space="preserve">
-    <value>Suivez &lt;a href="{0}" &gt;ce lien&lt;a&gt; pour creer votre nouveau mot de passe</value>
+    <value>Suivez &lt;a href="{0}"&gt;ce lien&lt;/a&gt; pour creer votre nouveau mot de passe</value>
   </data>
   <data name="ImpossibleTravelOtpMessage" xml:space="preserve">
     <value>Le code OTP de tentative de connexion suspecte est {0}.</value>
@@ -149,6 +149,15 @@
   </data>
   <data name="InvalidPhoneNumber" xml:space="preserve">
     <value>Le numero de telephone n'est pas valide '{0}'.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilRequiresTemporaryPassword" xml:space="preserve">
+    <value>Une date d'expiration ne peut être définie que pour un mot de passe temporaire, qui doit être modifié à la prochaine connexion.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilInThePast" xml:space="preserve">
+    <value>La date d'expiration du mot de passe temporaire doit être dans le futur.</value>
+  </data>
+  <data name="TemporaryPasswordValidUntilTooLate" xml:space="preserve">
+    <value>Un mot de passe temporaire ne peut pas être valide plus de {0:0.##} jours.</value>
   </data>
   <data name="LargeNumberOfDevices" xml:space="preserve">
     <value>Impossible de definir le nombre maximum d'appareils a {0}. La valeur maximale peut etre {1}.</value>
@@ -229,7 +238,7 @@
     <value>Veuillez selectionner votre numero de telephone afin que nous puissions le verifier avant de continuer.</value>
   </data>
   <data name="ForgotPasswordMessageSubject" xml:space="preserve">
-    <value>Mot de passe oublie</value>
+    <value>Reinitialisez votre mot de passe</value>
   </data>
   <data name="ForgotPasswordConfirmationError" xml:space="preserve">
     <value>Quelque chose s'est mal passe.</value>
@@ -275,6 +284,9 @@
   </data>
   <data name="LoginErrorLockedMessage" xml:space="preserve">
     <value>Votre compte est temporairement verrouille. Veuillez contacter un administrateur systeme.</value>
+  </data>
+  <data name="LoginErrorTemporaryPasswordExpired" xml:space="preserve">
+    <value>Votre mot de passe temporaire a expiré. Veuillez réinitialiser votre mot de passe ou contacter un administrateur système.</value>
   </data>
   <data name="PasswordExpiredMessage" xml:space="preserve">
     <value>Votre mot de passe a expire. Veuillez choisir un nouveau mot de passe.</value>

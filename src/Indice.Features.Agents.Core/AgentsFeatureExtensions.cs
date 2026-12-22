@@ -3,11 +3,14 @@ using Azure.AI.OpenAI;
 using Azure.Messaging;
 using Duende.AccessTokenManagement;
 using Google.Protobuf;
+using Indice.Events;
 using Indice.Features.Agents.Core;
 using Indice.Features.Agents.Core.Data;
+using Indice.Features.Agents.Core.Events;
 using Indice.Features.Agents.Core.Extensions;
 using Indice.Features.Agents.Core.Models;
 using Indice.Features.Agents.Core.Services;
+using Indice.Features.Agents.Core.Tools;
 using Indice.Features.Agents.Core.Workflows;
 using Indice.Features.Agents.Core.Workflows.Cards;
 using Indice.Features.Agents.Core.Workflows.Demo;
@@ -33,7 +36,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class AgentsFeatureExtensions
 {
     /// <summary>
-    /// Registers Dex core services: <see cref="AgentsOptions"/> (bound from the <c>Dex</c> configuration section).
+    /// Registers Dex core services: <see cref="AgentsOptions"/> (bound from the <c>Dex</c> configuration section). Default tools,
+    /// such as the <see cref="WeatherTool"/>, are enabled as well unless the configuration they need (an API key, a secret, etc.)
+    /// is missing or empty.
     /// </summary>
     public static IServiceCollection AddAgentsCore(this IServiceCollection services, IConfiguration configuration, Action<AgentsOptions>? configureAction = null) {
         var optionsBuilder = services.AddOptions<AgentsOptions>().BindConfiguration("Dex");
@@ -94,6 +99,18 @@ public static class AgentsFeatureExtensions
         services.TryAddTransient<UserClaimsAIContextProvider>();
         services.TryAddSingleton<AgentIdentityAIContextProvider>();
         services.TryAddTransient<IConversationStore, ConversationStore>();
+        // Idempotent: a host that configures its own HybridCache (e.g. with a distributed cache as L2) keeps its configuration.
+        services.AddHybridCache();
+        services.TryAddSingleton<KnowledgeDiscoveryCache>();
+        services.TryAddTransient<IKnowledgeDiscoveryService, KnowledgeDiscoveryService>();
+        // The category catalog follows the documents through the platform event that DocumentsService publishes.
+        services.AddDefaultPlatformEventService();
+        services.TryAddTransient<ICategoryDescriber, LlmCategoryDescriber>();
+        services.TryAddTransient<ICategoryCatalogService, CategoryCatalogService>();
+        services.TryAddSingleton<CategoryRefreshQueue>();
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IPlatformEventHandler<KnowledgeDocumentsChangedEvent>, CategoryCatalogEventHandler>());
+        // The knowledge agent's domains for the master router are the categories of its knowledge base.
+        services.TryAddEnumerable(ServiceDescriptor.KeyedTransient<IAgentDomainsProvider, KnowledgeDomainsProvider>(AgentsConstants.AgentNames.Knowledge));
         services.TryAddScoped<PersistedCheckpointStore>();
         services.TryAddScoped(sp => CheckpointManager.CreateJson(sp.GetRequiredService<PersistedCheckpointStore>()));
         services.TryAddTransient<IUsageGuardService, UsageGuardService>();
@@ -108,6 +125,9 @@ public static class AgentsFeatureExtensions
         services.TryAddTransient<IntentRouterService>();
         services.TryAddScoped<AgentMessageLocalizer>();
         services.AddAgentsDefaultPipeline();
+        if (!string.IsNullOrWhiteSpace(configuration[$"{WeatherToolOptions.ConfigurationSection}:{nameof(WeatherToolOptions.ApiKey)}"])) {
+            services.AddWeatherTool();
+        }
         return services;
     }
 
@@ -148,7 +168,7 @@ public static class AgentsFeatureExtensions
                 InputContentTypes: ["text/plain"],
                 OutputContentTypes: ["text/markdown", AgentsConstants.MediaTypes.MultipleChoice, AgentsConstants.MediaTypes.Callout,
                                      AgentsConstants.MediaTypes.Image, AgentsConstants.MediaTypes.Confirmation, "image/png"],
-                Capabilities: [new AgentCapability("Knowledge retrieval", "Answers questions based on a knowledge base.")],
+                Capabilities: [new AgentCapability("Knowledge retrieval", "Answers questions based on a knowledge base, including when, how, what and where something is done.")],
                 Domains: [],
                 Tags: ["Knowledge", "FAQ"],
                 Links: [],
@@ -162,11 +182,18 @@ public static class AgentsFeatureExtensions
                 var outOfScopeReply = sp.GetRequiredService<OutOfScopeResponder>();
                 var purposeResponder = sp.GetRequiredService<PurposeResponder>();
 
+                // A question that a tool of the agent answers on its own needs no context: it skips rewrite, retrieval
+                // and rerank and reaches the composer with no candidates.
+                Func<IntentOutput, RerankOutput> withoutContext = output => new RerankOutput(output.Intent, []);
+                var skipRetrieval = withoutContext.BindAsExecutor("SkipRetrieval");
+
                 var builder = new WorkflowBuilder(intent);
                 builder.AddSwitch(intent, sw => sw
-                    .AddCase<IntentOutput>(env => env!.Intent.Category == "purpose_of_agent", purposeResponder)
+                    .AddCase<IntentOutput>(env => env!.Intent.IsPurpose, purposeResponder)
+                    .AddCase<IntentOutput>(env => env!.Intent.IsInScope && env.Intent.Tool is not null, skipRetrieval)
                     .AddCase<IntentOutput>(env => env!.Intent.IsInScope, rewrite)
                     .WithDefault(outOfScopeReply));
+                builder.AddEdge(skipRetrieval, compose);
                 builder.AddEdge(rewrite, retrieve);
                 builder.AddEdge(retrieve, rerank);
                 builder.AddEdge(rerank, compose);
@@ -186,10 +213,10 @@ public static class AgentsFeatureExtensions
         services.AddRoutableAgent(
             new AgentInfo(
                 Name: AgentsConstants.AgentNames.Demo,
-                Description: "Its the demo agent that mainly acts as a placeholder and tests capabilities.",
+                Description: "A demo agent that tests new workflow interactions. Used only when the user explicitly asks for the demo agent.",
                 InputContentTypes: ["text/plain"],
                 OutputContentTypes: ["text/markdown"],
-                Capabilities: [new AgentCapability("Demo Agent", "Its the demo agent for testing new workflow interactions.")],
+                Capabilities: [new AgentCapability("Demo Agent", "Tests new workflow interactions. Only used if asked explicitly.")],
                 Domains: [],
                 Tags: ["Demo", "SCA"],
                 Links: [],
@@ -197,6 +224,53 @@ public static class AgentsFeatureExtensions
             (sp, key) => {
                 return DemoWorkflow.CreateDemoWorkflow(sp);
             });
+        return services;
+    }
+
+    /// <summary>
+    /// Gives the <c>knowledge</c> agent the ready-made <see cref="WeatherTool"/> (<c>get_weather</c>, current weather of a
+    /// city from WeatherAPI.com), with <see cref="AgentsConstants.ClientFunctions.ShowWeather"/> as the client function that
+    /// draws its result in the chat. The tool makes outbound calls to a public API and needs an API key, read from
+    /// <c>Dex:Weather:ApiKey</c> (see <see cref="WeatherToolOptions"/>). <c>AddAgentsCore</c> calls this when that key is
+    /// configured, so setting the key (and restarting) turns the tool on without code changes. Call it yourself to change the
+    /// settings in code or to supply the key another way; without a key the host fails at startup. Calling it more than once
+    /// registers the tool once and applies every <paramref name="configureOptions"/>.
+    /// </summary>
+    /// <remarks>
+    /// A tool reaches an agent through its registration: an <see cref="AITool"/> under the agent's name as service key.
+    /// A host adds its own tools the same way; <see cref="AgentsConstants.ToolProperties.ClientFunction"/> in the tool's
+    /// additional properties names the client function that shows the result, if any.
+    /// </remarks>
+    /// <param name="services">The service collection to add the tool to.</param>
+    /// <param name="configureOptions">Changes the settings read from configuration.</param>
+    /// <returns>The updated service collection.</returns>
+    public static IServiceCollection AddWeatherTool(this IServiceCollection services, Action<WeatherToolOptions>? configureOptions = null) {
+        var optionsBuilder = services.AddOptions<WeatherToolOptions>();
+        // A second registration would give the agent the tool twice, which the model rejects.
+        var registered = services.Any(descriptor => descriptor.ServiceType == typeof(WeatherTool));
+        if (!registered) {
+            optionsBuilder.BindConfiguration(WeatherToolOptions.ConfigurationSection)
+                          .Validate(options => !string.IsNullOrWhiteSpace(options.ApiKey), "The weather tool needs a WeatherAPI.com API key: set 'Dex:Weather:ApiKey'.")
+                          .ValidateOnStart();
+        }
+        if (configureOptions is not null) {
+            optionsBuilder.Configure(configureOptions);
+        }
+        if (registered) {
+            return services;
+        }
+        // The answer waits on this call, so it gives up early when the service does not respond.
+        services.AddHttpClient(nameof(WeatherTool), (sp, client) => {
+            client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<WeatherToolOptions>>().Value.Endpoint.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
+        services.TryAddSingleton<WeatherTool>();
+        services.AddKeyedSingleton<AITool>(AgentsConstants.AgentNames.Knowledge, (sp, key) => AIFunctionFactory.Create(
+            sp.GetRequiredService<WeatherTool>().GetWeatherAsync,
+            new AIFunctionFactoryOptions {
+                Name = WeatherTool.Name,
+                AdditionalProperties = new Dictionary<string, object?> { [AgentsConstants.ToolProperties.ClientFunction] = AgentsConstants.ClientFunctions.ShowWeather }
+            }));
         return services;
     }
 
@@ -216,7 +290,8 @@ public static class AgentsFeatureExtensions
 
 
     /// <summary>
-    /// Registers the Cases workflow steps and the composed Cases workflow.
+    /// Registers the Cases workflow steps and the composed Cases workflow, described to the router by the generic
+    /// <see cref="CreateOperatorAgentInfo"/>.
     /// <para>
     /// The OTP verification leg is handled by a single LLM-powered step
     /// that uses the <c>"otp"</c> MCP service tools at runtime, guided by the
@@ -224,27 +299,32 @@ public static class AgentsFeatureExtensions
     /// </para>
     /// Call after <c>AddAgentsCore(...)</c>.
     /// </summary>
-    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, Action<CustomerWorkflowOptions>? configureOptions = null) {
+    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, Action<CustomerWorkflowOptions>? configureOptions = null) =>
+        services.AddOperatorWorkflow(configuration, CreateOperatorAgentInfo(), configureOptions);
+
+    /// <summary>
+    /// Registers the Cases workflow steps and the composed Cases workflow, described to the router by <paramref name="info"/>: a host
+    /// describes the cases of its own domain (e.g. a car service) with its own description, capabilities, domains and starters. Start
+    /// from <see cref="CreateOperatorAgentInfo"/> to change only some of them (<c>CreateOperatorAgentInfo() with { Description = ... }</c>).
+    /// Call after <c>AddAgentsCore(...)</c>.
+    /// </summary>
+    /// <param name="services">The service collection to add the workflow to.</param>
+    /// <param name="configuration">The configuration with the endpoints and secrets of the MCP services.</param>
+    /// <param name="info">
+    /// The metadata of the agent. Its name is always <see cref="AgentsConstants.AgentNames.Operator"/>, as the router finds the agent by it;
+    /// </param>
+    /// <param name="configureOptions">Changes the settings of the workflow.</param>
+    public static IServiceCollection AddOperatorWorkflow(this IServiceCollection services, IConfiguration configuration, AgentInfo info, Action<CustomerWorkflowOptions>? configureOptions = null) {
+        ArgumentNullException.ThrowIfNull(info);
         var optionsBuilder = services.AddOptions<CustomerWorkflowOptions>();
         if (configureOptions is not null) {
             optionsBuilder.Configure(configureOptions);
         }
-        // The meta "auto" router advertises itself for discovery but has no workflow of its own — it runs the
-        // IntentRouterService to pick one of the routable agents registered below.
-        services.AddSingleton(new AgentInfo(
-            Name: AgentsConstants.AgentNames.Operator,
-            Description: "Retrieves and handles a case by its case or reference ID, using tools and predefined rules.",
-            InputContentTypes: ["text/plain"],
-             OutputContentTypes: ["text/markdown", "text/html", 
-                                  AgentsConstants.MediaTypes.FunctionCallPort.Request],
-            Capabilities: [new AgentCapability("Tool invocation", "Run tools and strong customer authentication"),
-                           new AgentCapability("Strong customer authentication", "Authenticate customers using strong methods"),
-                           new AgentCapability("Data presentation", "Present data to users in the form of html smart cards")],
-            Domains: [],
-            Tags: ["operator", "workflow"],
-            Links: [],
-            Icon: AgentsConstants.AgentIcons.Gear));
-
+        var options = new CustomerWorkflowOptions();
+        configureOptions?.Invoke(options);
+        info = info with {
+            Name = AgentsConstants.AgentNames.Operator
+        };
 
         services.AddClientCredentialsTokenManagement()
                 .AddClient("mcpsecurity", credentials => {
@@ -277,7 +357,7 @@ public static class AgentsFeatureExtensions
         services.TryAddTransient<CaseReferenceResolverStep>();
         services.TryAddTransient<UserInputCollector>();
 
-        services.AddKeyedScoped(AgentsConstants.AgentNames.Operator, (sp, key) => {
+        services.AddRoutableAgent(info, (sp, key) => {
             var operationClassifier = sp.GetRequiredService<OperationSelectionStep>();
             var userInputRetriever = sp.GetRequiredService<CaseReferenceResolverStep>();
 
@@ -300,6 +380,7 @@ public static class AgentsFeatureExtensions
             var builder = new WorkflowBuilder(operationClassifier);
             builder.AddSwitch(operationClassifier, sw => sw
                 .AddCase<OperationRequestPort.OperationRequest>(request => request is not null, operationPort)
+                .AddCase<OperationRequestPort.OperationResponse>(response => response is not null, userInputRetriever)
                 .WithDefault(retriever));
             builder.AddEdge(operationPort, userInputRetriever);
             builder.AddSwitch(userInputRetriever, sw => sw
@@ -334,6 +415,30 @@ public static class AgentsFeatureExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// The generic metadata of the <c>operator</c> agent, for any kind of case: what <see cref="AddOperatorWorkflow(IServiceCollection, IConfiguration, Action{CustomerWorkflowOptions}?)"/>
+    /// registers. A new instance on every call, so a host can change it with <c>with { ... }</c>.
+    /// </summary>
+    /// <remarks>
+    /// The router tells this agent from the knowledge agent by what a message asks for: a request to do something on the user's own case
+    /// comes here; a question of when, how or where something is done goes to the knowledge agent. A host's own description should say both.
+    /// </remarks>
+    public static AgentInfo CreateOperatorAgentInfo() => new(
+        Name: AgentsConstants.AgentNames.Operator,
+        Description: "Carries out tasks on the user's own case when the user asks for help with them or says they want them done " +
+                     "(e.g. \"Can you help me with my case?\", \"I want to pay for my case\"): finds the case by its case or reference ID, " +
+                     "verifies the user with a one-time code, shows its details and arranges the payment. " +
+                     "Not for questions about when, how or where something is done or other general information.",
+        InputContentTypes: ["text/plain"],
+        OutputContentTypes: ["text/markdown", "text/html", AgentsConstants.MediaTypes.FunctionCallPort.Request],
+        Capabilities: [new AgentCapability("Case lookup", "Finds the user's own case by its case or reference ID and shows its details"),
+                       new AgentCapability("Payment", "Arranges the payment of the user's case when the user asks for it")],
+        Domains: ["looking up my case by its case or reference number",
+                  "paying for my case"],
+        Tags: ["operator", "workflow"],
+        Links: [],
+        Icon: AgentsConstants.AgentIcons.Gear);
 
     /// <summary>Adds an overridden implementation of <see cref="AgentMessageLocalizer"/>.</summary>
     /// <typeparam name="TDescriber">The type of labels describer.</typeparam>

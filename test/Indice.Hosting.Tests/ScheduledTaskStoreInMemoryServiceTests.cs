@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Indice.Hosting.Tests;
 
+[Collection(DefaultQuartzSchedulerCollection.Name)]
 public class ScheduledTaskStoreInMemoryServiceTests
 {
     private const int TestTaskExecutionCount = 3;

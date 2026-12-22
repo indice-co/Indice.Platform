@@ -5,11 +5,13 @@ using Indice.Features.Agents.Core.Workflows.Ingestion;
 using Indice.Features.Agents.Server;
 using Indice.Features.Agents.Server.Endpoints;
 using Indice.Features.Agents.Server.Services;
+using Indice.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -34,6 +36,7 @@ public static class AgentsServerFeatureExtensions
         services.AddEndpointParameterFluentValidation(typeof(AgentsServerFeatureExtensions).Assembly);
         services.AddMagicBytesValidator();
         services.AddTransient<ISourceLinkGenerator, SourceLinkGenerator>();
+        services.TryAddKeyedSingleton<IMarkdownProcessor, SourceMarkdownProcessor>(SourceMarkdownProcessor.ServiceKey);
         services.AddAgentsCore(configuration, options.ConfigureAgents);
         services.AddMyProfileFeature();
         services.AddChatsFeature();
@@ -41,6 +44,16 @@ public static class AgentsServerFeatureExtensions
         services.AddUsersFeature();
         if (options.AllowAnonymousChatCreation) {
             services.AddHttpClient<IGuestTokenService, GuestTokenService>();
+        }
+        if (options.MapTranslations) {
+            var pathPrefix = options.PathPrefix.Value?.TrimEnd('/');
+            services.AddTranslationGraph(translations => {
+                translations.DefaultTranslationsBaseName = "Agents.Ui.TranslationApi";
+                translations.DefaultTranslationsLocation = typeof(AgentsServerFeatureExtensions).Assembly.GetName().Name!;
+                translations.DefaultEndpointRoutePattern = pathPrefix + "/agents-i18n.{lang:culture}.json";
+                translations.AvailableLanguagesRoutePattern = pathPrefix + "/languages";
+                translations.ConfigureCachePolicy = policy => policy.Expire(TimeSpan.FromHours(24)).SetAuthorized().SetAutoTag();
+            });
         }
         return services;
     }
@@ -63,13 +76,17 @@ public static class AgentsServerFeatureExtensions
     }
 
     /// <summary>
-    /// Registers the Ingestion feature, including the ingestion pipeline and documents service.
+    /// Registers the Ingestion feature, including the ingestion pipeline, the documents service, the prompt suggestions service and the
+    /// worker that regenerates the categories of the knowledge base (<see cref="CategoryRefreshHostedService"/>, turned off by
+    /// <c>Dex:Discovery:CategoryRefresh:Enabled</c>).
     /// </summary>
     /// <param name="services"></param>
     /// <returns></returns>
     public static IServiceCollection AddIngestionFeature(this IServiceCollection services) {
         services.TryAddTransient<IIngestionPipeline, IngestionPipeline>();
         services.TryAddTransient<IDocumentsService, DocumentsService>();
+        services.TryAddTransient<IPromptSuggestionsService, PromptSuggestionsService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CategoryRefreshHostedService>());
         return services;
     }
 
@@ -92,12 +109,16 @@ public static class AgentsServerFeatureExtensions
     }
 
     /// <summary>
-    /// Maps the endpoints for the Agents feature, including MyProfile, MyChats, Sources, and Ingestion.
+    /// Maps the endpoints for the Agents feature, including MyProfile, MyChats, Sources, Ingestion and the UI translations (<c>agents-i18n.{lang}.json</c>, <c>languages</c>).
     /// </summary>
     /// <param name="routes"></param>
     /// <returns></returns>
     public static IEndpointRouteBuilder MapAgents (this IEndpointRouteBuilder routes) {
         var options = routes.ServiceProvider.GetRequiredService<IOptions<AgentsOptions>>().Value;
+        var serverOptions = routes.ServiceProvider.GetRequiredService<IOptions<AgentsServerOptions>>().Value;
+        if (serverOptions.MapTranslations) {
+            routes.MapTranslationGraph();
+        }
         routes.MapMyProfile();
         routes.MapMyChats();
         routes.MapSources();

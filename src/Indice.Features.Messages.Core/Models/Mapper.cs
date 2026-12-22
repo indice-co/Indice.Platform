@@ -185,10 +185,12 @@ internal static class Mapper
         CreatedOn = messageEvent.CreatedOn,
         MessageId = messageEvent.MessageId,
         Type = messageEvent.Type,
+        EventKind = messageEvent.EventKind,
         Channel = messageEvent.Channel,
         Recipient = messageEvent.Recipient,
         Title = messageEvent.Title,
-        Success = messageEvent.Success
+        Success = messageEvent.Success,
+        ReceiptId = messageEvent.ReceiptId
     };
 
     public static CreateContactRequest ToCreateContactRequest(Contact request) => new() {

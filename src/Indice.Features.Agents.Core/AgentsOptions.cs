@@ -25,8 +25,11 @@ public class AgentsOptions
     /// <summary>Ingestion-time knobs (root path, chunk sizes, embedding batch size).</summary>
     public IngestionOptions Ingestion { get; set; } = new();
 
-    /// <summary>Allowed categorical/language values constrained by the host application.</summary>
+    /// <summary>Allowed language values constrained by the host application.</summary>
     public TaxonomyOptions Taxonomy { get; set; } = new();
+
+    /// <summary>What the assistant offers to help the user discover the knowledge base (conversation starters).</summary>
+    public DiscoveryOptions Discovery { get; set; } = new();
 
     /// <summary>Master-router behavior (the default agent an unspecified request maps to).</summary>
     public RoutingOptions Routing { get; set; } = new();
@@ -109,6 +112,42 @@ public class AgentsOptions
 
         /// <summary>Maximum characters of each candidate's content included in the rerank prompt — bounds prompt size and cost.</summary>
         public int RerankSnippetLength { get; set; } = 240;
+
+        /// <summary>
+        /// The maximum number of chunks of the same document handed to the reranker, so that one long document does not crowd out the
+        /// others; <c>0</c> turns the cap off. Retrieval fetches more candidates than <see cref="NumberOfCandidates"/> while it is on.
+        /// </summary>
+        public int MaxChunksPerDocument { get; set; } = 3;
+
+        /// <summary>Category-first retrieval: search within the categories that match the question, so that a large category does not fill the top-K.</summary>
+        public CategoryRoutingOptions CategoryRouting { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Category-first retrieval. For each query, the cataloged categories nested under the conversation's scope (all of them without a
+    /// scope) are matched to it by their embedding, plus a boost for those whose keywords the query names; the best few are searched one
+    /// by one, together with a small slice of the whole scope. Without a matching category, retrieval searches the whole scope as before.
+    /// See <see cref="Services.ICategoryCatalogService"/>.
+    /// </summary>
+    public class CategoryRoutingOptions
+    {
+        /// <summary>Turns category-first retrieval on.</summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>The maximum number of categories searched per query.</summary>
+        public int MaxCategories { get; set; } = 3;
+
+        /// <summary>The minimum similarity (keyword boost included) of a category to the query for it to be searched.</summary>
+        public double MinScore { get; set; } = 0.3;
+
+        /// <summary>How far below the best category's score another category may be and still be searched.</summary>
+        public double ScoreMargin { get; set; } = 0.05;
+
+        /// <summary>Added to the score of a category whose keywords the query names (whole words, case-insensitively).</summary>
+        public double KeywordBoost { get; set; } = 0.05;
+
+        /// <summary>The number of chunks searched in the whole scope besides the selected categories, so that a mismatched category does not hide the answer.</summary>
+        public int GlobalCandidates { get; set; } = 3;
     }
 
     /// <summary>Pipeline-level feature flags.</summary>
@@ -175,17 +214,122 @@ public class AgentsOptions
     }
 
     /// <summary>
-    /// Allowed categorical / language values constrained by the host application.
-    /// The intent classifier is instructed to pick one value from each list and validate against it
-    /// before populating retrieval filters. Edit per client; no migration needed.
+    /// Allowed language values constrained by the host application (e.g. a user's preferred language). Edit per client; no migration needed.
     /// </summary>
+    /// <remarks>Document categories are not configured: they are internal, free-form paths (see <see cref="Models.CategoryPath"/>).</remarks>
     public class TaxonomyOptions
     {
-        /// <summary>Allowed document categories. Used as the retrieval filter domain and to constrain the intent classifier's category Output.</summary>
-        public IReadOnlyList<string> Categories { get; set; } = ["policy", "faq", "identity", "purpose_of_agent"];
-
         /// <summary>Allowed ISO-639-1 (or BCP-47) language codes.</summary>
         public IReadOnlyList<string> Languages { get; set; } = ["en", "el", "de", "fr", "es"];
+    }
+
+    /// <summary>
+    /// Conversation starters offered on a new conversation and after the assistant describes itself: the curated suggestions of the
+    /// category the conversation is grounded on (see <see cref="Services.IPromptSuggestionsService"/>), then the questions of its FAQ
+    /// documents, which it is sure to answer, in the user's language when there are any in it.
+    /// </summary>
+    public class DiscoveryOptions
+    {
+        /// <summary>
+        /// The starter that asks the assistant what it can help with, offered first, per language code (matched by its primary subtag).
+        /// Map a language to an empty string to leave it out in that language.
+        /// </summary>
+        public Dictionary<string, string> PurposePrompts { get; set; } = new(StringComparer.OrdinalIgnoreCase) {
+            ["en"] = "What can you help me with?",
+            ["el"] = "Πώς μπορείς να με βοηθήσεις;",
+            ["de"] = "Wobei kannst du mir helfen?",
+            ["fr"] = "En quoi peux-tu m'aider ?",
+            ["es"] = "¿En qué puedes ayudarme?",
+        };
+
+        /// <summary>Starters offered when there are neither curated suggestions nor FAQ questions for the conversation, per language code.</summary>
+        public Dictionary<string, List<string>> FallbackPrompts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The language of <see cref="PurposePrompts"/> and <see cref="FallbackPrompts"/> when the user's is unknown or has none.</summary>
+        public string DefaultLanguage { get; set; } = "en";
+
+        /// <summary>The maximum number of starters offered, the purpose prompt included; <c>0</c> offers none.</summary>
+        public int MaxSuggestions { get; set; } = 3;
+
+        /// <summary>
+        /// The maximum number of documents in the knowledge base outline given to the intent classifier (to judge what is in scope) and to
+        /// the purpose responder (to describe what the assistant can help with).
+        /// </summary>
+        public int MaxOutlineDocuments { get; set; } = 50;
+
+        /// <summary>
+        /// How long the starters and outlines are cached per category scope and language, in the host's <c>HybridCache</c>;
+        /// <see cref="TimeSpan.Zero"/> turns the cache off. Ingesting or clearing documents, and adding or removing suggestions, evicts
+        /// them at once on the instance that does it and in the distributed cache (when configured).
+        /// </summary>
+        public TimeSpan CacheDuration { get; set; } = TimeSpan.FromMinutes(5);
+
+        /// <summary>
+        /// The maximum number of categories of the knowledge base listed to the master intent router as the knowledge agent's domains; when
+        /// the conversation's scope holds more, the ones most similar to the message are kept, and the ones whose keywords it names.
+        /// </summary>
+        public int MaxRouterCategories { get; set; } = 30;
+
+        /// <summary>
+        /// The similarity to the message above which a category is taken to cover it: a confident out-of-scope decision of the system-one
+        /// model is then checked with the reasoning model instead of turning the user down.
+        /// </summary>
+        public double CategoryMatchMinScore { get; set; } = 0.35;
+
+        /// <summary>The background regeneration of the descriptions, keywords and embeddings of the categories of the knowledge base.</summary>
+        public CategoryRefreshOptions CategoryRefresh { get; set; } = new();
+
+        /// <summary>The purpose prompt in <paramref name="language"/>, or in <see cref="DefaultLanguage"/> when there is none in it.</summary>
+        public string? GetPurposePrompt(string? language) => Localize(PurposePrompts, language);
+
+        /// <summary>The fallback prompts in <paramref name="language"/>, or in <see cref="DefaultLanguage"/> when there are none in it.</summary>
+        public IReadOnlyList<string> GetFallbackPrompts(string? language) => Localize(FallbackPrompts, language) ?? [];
+
+        private T? Localize<T>(IDictionary<string, T> values, string? language) where T : class {
+            foreach (var candidate in new[] { Models.LanguageCode.GetPrimary(language), Models.LanguageCode.GetPrimary(DefaultLanguage) }) {
+                if (candidate is null) {
+                    continue;
+                }
+                // The keys are compared by their primary subtag, whatever the comparer of a dictionary bound from configuration.
+                foreach (var (key, value) in values) {
+                    if (Models.LanguageCode.GetPrimary(key) == candidate) {
+                        return value;
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The background regeneration of the category catalog (see <see cref="Services.ICategoryCatalogService"/>): ingesting documents marks
+    /// their categories stale and hints the worker, which regenerates them in batches, so that chat never waits for it.
+    /// </summary>
+    public class CategoryRefreshOptions
+    {
+        /// <summary>Turns the background worker on; when off, the categories are regenerated by the refresh endpoint only.</summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>The maximum number of hints the worker collects before it regenerates.</summary>
+        public int BatchSize { get; set; } = 100;
+
+        /// <summary>How long the worker waits for more hints after the first one before it regenerates, so that a bulk ingest is regenerated once.</summary>
+        public TimeSpan BatchTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+        /// <summary>The capacity of the queue of hints; once full, hints are dropped, as the stale flag of the categories is kept anyway.</summary>
+        public int QueueCapacity { get; set; } = 1000;
+
+        /// <summary>
+        /// How often the worker regenerates the stale categories without a hint (those of hints dropped, or of documents ingested by
+        /// another instance or tool); <see cref="TimeSpan.Zero"/> turns the sweep off, leaving the one at startup.
+        /// </summary>
+        public TimeSpan SweepInterval { get; set; } = TimeSpan.FromMinutes(15);
+
+        /// <summary>The maximum number of document titles a description is generated from.</summary>
+        public int MaxTitles { get; set; } = 20;
+
+        /// <summary>The maximum number of section headings and of FAQ questions a description is generated from, each.</summary>
+        public int MaxSamples { get; set; } = 20;
     }
 
     /// <summary>Master intent-router behavior.</summary>

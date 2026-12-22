@@ -3,6 +3,7 @@ import { MarkdownModule } from 'ngx-markdown';
 
 import { IChatMessagePart } from '../../core/services/dex-api.service';
 import { ChatCalloutComponent } from './parts/chat-callout.component';
+import { ChatClientFunctionComponent } from './parts/chat-client-function.component';
 import { ChatConfirmComponent } from './parts/chat-confirm.component';
 import { ChatHitlComponent } from './parts/chat-hitl.component';
 import { ChatHitlOtpComponent } from './parts/chat-hitl-otp.component';
@@ -40,6 +41,7 @@ import {
   imports: [
     MarkdownModule,
     ChatCalloutComponent,
+    ChatClientFunctionComponent,
     ChatConfirmComponent,
     ChatHitlComponent,
     ChatHitlOtpComponent,
@@ -53,9 +55,7 @@ import {
     @switch (kind()) {
       @case ('markdown') {
         <div
-          class="markdown rounded-box border border-base-300 bg-base-100 px-4 py-2.5 text-[0.95rem]
-                 text-base-content shadow-sm"
-          [class.rounded-tl-sm]="first()"
+          class="markdown min-w-0 py-1 text-base leading-relaxed text-base-content"
           [class.dex-caret]="caret()"
           markdown
           [data]="part().value"
@@ -75,6 +75,9 @@ import {
       }
       @case ('confirm') {
         <app-chat-confirm [confirmation]="confirmation()" [disabled]="!interactive()" (pick)="pick.emit($event)" />
+      }
+      @case ('client-function') {
+        <app-chat-client-function [name]="part().name" [value]="part().value" />
       }
       @case ('hitl-request') {
         @switch (hitlControl()) {

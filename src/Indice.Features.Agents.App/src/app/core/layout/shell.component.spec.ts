@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 
 import { ShellComponent } from './shell.component';
 import { ConversationListItem, DexApiService } from '../services/dex-api.service';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 
 const SESSIONS = [
   new ConversationListItem({ id: 'c1', title: 'Vector search', lastActivityAt: new Date() }),
@@ -35,6 +36,7 @@ const dexStub = {
 
 describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
+  let desktop: MediaQueryList;
 
   beforeEach(async () => {
     localStorage.removeItem('dex.rail.collapsed');
@@ -44,11 +46,14 @@ describe('ShellComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: authStub },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: dexStub },
       ],
     }).compileComponents();
+    desktop = window.matchMedia('(min-width: 0px)');
+    spyOn(window, 'matchMedia').and.callThrough().withArgs('(min-width: 64rem)').and.returnValue(desktop);
     fixture = TestBed.createComponent(ShellComponent);
     await fixture.whenStable();
   });
@@ -62,6 +67,21 @@ describe('ShellComponent', () => {
 
   it('loads the conversation list on startup', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Vector search');
+  });
+
+  it('keeps language selection in the top bars for signed-in users and out of the rail', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('header')!;
+    const desktopBar = header.nextElementSibling!;
+    expect(header.querySelector('app-language-switcher button')).toBeTruthy();
+    expect(desktopBar.querySelector('app-language-switcher button')).toBeTruthy();
+    expect(desktopBar.classList.contains('md:flex')).toBeTrue();
+    expect(el.querySelector('app-sidebar app-language-switcher')).toBeNull();
+
+    desktopBar.querySelector<HTMLButtonElement>('button[lang="el"]')!.click();
+    await fixture.whenStable();
+    expect(desktopBar.querySelector('app-language-switcher')!.textContent).toContain('EL');
+    expect(header.querySelector('app-language-switcher')!.textContent).toContain('EL');
   });
 
   it('shows no guest CTA and offers the profile route to a signed-in user', () => {
@@ -82,6 +102,25 @@ describe('ShellComponent', () => {
     expect(rail.classList.contains('w-16')).withContext('now the icon rail').toBe(true);
     expect(rail.classList.contains('w-72')).toBe(false);
     expect(localStorage.getItem('dex.rail.collapsed')).toBe('true');
+  });
+
+  it('opens search in the tablet overlay without changing desktop preferences', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const rail = el.querySelector('app-sidebar')!;
+    const drawer = el.querySelector('[role="dialog"]')!;
+    const matches = spyOnProperty(desktop, 'matches', 'get').and.returnValue(false);
+    desktop.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    rail.querySelector<HTMLButtonElement>('[aria-label="Search conversations"]')!.click();
+    await fixture.whenStable();
+    expect(drawer.hasAttribute('inert')).toBeFalse();
+    expect(document.activeElement).toBe(drawer.querySelector('input[type=search]'));
+    expect(localStorage.getItem('dex.rail.collapsed')).toBeNull();
+    matches.and.returnValue(true);
+    desktop.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(drawer.hasAttribute('inert')).toBeTrue();
+    expect(rail.querySelector('input[type=search]')).toBeTruthy();
   });
 
   it('burger opens the mobile drawer and the backdrop closes it', async () => {
@@ -200,6 +239,7 @@ describe('ShellComponent (guest)', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideTranslateTesting(),
         { provide: AuthService, useValue: guestAuth },
         { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
         { provide: DexApiService, useValue: { list, delete: () => of(void 0) } },
@@ -214,32 +254,111 @@ describe('ShellComponent (guest)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No conversations yet.');
   });
 
-  it('shows the guest CTA bar atop the main column and the Log in button starts sign-in', () => {
+  it('offers sign-in without a guest banner', () => {
     const el = fixture.nativeElement as HTMLElement;
     const main = el.querySelector('header')!.parentElement!;
     const strip = main.querySelector('header')!.nextElementSibling!;
-    expect(strip.textContent).toContain("You're chatting as a guest.");
+    expect(strip.textContent).not.toContain("You're chatting as a guest.");
     expect(strip.nextElementSibling?.tagName).withContext('sits right above the page').toBe('MAIN');
+    expect(strip.querySelector('app-language-switcher button')).withContext('language beside sign in').toBeTruthy();
+    expect(main.querySelector('header app-language-switcher button')).withContext('mobile language selection').toBeTruthy();
 
     const buttons = Array.from(strip.querySelectorAll('button'));
     expect(buttons.some((b) => b.textContent?.trim() === 'Sign up'))
       .withContext('sign up removed')
       .toBeFalse();
 
-    buttons.find((b) => b.textContent?.trim() === 'Log in')!.click();
+    buttons.find((b) => b.textContent?.trim() === 'Sign in')!.click();
     expect(signinRedirect).toHaveBeenCalledWith(jasmine.objectContaining({ location: '/' }));
   });
 
-  it('renders a "G" guest account with Log in instead of Profile / Sign out', () => {
+  it('renders a "G" guest account with Sign in instead of Profile / Sign out', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const account = el.querySelector('.md\\:block app-sidebar-account')!;
+    const account = el.querySelector('[role="dialog"] app-sidebar-account')!;
+    expect(el.querySelector('.md\\:block app-sidebar-account')?.textContent).toContain('Sign in');
     expect(account.querySelector('img[userpicture], img')).withContext('no picture lookup').toBeNull();
     expect(account.querySelector('[aria-hidden="true"]')!.textContent!.trim()).toBe('G');
     expect(account.textContent).toContain('Guest');
     expect(account.textContent).toContain('Not signed in');
     expect(account.querySelector('a[href="/profile"]')).toBeNull();
     expect(account.textContent).not.toContain('Sign out');
-    expect(account.textContent).toContain('Log in');
+    expect(account.textContent).toContain('Sign in');
     expect(account.textContent).not.toContain('Sign up');
+  });
+});
+
+/** Sets the theme's switches on <html> and touches `data-theme`, as a theme change does, so brand.ts re-reads them. */
+async function setThemeSwitches(switches: Record<string, string | null>): Promise<void> {
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(switches)) {
+    if (value === null) {
+      root.style.removeProperty(name);
+    } else {
+      root.style.setProperty(name, value);
+    }
+  }
+  root.setAttribute('data-theme', root.getAttribute('data-theme') || 'dex');
+  await Promise.resolve();
+}
+
+describe('ShellComponent (theme switches)', () => {
+  async function createGuestShell(): Promise<HTMLElement> {
+    const guestAuth = {
+      user$: of(null),
+      getCurrentUser: () => null,
+      getAuthorizationHeaderValue: () => '',
+      getDisplayName: () => '',
+      getEmail: () => undefined,
+      getSubjectId: () => undefined,
+      signinRedirect: () => undefined,
+      signoutRedirect: () => undefined,
+    } as unknown as AuthService;
+    await TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        provideTranslateTesting(),
+        { provide: AuthService, useValue: guestAuth },
+        { provide: AUTH_SETTINGS, useValue: { authority: 'https://my.indice.gr' } },
+        { provide: DexApiService, useValue: { list: () => of({ count: 0, items: [] }), delete: () => of(void 0) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ShellComponent);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem('dex.rail.collapsed');
+    sessionStorage.removeItem('dex.guest.session');
+  });
+
+  afterEach(() => setThemeSwitches({ '--hide-account': null, '--hide-sidebar': null }));
+
+  it('--hide-account drops the account anchor, the guest bar and every sign-in button', async () => {
+    await setThemeSwitches({ '--hide-account': 'true' });
+    const el = await createGuestShell();
+
+    expect(el.querySelectorAll('app-sidebar').length).withContext('the rail stays').toBe(2);
+    expect(el.querySelector('app-sidebar-account')).toBeNull();
+    expect(el.textContent).not.toContain("You're chatting as a guest");
+    expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Sign in')).toBeFalse();
+    expect(el.querySelector('header button[aria-label="New chat"]')).withContext('takes the sign-in spot').toBeTruthy();
+    expect(el.querySelector('header + div app-language-switcher button')).withContext('desktop language remains available').toBeTruthy();
+  });
+
+  it('--hide-sidebar drops the rail, its drawer and the burger, and keeps the top bar at every width', async () => {
+    await setThemeSwitches({ '--hide-sidebar': 'true' });
+    const el = await createGuestShell();
+
+    expect(el.querySelector('app-sidebar')).toBeNull();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(el.querySelector('button[aria-label="Open conversations"]')).toBeNull();
+    const header = el.querySelector('header')!;
+    expect(header.classList.contains('md:hidden')).toBeFalse();
+    expect(header.querySelector('button[aria-label="New chat"]')).toBeTruthy();
+    expect(header.textContent).withContext('the account is a separate switch').toContain('Sign in');
+    expect(header.querySelector('app-language-switcher button')).withContext('language stays in the top bar').toBeTruthy();
   });
 });

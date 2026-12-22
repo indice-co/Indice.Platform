@@ -189,8 +189,18 @@ public class SmsServiceSmsUpSettings
 }
 
 /// <inheritdoc/>
-public sealed class SmsUpWebhookHttpHandler : IWebhookHttpHandler {
+public sealed class SmsUpWebhookHttpHandler : IWebhookHttpHandler
+{
     private readonly SmsServiceSmsUpSettings _settings;
+    private static readonly HashSet<string> SucceededStatuses = new(StringComparer.OrdinalIgnoreCase) {
+        "Status:DELIVRD",
+        "Status:ACCEPTD"
+    };
+    private static readonly IReadOnlyDictionary<string, WebhookEventKind> EventCategories = new Dictionary<string, WebhookEventKind>(StringComparer.OrdinalIgnoreCase) {
+        ["Status:ACCEPTD"] = WebhookEventKind.Sent,
+        ["Status:DELIVRD"] = WebhookEventKind.Delivered
+    };
+
 
     /// <inheritdoc/>
     public SmsUpWebhookHttpHandler(IOptionsSnapshot<SmsServiceSmsUpSettings> settings) {
@@ -209,7 +219,7 @@ public sealed class SmsUpWebhookHttpHandler : IWebhookHttpHandler {
 
         var parameters = await BuildParametersAsync(requestHeaders, requestParameters, requestBody, cancellationToken);
 
-        var messageId = FirstNonEmpty(parameters, "sms_id", "smsid", "message_id", "id");
+        var messageId = FirstNonEmpty(parameters, "sms_id");
         var recipient = FirstNonEmpty(parameters, "to", "recipient", "msisdn", "destination");
         if (string.IsNullOrWhiteSpace(messageId) || string.IsNullOrWhiteSpace(recipient)) {
             return WebhookHttpResult.BadRequest("SmsUp webhook requires a message identifier and a recipient.");
@@ -239,18 +249,28 @@ public sealed class SmsUpWebhookHttpHandler : IWebhookHttpHandler {
             new() {
                 Provider = "SmsUp",
                 EventType = eventType,
+                EventKind = GetCategory(eventType),
                 EventId = eventId,
                 MessageId = messageId,
                 Recipient = recipient,
                 Subject = sender,
                 Timestamp = timestamp,
-                Payload = payload
+                Payload = payload,
+                Succeeded = EventSucceeded(eventType),
+                Channel = WebhookChannel.Sms
             }
         };
 
         return WebhookHttpResult.Ok(incomingEvents, 204);
     }
 
+
+    private static WebhookEventKind GetCategory(string eventType) =>
+        EventCategories.TryGetValue(eventType, out var category) ? category : WebhookEventKind.Unknown;
+
+    private static bool EventSucceeded(string eventType) {
+        return SucceededStatuses.Contains(eventType);
+    }
     private bool IsSignatureInvalid(IEnumerable<KeyValuePair<string, StringValues>> requestParameters) {
         if (string.IsNullOrWhiteSpace(_settings.WebhookSecret)) {
             return false;

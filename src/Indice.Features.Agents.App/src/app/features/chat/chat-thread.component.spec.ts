@@ -5,6 +5,7 @@ import { provideMarkdown } from 'ngx-markdown';
 import { ChatMessageContent, ChatMessagePart } from '../../core/services/dex-api.service';
 import { ChatThreadComponent } from './chat-thread.component';
 import { ThreadMessage } from './chat.models';
+import { provideTranslateTesting } from '../../../testing/translate-testing';
 import {
   HITL_REQUEST_MEDIA_TYPE,
   HITL_RESPONSE_MEDIA_TYPE,
@@ -21,7 +22,7 @@ describe('ChatThreadComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatThreadComponent],
-      providers: [provideZonelessChangeDetection(), provideMarkdown()],
+      providers: [provideZonelessChangeDetection(), provideMarkdown(), provideTranslateTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(ChatThreadComponent);
   });
@@ -44,18 +45,100 @@ describe('ChatThreadComponent', () => {
     const stack = host.querySelector('.flex.flex-col.gap-3');
     expect(stack).toBeTruthy();
     expect(stack!.querySelectorAll('app-chat-message-part').length).toBe(3);
-    // Two prose bubbles, not one merged card — the choice part between them is what splits them.
+    // The choice part separates the two prose blocks.
     expect(stack!.querySelectorAll('.markdown').length).toBe(2);
   });
 
-  it('gives the bubble tail to the first part only', () => {
+  it('shows both text blocks without speech bubble tails', () => {
     const host = render([
       assistant([part('text/markdown', 'First.'), part('text/markdown', 'Second.')]),
     ]);
 
     const bubbles = Array.from(host.querySelectorAll('.markdown'));
-    expect(bubbles[0].classList).toContain('rounded-tl-sm');
+    expect(bubbles.length).toBe(2);
+    expect(bubbles[0].classList).not.toContain('rounded-tl-sm');
     expect(bubbles[1].classList).not.toContain('rounded-tl-sm');
+  });
+
+  it('aligns feedback with the reply and usage with the opposite edge', () => {
+    fixture.componentRef.setInput('questionsTotal', 10);
+    const host = render([{ ...assistant([part('text/markdown', 'Answer')]), messageId: 'answer' }]);
+    const good = host.querySelector<HTMLButtonElement>('[aria-label="Good answer"]')!;
+    const bad = host.querySelector<HTMLButtonElement>('[aria-label="Bad answer"]')!;
+    const usage = host.querySelector('[title="Questions used in this conversation"]')!;
+    expect(usage.textContent).toContain('1/10');
+    for (const width of [320, 1024]) {
+      host.style.cssText = `display:block;width:${width}px`;
+      const text = host.querySelector('.markdown')!.getBoundingClientRect();
+      const icon = good.querySelector('svg')!.getBoundingClientRect();
+      const count = usage.getBoundingClientRect();
+      expect(icon.left).toBeCloseTo(text.left, 0);
+      expect(icon.top).toBeGreaterThanOrEqual(text.bottom);
+      expect(count.right).toBeCloseTo(text.right, 0);
+      expect(count.top + count.height / 2).toBeCloseTo(icon.top + icon.height / 2, 0);
+      expect(bad.getBoundingClientRect().right).toBeLessThan(count.left);
+    }
+    const changed = jasmine.createSpy('changed');
+    fixture.componentInstance.likeChanged.subscribe(changed);
+    good.click();
+    bad.click();
+    expect(changed.calls.allArgs()).toEqual([[{ messageId: 'answer', like: true }], [{ messageId: 'answer', like: false }]]);
+  });
+
+  for (const liked of [true, false]) {
+    it(`fills the selected ${liked ? 'up' : 'down'} thumb without a halo and allows undo`, () => {
+      const host = render([{ ...assistant([part('text/markdown', 'Answer')]), messageId: 'answer', liked }]);
+      const selected = host.querySelector<HTMLButtonElement>('[feedback] button[aria-pressed="true"]')!;
+      const other = host.querySelector('[feedback] button[aria-pressed="false"]')!;
+      expect(selected.getAttribute('aria-label')).toBe(liked ? 'Good answer' : 'Bad answer');
+      const style = getComputedStyle(selected);
+      expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(style.boxShadow).toBe('none');
+      expect(getComputedStyle(selected.querySelector('path')!).fill).toBe(style.color);
+      expect(getComputedStyle(other.querySelector('path')!).fill).toBe('none');
+      const changed = jasmine.createSpy('changed');
+      fixture.componentInstance.likeChanged.subscribe(changed);
+      selected.click();
+      expect(changed).toHaveBeenCalledWith({ messageId: 'answer', like: null });
+    });
+  }
+
+  it('shows feedback without hover and keeps long source headings readable', () => {
+    const heading = 'Πώς μπορώ να αλλάξω τον λογαριασμό μου;';
+    const host = render([{
+      ...assistant([part('text/markdown', 'Answer')]),
+      messageId: 'answer',
+      citations: [
+        { number: 14, headingPath: `IRIS Payments > Συχνές ερωτήσεις > ${heading}`, sourceUrl: '/help' },
+        { number: 21, title: 'IRIS Payments', headingPath: 'IRIS Payments > Ενεργοποίηση' },
+        { number: 25, title: 'Reference' },
+      ],
+    }]);
+    expect(getComputedStyle(host.querySelector('[feedback]')!).opacity).toBe('1');
+    const toggle = host.querySelector<HTMLButtonElement>('[aria-label="Toggle sources"]')!;
+    toggle.click();
+    fixture.detectChanges();
+    const rows = host.querySelectorAll<HTMLElement>('ul[aria-label="Sources"] li');
+    expect(rows.length).toBe(3);
+    const link = rows[0].querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('/help');
+    expect(link.textContent).toContain(heading);
+    expect(rows[0].querySelector('p')?.textContent).toContain('IRIS Payments › Συχνές ερωτήσεις');
+    expect(rows[1].querySelector('a')).toBeNull();
+    expect(rows[1].textContent).toContain('Ενεργοποίηση');
+    expect(rows[2].textContent).toContain('Reference');
+    const badge = rows[0].querySelector('span')!;
+    expect(badge.textContent?.trim()).toBe('14');
+    for (const width of [320, 1024]) {
+      host.style.cssText = `display:block;width:${width}px`;
+      expect(badge.offsetHeight).toBeLessThanOrEqual(24);
+      expect(rows[0].scrollWidth).toBeLessThanOrEqual(rows[0].clientWidth);
+      expect(link.getBoundingClientRect().bottom).toBeLessThanOrEqual(rows[0].getBoundingClientRect().bottom);
+      if (width === 320) expect(link.getClientRects().length).toBeGreaterThan(1);
+    }
+    toggle.click();
+    fixture.detectChanges();
+    expect(host.querySelector('ul[aria-label="Sources"]')).toBeNull();
   });
 
   it('leaves no element in the stack for a part it cannot render', () => {

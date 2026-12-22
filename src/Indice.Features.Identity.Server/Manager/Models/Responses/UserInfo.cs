@@ -22,6 +22,11 @@ public class SingleUserInfo : BasicUserInfo
         Email = user.Email,
         PhoneNumber = user.PhoneNumber,
         PasswordExpirationPolicy = user.PasswordExpirationPolicy,
+        PasswordExpirationDate = user.PasswordExpirationDate,
+        PasswordIsTemporary = user.PasswordIsTemporary,
+        PasswordExpired = user.PasswordExpired,
+        HasPassword = user.PasswordHash != null,
+        LastPasswordChangeDate = user.LastPasswordChangeDate,
         IsAdmin = user.Admin,
         TwoFactorEnabled = user.TwoFactorEnabled,
         EmailConfirmed = user.EmailConfirmed,
@@ -75,6 +80,38 @@ public class BasicUserInfo
     public DateTimeOffset? LastSignInDate { get; set; }
     /// <summary>If set, it represents the date when the current password will expire.</summary>
     public DateTimeOffset? PasswordExpirationDate { get; set; }
+    /// <summary>
+    /// Indicates that the current password was issued by an administrator and must be changed at the next sign-in.
+    /// In that case <see cref="PasswordExpirationDate"/> is the date after which the password is no longer accepted.
+    /// </summary>
+    public bool PasswordIsTemporary { get; set; }
+    /// <summary>Indicates that the user is flagged to change the password at the next sign-in, regardless of <see cref="PasswordExpirationDate"/>.</summary>
+    public bool PasswordExpired { get; set; }
+    /// <summary>Indicates whether the user has a password. Users without one sign in through external providers or passwordless methods.</summary>
+    public bool HasPassword { get; set; }
+    /// <summary>The date-time, in UTC, when the password was last changed.</summary>
+    public DateTimeOffset? LastPasswordChangeDate { get; set; }
+    /// <summary>
+    /// Indicates whether the user must change (or set) the password at the next sign-in, either because of <see cref="PasswordExpired"/> or because <see cref="PasswordExpirationDate"/> has passed. 
+    /// See <see cref="PasswordExpirationReason"/> for the reason.
+    /// </summary>
+    public bool PasswordChangeRequired => PasswordExpirationReason.HasValue;
+    /// <summary>The reason the user must change (or set) the password, or <see langword="null"/> when no change is required.</summary>
+    public PasswordExpirationReason? PasswordExpirationReason {
+        get {
+            var expirationDatePassed = PasswordExpirationDate.HasValue && PasswordExpirationDate <= DateTimeOffset.UtcNow;
+            if (!HasPassword) {
+                return PasswordExpired || expirationDatePassed ? Models.PasswordExpirationReason.PasswordSetupRequired : null;
+            }
+            if (PasswordIsTemporary) {
+                return expirationDatePassed ? Models.PasswordExpirationReason.TemporaryPasswordExpired : Models.PasswordExpirationReason.TemporaryPassword;
+            }
+            if (expirationDatePassed) {
+                return Models.PasswordExpirationReason.PolicyExpired;
+            }
+            return PasswordExpired ? Models.PasswordExpirationReason.ChangeRequired : null;
+        }
+    }
 }
 
 /// <summary>Models an application user when retrieving a list.</summary>
@@ -125,6 +162,10 @@ public static class UserExtensions
         LockoutEnd = user.LockoutEnd,
         PasswordExpirationDate = user.PasswordExpirationDate,
         PasswordExpirationPolicy = user.PasswordExpirationPolicy,
+        PasswordIsTemporary = user.PasswordIsTemporary,
+        PasswordExpired = user.PasswordExpired,
+        HasPassword = user.PasswordHash != null,
+        LastPasswordChangeDate = user.LastPasswordChangeDate,
         PhoneNumber = user.PhoneNumber,
         PhoneNumberConfirmed = user.PhoneNumberConfirmed,
         TwoFactorEnabled = user.TwoFactorEnabled,
@@ -152,6 +193,10 @@ public static class UserExtensions
         LockoutEnd = user.LockoutEnd,
         PasswordExpirationDate = user.PasswordExpirationDate,
         PasswordExpirationPolicy = user.PasswordExpirationPolicy,
+        PasswordIsTemporary = user.PasswordIsTemporary,
+        PasswordExpired = user.PasswordExpired,
+        HasPassword = user.PasswordHash != null,
+        LastPasswordChangeDate = user.LastPasswordChangeDate,
         PhoneNumber = user.PhoneNumber,
         PhoneNumberConfirmed = user.PhoneNumberConfirmed,
         TwoFactorEnabled = user.TwoFactorEnabled,

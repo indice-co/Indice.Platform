@@ -19,7 +19,7 @@ export class BoolIconComponent {
   public readonly value = input<boolean | null | undefined>(false);
 }
 
-export type StatusTone = 'neutral' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
+export type StatusTone = 'neutral' | 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info' | 'low' | 'medium' | 'high';
 
 /** Small soft pill with a leading dot, e.g. `<app-status-badge tone="error">Blocked</app-status-badge>`. */
 @Component({
@@ -36,13 +36,17 @@ export class StatusBadgeComponent {
 
   protected toneClass(): string {
     return {
-      neutral: 'badge-neutral',
+      // daisyUI `badge-neutral` + `badge-soft` renders near-black text on a near-black tint in the dark theme; base-content adapts to both themes.
+      neutral: '[--badge-color:var(--color-base-content)] text-base-content/80',
       primary: 'badge-primary',
       secondary: 'badge-secondary',
       success: 'badge-success',
       warning: 'badge-warning',
       error: 'badge-error',
-      info: 'badge-info'
+      info: 'badge-info',
+      low: 'badge-info',
+      medium: 'badge-warning',
+      high: 'badge-error'
     }[this.tone()];
   }
 }

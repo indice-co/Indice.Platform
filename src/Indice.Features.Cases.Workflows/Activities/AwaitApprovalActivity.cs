@@ -40,6 +40,13 @@ public class AwaitApprovalActivity(ICasesManager casesManager, WorkflowSharedRes
     )]
     public bool BlockPreviousApprover { get; set; }
 
+    /// <summary>Determines whether this approval is for the owner of the case, who approves or rejects through the My Cases API. The back-office does not see or do such an approval.</summary>
+    [ActivityInput(
+        Label = "Allow Owner",
+        Hint = "Give this approval to the owner of the case (and co-owners that can contribute), who approve or reject through the My Cases API. The Back-office does not see or do it, so the Role and Block previous approver are not used. Do not put a second Await Approval next to it: the workflow cannot tell the two apart."
+    )]
+    public bool AllowOwner { get; set; }
+
     /// <summary>Send approval comment to customer (if any)</summary>
     [ActivityInput(
         Label = "Send approval comment to customer (if any)",
@@ -65,6 +72,10 @@ public class AwaitApprovalActivity(ICasesManager casesManager, WorkflowSharedRes
         var approval = context.Input as InvokeApprovalRequest;
         if (approval is null) {
             return Outcome(CustomOutcomeNames.Failed);
+        }
+        // Only the side that the approval is given to resumes it: the owner does not decide for the back-office, nor the back-office for the owner.
+        if (approval.AsOwner != AllowOwner) {
+            return Suspend();
         }
 
         // Set activity's output properties 

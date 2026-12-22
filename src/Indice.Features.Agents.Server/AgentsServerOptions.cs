@@ -14,12 +14,18 @@ public class AgentsServerOptions
     /// <summary>Endpoints group name</summary>
     /// <remarks>Default value is "agents".</remarks>
     public string GroupName { get; set; } = "agents";
+    /// <summary>Endpoints group name for management endpoints</summary>
+    /// <remarks>Default value is "manage-agents".</remarks>
+    public string ManageGroupName { get; set; } = "manage-agents";
     /// <summary>Chat endpoints security requirement.</summary>
     /// <remarks>Default value is "chat".</remarks>
     public string ChatRequiredScope { get; set; } = "chat";
     /// <summary>Ingest endpoints security requirement.</summary>
     /// <remarks>Default value is "ingest".</remarks>
     public string IngestRequiredScope { get; set; } = "ingest";
+    /// <summary>Maps the UI translation endpoints (<c>{PathPrefix}/agents-i18n.{lang}.json</c> and <c>{PathPrefix}/languages</c>) consumed by the Agents UI.</summary>
+    /// <remarks>Default value is <see langword="true"/>. Disable it when the host serves its own translation graph.</remarks>
+    public bool MapTranslations { get; set; } = true;
     /// <summary>
     /// Configure Agents core options 
     /// </summary>

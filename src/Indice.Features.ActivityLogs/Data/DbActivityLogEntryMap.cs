@@ -1,5 +1,6 @@
 ﻿using Indice.Configuration;
 using Indice.Features.ActivityLogs.Data;
+using Indice.Features.ActivityLogs.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,6 +12,10 @@ internal class DbActivityLogEntryMap : IEntityTypeConfiguration<DbActivityLogEnt
         Schema = schema ?? throw new ArgumentNullException(nameof(schema));
     }
 
+    // Provider specific annotation names for INCLUDE columns. Each provider ignores the annotations of the other.
+    private const string SqlServerIncludeAnnotation = "SqlServer:Include";
+    private const string NpgsqlIncludeAnnotation = "Npgsql:IndexInclude";
+
     public string Schema { get; }
 
     public void Configure(EntityTypeBuilder<DbActivityLogEntry> builder) {
@@ -21,11 +26,23 @@ internal class DbActivityLogEntryMap : IEntityTypeConfiguration<DbActivityLogEnt
         // Configure indexes.
         builder.HasIndex(x => x.ApplicationId);
         builder.HasIndex(x => x.EventType);
-        builder.HasIndex(x => x.CreatedAt);
+        // Covers the low selectivity list filters, so the newest-first page and its count never touch the wide clustered index.
+        string[] listFilterColumns = [nameof(DbActivityLogEntry.Succeeded), nameof(DbActivityLogEntry.ResourceType)];
+        builder.HasIndex(x => x.CreatedAt)
+               .HasAnnotation(SqlServerIncludeAnnotation, listFilterColumns)
+               .HasAnnotation(NpgsqlIncludeAnnotation, listFilterColumns);
         builder.HasIndex(x => x.SubjectId);
         builder.HasIndex(x => x.SubjectName);
+        // Used by the user's activity tab (subject as resource) and the resource filter.
+        builder.HasIndex(x => x.ResourceId);
+        builder.HasIndex(x => x.SessionId);
+        builder.HasIndex(x => x.ActionName);
+        // Not filtered on purpose: the review flag is a query parameter, so a filtered index would not be matched.
+        builder.HasIndex(x => x.Review);
         builder.HasIndex(x => x.Category);
+        builder.HasIndex(x => x.Severity);
         // Configure properties.
+        builder.Property(x => x.Severity).HasConversion<int>().HasDefaultValue(ActivityLogSeverity.Low).IsRequired();
         builder.Property(x => x.ActionName).HasMaxLength(TextSizePresets.M256);
         builder.Property(x => x.ApplicationId).HasMaxLength(TextSizePresets.M128);
         builder.Property(x => x.ApplicationName).HasMaxLength(TextSizePresets.M128);

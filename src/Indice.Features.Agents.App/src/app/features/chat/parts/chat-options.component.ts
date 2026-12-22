@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /**
  * Renders a `application/vnd.indice.multiple-choice+json` part: the options as buttons. Picking one emits its text,
@@ -10,9 +11,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 @Component({
   selector: 'app-chat-options',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     @if (options().length > 0) {
-      <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Suggested questions">
+      <div class="mt-2 flex flex-wrap gap-2" role="group" [attr.aria-label]="'chat.suggestedQuestions' | translate">
         @for (option of options(); track option) {
           <button
             type="button"

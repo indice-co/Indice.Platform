@@ -28,9 +28,9 @@ public class IdentityMessageDescriber
     public virtual string UpdateEmailMessageSubject => IdentityResources.EmailUpdateMessageSubject;
     /// <summary>Email verification code is {0}.</summary>
     public virtual string UpdateEmailMessageBody<TUser>(TUser user, string token, string? returnUrl) where TUser : class => string.Format(IdentityResources.EmailUpdateMessageBody, token);
-    /// <summary>Forgot password.</summary>
+    /// <summary>Reset your password. Subject of the password reset email, sent both on a self-service forgot password request and when an administrator sends a password reset email.</summary>
     public virtual string ForgotPasswordMessageSubject => IdentityResources.ForgotPasswordMessageSubject;
-    /// <summary>Email verification code is {0}.</summary>
+    /// <summary>Follow this link to create your new password. Body of the password reset email when no email template is configured. Should contain the '{0}' placeholder for the reset link.</summary>
     public virtual string ForgotPasswordMessageBody<TUser>(TUser user, string token, string? confirmationUrl) where TUser : class => string.Format(IdentityResources.ForgotPasswordMessageBody, confirmationUrl);
     /// <summary>Subject sent on message when <see cref="OtpAuthenticateExtensionGrantValidator"/> is used.</summary>
     public virtual string OtpSecuredValidatorOtpSubject => IdentityResources.OtpSecuredValidatorOtpSubject;
@@ -42,6 +42,13 @@ public class IdentityMessageDescriber
     public virtual string MaxNumberOfDevices() => IdentityResources.MaxNumberOfDevices;
     /// <summary>User tries to set the number of allowed devices to a value greater than the allowed one.</summary>
     public virtual string LargeNumberOfDevices(int userMaxDevicesCount, int maxAllowedRegisteredDevices) => string.Format(IdentityResources.LargeNumberOfDevices, userMaxDevicesCount, maxAllowedRegisteredDevices);
+    /// <summary>An administrator gave an end date to a password that is not temporary.</summary>
+    public virtual string TemporaryPasswordValidUntilRequiresTemporaryPassword => IdentityResources.TemporaryPasswordValidUntilRequiresTemporaryPassword;
+    /// <summary>An administrator gave a temporary password an end date that is not in the future.</summary>
+    public virtual string TemporaryPasswordValidUntilInThePast => IdentityResources.TemporaryPasswordValidUntilInThePast;
+    /// <summary>An administrator gave a temporary password an end date later than the allowed maximum lifetime.</summary>
+    /// <param name="maxLifetime">The maximum lifetime of a temporary password.</param>
+    public virtual string TemporaryPasswordValidUntilTooLate(TimeSpan maxLifetime) => string.Format(IdentityResources.TemporaryPasswordValidUntilTooLate, maxLifetime.TotalDays);
     /// <summary>User tries to set the number of allowed devices to a value lower than the current number.</summary>
     public virtual string LargeNumberOfUserDevices(int userDevicesCount, int maxAllowedRegisteredDevices) => string.Format(IdentityResources.LargeNumberOfUserDevices, userDevicesCount, maxAllowedRegisteredDevices);
     /// <summary>User tries to set the number of allowed devices to a value lower than 1.</summary>
@@ -169,6 +176,8 @@ public class IdentityMessageDescriber
     public virtual string MfaInvalidRecoveryCode => IdentityResources.MfaInvalidRecoveryCode;
     /// <summary>Login error message when user is locked out.</summary>
     public virtual string LoginErrorLockedMessage => IdentityResources.LoginErrorLockedMessage;
+    /// <summary>Login error message when the user signs in with a temporary password that has expired.</summary>
+    public virtual string LoginErrorTemporaryPasswordExpired => IdentityResources.LoginErrorTemporaryPasswordExpired;
 
     /// <summary>Error message when the user has reached the configured attempt limit.</summary>
     public virtual string LimitAttemptsReached => IdentityResources.LimitAttemptsReached;

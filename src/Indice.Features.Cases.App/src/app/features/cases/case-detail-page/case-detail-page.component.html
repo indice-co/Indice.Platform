@@ -121,6 +121,13 @@
             }
           </ng-template>
         </app-tab>
+        @if (canAdminister) {
+          <app-tab id="access-rules" [label]="'accessRules.title' | translate">
+            <ng-template appTabContent>
+              <app-case-access-rules class="block p-5 sm:p-6" [case]="caseModel" />
+            </ng-template>
+          </app-tab>
+        }
       </app-tab-group>
 
       @if (actions.hasApproval || panelActions().length) {
@@ -140,6 +147,9 @@
     <aside class="min-w-0 space-y-6">
       <app-case-detail-info [title]="'caseDetails.basicInfo' | translate" [entries]="caseFacts()" />
       <app-case-detail-info [title]="'caseDetails.customerInfo' | translate" [entries]="customerInfo()" />
+      @if (showCustomerAccess()) {
+        <app-case-customer-access [caseId]="caseModel.id!" [coOwners]="adminFields().coOwners" [addLink]="customerAccessLink()" />
+      }
       @if (userInfo(); as userInfo) {
         <app-case-detail-info [title]="'caseDetails.userInfo' | translate" [entries]="userInfo" />
       }

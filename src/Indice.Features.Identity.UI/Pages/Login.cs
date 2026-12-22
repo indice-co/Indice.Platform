@@ -20,11 +20,13 @@ using Indice.AspNetCore.Filters;
 using Indice.Features.Identity.Core;
 using Indice.Features.Identity.Core.Data.Models;
 using Indice.Features.Identity.Core.Events;
+using Indice.Features.Identity.Core.Guards;
 using Indice.Features.Identity.Core.Localization;
 using Indice.Features.Identity.UI.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -164,9 +166,18 @@ public abstract class BaseLoginModel : BasePageModel
         // Validate username/password against database.
         var result = await SignInManager.PasswordSignInAsync(Input.UserName!, Input.Password!, IdentityUIOptions.AllowRememberLogin && Input.RememberLogin, lockoutOnFailure: true);
         var user = await UserManager.FindByNameAsync(Input.UserName!);
+        if (user is null) {
+            var actionRateLimiter = ServiceProvider.GetRequiredService<IActionRateLimiter>();
+            if (!await actionRateLimiter.CheckAndAdvanceAsync(null, ActionRateLimiterActionNames.ForIdentifier(ActionRateLimiterActionNames.Login, Input.UserName!))) {
+                result = Microsoft.AspNetCore.Identity.SignInResult.LockedOut;
+            }
+        }
         if (result.Succeeded) {
+            if (user is null) {
+                throw new InvalidOperationException($"User '{Input.UserName}' signed in successfully but could not be found.");
+            }
             // Replace locale Claim only if it has a different value configured.
-            var localeClaim = user!.Claims.FirstOrDefault(x => x.ClaimType == JwtClaimTypes.Locale);
+            var localeClaim = user.Claims.FirstOrDefault(x => x.ClaimType == JwtClaimTypes.Locale);
             if (localeClaim is null) {
                 await UserManager.ReplaceClaimAsync(user, JwtClaimTypes.Locale, RequestCulture.Culture.TwoLetterISOLanguageName);
             } else {
@@ -196,6 +207,12 @@ public abstract class BaseLoginModel : BasePageModel
             Logger.LogWarning("User '{UserName}' was locked out after {WrongLoginsAttempts} unsuccessful login attempts.", Input.UserName, user?.AccessFailedCount);
             await Events.RaiseAsync(new ExtendedUserLoginFailureEvent(Input.UserName!, "User locked out.", subjectId: user?.Id, clientId: context?.Client?.ClientId, clientName: context?.Client?.ClientName));
             ModelState.AddModelError(string.Empty, UserManager.MessageDescriber.LoginErrorLockedMessage);
+            View = await BuildLoginViewModelAsync(Input);
+            return Page();
+        } else if (result.IsTemporaryPasswordExpired()) {
+            Logger.LogWarning("User '{UserName}' tried to sign in with an expired temporary password.", Input.UserName);
+            await Events.RaiseAsync(new ExtendedUserLoginFailureEvent(Input.UserName!, "Temporary password expired.", subjectId: user?.Id, clientId: context?.Client?.ClientId, clientName: context?.Client?.ClientName));
+            ModelState.AddModelError(string.Empty, UserManager.MessageDescriber.LoginErrorTemporaryPasswordExpired);
             View = await BuildLoginViewModelAsync(Input);
             return Page();
         } else if (result.RequiresTwoFactor) {

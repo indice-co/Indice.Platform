@@ -26,6 +26,7 @@ public static class ActivityLogsExtensions
         var options = new ActivityLogIdentityOptions(builder.Services, configuration);
         configure?.Invoke(options);
         builder.Services.AddActivityLogs(configuration, options.Configure);
+        options.AddEnricher<IdentityClientActivityLogEnricher>();
         if (options.EnableSubjectFilter) {
             options.AddFilter<SubjectFilter>();
         }
