@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using HandlebarsDotNet;
-using HandlebarsDotNet.Extension.Json;
 using Indice.Features.Messages.Core.Events;
 using Indice.Features.Messages.Core.Models;
 using Indice.Features.Messages.Core.Models.Requests;
@@ -115,7 +114,6 @@ public class ResolveMessageHandler : ICampaignJobHandler<ResolveMessageEvent>
     private void GenerateMessageContent(CampaignCreatedEvent campaign, Contact? contact) {
         var handlebars = Handlebars.Create();
         handlebars.RegisterMessageHelpers();
-        handlebars.Configuration.UseJson();
         foreach (var content in campaign!.Content) {
             handlebars.Configuration.TextEncoder = HandlebarsTextEncoderFactory.Create(content.Key);
             handlebars.Configuration.PartialTemplateResolver = PartialTemplateResolverFactory.Create(content.Key);
@@ -131,10 +129,10 @@ public class ResolveMessageHandler : ICampaignJobHandler<ResolveMessageEvent>
                 mediaBaseHref = campaign.MediaBaseHref,
                 now = DateTimeOffset.UtcNow,
                 contact = contact is not null
-                    ? JsonDocument.Parse(JsonSerializer.Serialize(contact, JsonSerializerOptionDefaults.GetDefaultSettings()))
+                    ? (JsonElement?)JsonSerializer.SerializeToElement(contact, JsonSerializerOptionDefaults.GetDefaultSettings())
                     : null,
                 data = campaign.Data is not null && (campaign.Data is not string || !string.IsNullOrWhiteSpace(campaign.Data))
-                    ? JsonDocument.Parse(JsonSerializer.Serialize(campaign.Data, JsonSerializerOptionDefaults.GetDefaultSettings()))
+                    ? (JsonElement?)JsonSerializer.SerializeToElement(campaign.Data, JsonSerializerOptionDefaults.GetDefaultSettings())
                     : null
             };
             var messageContent = campaign.Content[content.Key];

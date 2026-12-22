@@ -1,7 +1,6 @@
 ﻿using System.Text.Json;
 using Azure.Messaging;
 using HandlebarsDotNet;
-using HandlebarsDotNet.Extension.Json;
 using Indice.Features.Messages.Core.Data;
 using Indice.Features.Messages.Core.Data.Models;
 using Indice.Features.Messages.Core.Events;

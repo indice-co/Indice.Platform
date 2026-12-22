@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.69.2]
+### Changed
+- Upgrade Handlebars.Net to 2.5.0 and remove Handlebars.Net.Extension.Json. Card templates use built-in JsonElement support. The Handlebars.js-compatible syntax defaults apply to cards and prompts; check externally supplied templates for standalone `{{^}}`, inline partial scoping, and `{{else ...}}` chains before deployment.
+
 ## [8.69.0]
 ### Added a catalog of the knowledge base categories ([#1347](https://github.com/indice-co/Indice.Platform/issues/1347)).
 - The new table `dex.KnowledgeCategory` (see the breaking change below) holds one row per category path of the ingested documents
