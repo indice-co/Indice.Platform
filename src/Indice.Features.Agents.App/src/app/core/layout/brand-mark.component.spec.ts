@@ -47,12 +47,12 @@ describe('BrandMarkComponent', () => {
     fixture.componentRef.setInput('state', 'idle');
     fixture.componentRef.setInput('alt', 'Dex');
     await fixture.whenStable();
-    expect(images()[0].getAttribute('src')).toBe('dex-logo.svg#blink');
+    expect(images()[0].getAttribute('src')).toBe('dex-logo.svg?blink#blink');
     expect(images()[0].getAttribute('alt')).toBe('Dex');
 
     fixture.componentRef.setInput('state', 'thinking');
     await fixture.whenStable();
-    expect(images()[0].getAttribute('src')).toBe('dex-logo.svg#thinking');
+    expect(images()[0].getAttribute('src')).toBe('dex-logo.svg?thinking#thinking');
   });
 
   it('lays the theme adorner over the mark without moving or resizing it', async () => {

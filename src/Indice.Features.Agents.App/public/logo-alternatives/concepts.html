@@ -305,7 +305,8 @@
   // A flat mark takes its colour and state from the address: concept-eyes.svg#mint-blink.
   const source = (mark, colour, state) => {
     const fragment = mark.flat ? [colour?.id, state].filter(Boolean).join('-') : '';
-    return fragment ? `${mark.file}#${fragment}` : mark.file;
+    // The query gives each colour and state its own copy of the file: a browser animates none of them otherwise.
+    return fragment ? `${mark.file}?${fragment}#${fragment}` : mark.file;
   };
 
   // The Christmas hat that ships with the app, and the tilt it is drawn with (the Tilt knob turns it away from that).

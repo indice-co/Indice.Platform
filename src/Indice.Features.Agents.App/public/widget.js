@@ -176,14 +176,16 @@
   launcher.title = label;
 
   // The theme's logo, or Dex's own mark (a full-bleed circle, so it fills the launcher) in its idle state, where it
-  // blinks and looks around; the bubble if it fails to load.
+  // blinks and looks around; the bubble if it fails to load. The query gives the launcher its own copy of the image:
+  // a browser animates none of the copies when a page shows the same file in two states, and the embedding page may
+  // well show `dex-logo.svg` itself.
   function showBubble() {
     launcher.classList.add('fallback');
     face.innerHTML = ICON_BUBBLE;
   }
   const logo = document.createElement('img');
   logo.alt = '';
-  logo.src = dexOrigin + basePath + '/' + (theme ? theme + '-logo.svg' : 'dex-logo.svg#blink');
+  logo.src = dexOrigin + basePath + '/' + (theme ? theme + '-logo.svg' : 'dex-logo.svg?blink#blink');
   logo.addEventListener('error', showBubble, { once: true });
   face.appendChild(logo);
 
