@@ -2,10 +2,8 @@
 
 (function () {
     indice.MfaOnboardingViewModelFactory = function (viewModelParams) {
-        return {
-            self: undefined,
+        var self = {
             init: function () {
-                self = this;
                 self.authenticationMethods(viewModelParams.authenticationMethods.map(function (method, index) {
                     return new self.authenticationMethod(method.displayName, method.description, method.type, index === 0, viewModelParams.icons[method.code]);
                 }));
@@ -38,7 +36,8 @@
             authenticationMethods: ko.observableArray([]),
             selectedMethod: ko.observable(),
             selectedMethodType: ko.observable()
-        }
+        };
+        return self;
     }
 })();
 

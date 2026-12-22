@@ -22,6 +22,15 @@ scssFiles.forEach(file => {
 });
 console.log('SCSS entry points:', scssInputs);
 const stripComments = (contents) => contents.toString().replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*/gm, '');
+// Repeats until stable so that overlapping/nested markers (e.g. "<!<!---->--") cannot reassemble a comment opener; unterminated comments are dropped.
+const stripHtmlComments = (contents) => {
+    let previous;
+    do {
+        previous = contents;
+        contents = contents.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+    } while (contents !== previous);
+    return contents;
+};
 
 /**
  * Builds wwwroot/lib/lucide/sprite.svg, a curated Lucide sprite consumed by the <icon name="..." /> tag helper.
@@ -60,7 +69,7 @@ function lucideSprite() {
         buildStart() {
             const symbols = collect().map(name => {
                 const svg = fs.readFileSync(path.join(iconsDir, `${name}.svg`), 'utf8');
-                const body = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '').replace(/\s*\n\s*/g, '').trim();
+                const body = stripHtmlComments(svg).replace(/^[\s\S]*?<svg[^>]*>|<\/svg>[\s\S]*$/g, '').replace(/\s*\n\s*/g, '').trim();
                 return `<symbol id="${name}" viewBox="0 0 24 24">${body}</symbol>`;
             });
             fs.mkdirSync(path.dirname(output), { recursive: true });
