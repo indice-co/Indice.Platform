@@ -45,7 +45,8 @@ internal class AdminCaseService : BaseCaseService, IAdminCaseService
         Dictionary<string, string> metadata,
         string? referenceNumber,
         string? channel = null,
-        string? relationKey = null) {
+        string? relationKey = null,
+        bool subscribe = false) {
         var caseType = await DbContext.CaseTypes.Where(x => x.Code == caseTypeCode).SingleAsync();
         var entity = await CreateDraftInternal(
             _adminCaseMessageService,
@@ -57,7 +58,8 @@ internal class AdminCaseService : BaseCaseService, IAdminCaseService
             string.IsNullOrWhiteSpace(channel) ? CasesCoreConstants.Channels.Managed : channel,
             user,
             referenceNumber: referenceNumber,
-            relationKey: relationKey);
+            relationKey: relationKey,
+            subscribe: subscribe);
         return new() { Id = entity.Id, Created = DateTimeOffset.UtcNow };
     }
 
@@ -909,8 +911,36 @@ internal class AdminCaseService : BaseCaseService, IAdminCaseService
         if (removed == 0) {
             return false;
         }
+        // Without access to the case, they must not hear about it either. One that is muted already keeps the date it was muted.
+        await DbContext.CaseSubscriptions
+            .Where(x => x.CaseId == caseId && x.UserId == coOwnerUserId && x.IsCustomer && !x.IsMuted)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.IsMuted, true)
+                .SetProperty(x => x.UpdatedAt, DateTimeOffset.UtcNow));
         await _platformEventService.Publish(new CaseCoOwnerRemovedEvent { CaseId = caseId, UserId = coOwnerUserId, RemovedBy = AuditMeta.Create(user) });
         return true;
     }
 
+    /// <inheritdoc/>
+    public Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId) => GetSubscriptionInternal(user, caseId);
+
+    /// <inheritdoc/>
+    public async Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted) {
+        if (user.IsAdmin) {
+            if (!await DbContext.Cases.AnyAsync(x => x.Id == caseId)) {
+                return false;
+            }
+        } 
+        else {
+            try {
+                if (await _memberAuthorizationProvider.MemberAccess(user, caseId) < 0) {
+                    return false;
+                }
+            } catch (Exception) {
+                return false;
+            }
+        }
+        await UpdateSubscriptionInternal(user, caseId, isCustomer: false, isMuted);
+        return true;
+    }
 }

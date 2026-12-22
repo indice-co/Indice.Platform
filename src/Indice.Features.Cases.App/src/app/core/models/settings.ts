@@ -3,7 +3,7 @@ import { IAppSettings, IAuthSettings } from './settings.model';
 
 function createAppSettings(): IAppSettings {
     const isTemplate = environment.isTemplate;
-    let authority: string = '', clientId: string = '', host: string = '', baseHref: string = '', culture: string = '', version: string = '', scopes = '', apiUrl = '', i18nAssets = '', dashboardTags = '', dashboardChannels = '', caseListColumns = '', caseListFilters = '', attachmentScanningEnabled = '';
+    let authority: string = '', clientId: string = '', host: string = '', baseHref: string = '', culture: string = '', version: string = '', scopes = '', apiUrl = '', i18nAssets = '', dashboardTags = '', dashboardChannels = '', caseListColumns = '', caseListFilters = '', attachmentScanningEnabled = '', commentNotificationsEnabled = '';
     if (isTemplate) {
         const appRoot = document.getElementsByTagName('app-root')[0];
         authority = appRoot.getAttribute('authority') || '';
@@ -20,6 +20,7 @@ function createAppSettings(): IAppSettings {
         caseListColumns =  appRoot.getAttribute('caseListColumns') || '';
         caseListFilters =  appRoot.getAttribute('caseListFilters') || '';
         attachmentScanningEnabled = appRoot.getAttribute('attachmentScanningEnabled') || '';
+        commentNotificationsEnabled = appRoot.getAttribute('commentNotificationsEnabled') || '';
         if (!authority || !clientId || !host) {
             throw new Error('Please provide authority, clientId and baseAddress as properties of app-root element.');
         }
@@ -37,6 +38,7 @@ function createAppSettings(): IAppSettings {
         appRoot.attributes.removeNamedItem('caseListColumns');
         appRoot.attributes.removeNamedItem('caseListFilters');
         appRoot.attributes.removeNamedItem('attachmentScanningEnabled');
+        appRoot.attributes.removeNamedItem('commentNotificationsEnabled');
     }
     return {
         api_url: !isTemplate ? environment.api_url : (apiUrl || [host.replace(/\/$/su, ""), 'api'].join('/')),
@@ -68,7 +70,8 @@ function createAppSettings(): IAppSettings {
         dashboardChannels: !isTemplate ? environment.dashboardChannels : dashboardChannels,
         caseListColumns: !isTemplate ? environment.caseListColumns : caseListColumns,
         caseListFilters: !isTemplate ? environment.caseListFilters : caseListFilters,
-        attachmentScanningEnabled: !isTemplate ? environment.attachmentScanningEnabled : attachmentScanningEnabled === 'true'
+        attachmentScanningEnabled: !isTemplate ? environment.attachmentScanningEnabled : attachmentScanningEnabled === 'true',
+        commentNotificationsEnabled: !isTemplate ? environment.commentNotificationsEnabled : commentNotificationsEnabled === 'true'
     };
 }
 

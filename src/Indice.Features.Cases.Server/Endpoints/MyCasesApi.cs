@@ -2,6 +2,7 @@
 using Indice.AspNetCore.Configuration;
 using Indice.Features.Cases.Core.Exceptions;
 using Indice.Features.Cases.Core.Models;
+using Indice.Features.Cases.Core.Models.Requests;
 using Indice.Features.Cases.Server;
 using Indice.Features.Cases.Server.Endpoints;
 using Indice.Security;
@@ -121,6 +122,17 @@ internal static class MyCasesApi
             .WithName(nameof(MyCasesHandlers.GetMyCaseActions))
             .WithSummary("Get what the workflow gives to the owner of the case at this point: the edit and the actions to trigger.")
             .RequireAuthorization(policy => policy.RequireCasesOwnershipAccess(ContactPermission.Contributor));
+
+        group.MapGet("{caseId}/subscription", MyCasesHandlers.GetMyCaseSubscription)
+            .WithName(nameof(MyCasesHandlers.GetMyCaseSubscription))
+            .WithSummary("Tells whether the current user is subscribed to the new comments of the case, and whether the subscription is muted.")
+            .RequireAuthorization(policy => policy.RequireCasesOwnershipAccess());
+
+        group.MapPut("{caseId}/subscription", MyCasesHandlers.UpdateMyCaseSubscription)
+            .WithName(nameof(MyCasesHandlers.UpdateMyCaseSubscription))
+            .WithSummary("Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.")
+            .WithParameterValidation<UpdateCaseSubscriptionRequest>()
+            .RequireAuthorization(policy => policy.RequireCasesOwnershipAccess());
 
         return routes;
     }

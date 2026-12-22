@@ -1695,4 +1695,22 @@
   <data name="contactPermissions.owner.label" xml:space="preserve">
     <value>Κάτοχος</value>
   </data>
+  <data name="cases.create.subscribe" xml:space="preserve">
+    <value>Να ειδοποιούμαι για νέα σχόλια</value>
+  </data>
+  <data name="caseDetails.subscription.label" xml:space="preserve">
+    <value>Ειδοποιήσεις</value>
+  </data>
+  <data name="caseDetails.subscription.offHint" xml:space="preserve">
+    <value>Λάβετε ειδοποίηση για τα νέα σχόλια αυτής της υπόθεσης.</value>
+  </data>
+  <data name="caseDetails.subscription.onHint" xml:space="preserve">
+    <value>Ειδοποιείστε για τα νέα σχόλια αυτής της υπόθεσης. Πατήστε για διακοπή.</value>
+  </data>
+  <data name="toasts.caseSubscribed.body" xml:space="preserve">
+    <value>Θα ειδοποιείστε για τα νέα σχόλια αυτής της υπόθεσης.</value>
+  </data>
+  <data name="toasts.caseUnsubscribed.body" xml:space="preserve">
+    <value>Δεν θα ειδοποιείστε πλέον για τα νέα σχόλια αυτής της υπόθεσης.</value>
+  </data>
 </root>

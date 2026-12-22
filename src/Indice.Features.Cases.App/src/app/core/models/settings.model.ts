@@ -13,6 +13,8 @@ export interface IAppSettings {
     caseListFilters: string;
     /** The API scans the attachments for viruses: the files that are not safe are marked and cannot be opened. */
     attachmentScanningEnabled: boolean;
+    /** The host sends notifications about new comments: users can subscribe to the comments of a case. */
+    commentNotificationsEnabled: boolean;
 }
 
 export interface IAuthSettings {

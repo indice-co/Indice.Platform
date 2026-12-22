@@ -31,6 +31,10 @@ public class CasesUIOptions : SpaUIOptions
     /// <remarks>When true the UI marks the attachments that are not safe and disables their open and download buttons. The API refuses those downloads either way.</remarks>
     public bool AttachmentScanningEnabled { get; set; }
 
+    /// <summary>Whether the host sends notifications about new comments (<c>UseCommentNotifications</c> of the case server). Defaults to <b>false</b>.</summary>
+    /// <remarks>When true the UI lets a user subscribe to the new comments of a case: a checkbox when creating a case and a button in the case details.</remarks>
+    public bool CommentNotificationsEnabled { get; set; }
+
     /// <summary>Creates a new instance <see cref="CasesUIOptions"/>.</summary>
     public CasesUIOptions() {
         ClientId = "cases-ui";
@@ -44,6 +48,7 @@ public class CasesUIOptions : SpaUIOptions
             args[$"%({nameof(CaseListColumns)})"] = CaseListColumns?.Count > 0 ? string.Join(',', CaseListColumns) : null;
             args[$"%({nameof(CaseListFilters)})"] = CaseListFilters?.Count > 0 ? string.Join(',', CaseListFilters) : null;
             args[$"%({nameof(AttachmentScanningEnabled)})"] = AttachmentScanningEnabled ? "true" : "false";
+            args[$"%({nameof(CommentNotificationsEnabled)})"] = CommentNotificationsEnabled ? "true" : "false";
         };
     }
 }

@@ -22,4 +22,7 @@ public class CreateDraftCaseRequest
     /// <summary>The key that correlates this case with other cases.</summary>
     /// <remarks>Also stored in <see cref="Metadata"/> under <c>ExternalCorrelationKey</c>, the way older clients send it. When both are sent, this one wins.</remarks>
     public string? RelationKey { get; set; }
+    /// <summary>Subscribes the user that creates the case to its new comments. Defaults to <see langword="false"/>.</summary>
+    /// <remarks>The manage API accepts it from a back-office user only, not from a system client.</remarks>
+    public bool Subscribe { get; set; }
 }

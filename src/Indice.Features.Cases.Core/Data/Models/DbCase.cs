@@ -37,6 +37,8 @@ public class DbCase
     public string? RelationKey { get; set; }
     /// <summary>The coowners of the case</summary>
     public virtual List<DbCaseCoOwner> CoOwners { get; set; } = [];
+    /// <summary>The people that asked to be notified about the new comments of the case, muted or not</summary>
+    public virtual List<DbCaseSubscription> Subscriptions { get; set; } = [];
 
     /// <summary>
     /// Matches the cases on which a customer has at least the given permission.
