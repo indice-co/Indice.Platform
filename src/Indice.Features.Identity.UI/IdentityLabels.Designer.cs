@@ -115,6 +115,123 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account: {0}.
+        /// </summary>
+        public static string Account_MenuLabel {
+            get {
+                return ResourceManager.GetString("Account_MenuLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Account.
+        /// </summary>
+        public static string Account_NavLabel {
+            get {
+                return ResourceManager.GetString("Account_NavLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dismiss.
+        /// </summary>
+        public static string Account_Reminder_Dismiss {
+            get {
+                return ResourceManager.GetString("Account_Reminder_Dismiss", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your email address so you can recover your account if you lose access..
+        /// </summary>
+        public static string Account_Reminder_EmailNotVerified {
+            get {
+                return ResourceManager.GetString("Account_Reminder_EmailNotVerified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify email.
+        /// </summary>
+        public static string Account_Reminder_EmailNotVerifiedAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_EmailNotVerifiedAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Account suggestion.
+        /// </summary>
+        public static string Account_Reminder_Label {
+            get {
+                return ResourceManager.GetString("Account_Reminder_Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your password expires on {0}. Change it now so you don&apos;t lose access..
+        /// </summary>
+        public static string Account_Reminder_PasswordExpiring {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PasswordExpiring", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Change password.
+        /// </summary>
+        public static string Account_Reminder_PasswordExpiringAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PasswordExpiringAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your phone number so you can receive security codes..
+        /// </summary>
+        public static string Account_Reminder_PhoneNotVerified {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PhoneNotVerified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify phone.
+        /// </summary>
+        public static string Account_Reminder_PhoneNotVerifiedAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PhoneNotVerifiedAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on two-factor authentication to better protect your account..
+        /// </summary>
+        public static string Account_Reminder_TwoFactorOff {
+            get {
+                return ResourceManager.GetString("Account_Reminder_TwoFactorOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on.
+        /// </summary>
+        public static string Account_Reminder_TwoFactorOffAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_TwoFactorOffAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch account.
+        /// </summary>
+        public static string Account_SwitchAccount {
+            get {
+                return ResourceManager.GetString("Account_SwitchAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Next.
         /// </summary>
         public static string AddEmail_Next {
@@ -329,7 +446,7 @@ namespace Indice.Features.Identity.UI {
                 return ResourceManager.GetString("ChangePassword_Newpassword_FieldLabel", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Confirm new password.
         /// </summary>
@@ -338,7 +455,7 @@ namespace Indice.Features.Identity.UI {
                 return ResourceManager.GetString("ChangePassword_NewPasswordConfirmation", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Old password.
         /// </summary>
@@ -1222,6 +1339,33 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Legal and support.
+        /// </summary>
+        public static string Footer_LinksLabel {
+            get {
+                return ResourceManager.GetString("Footer_LinksLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to With &lt;span aria-hidden=&quot;true&quot;&gt;❤&lt;/span&gt; by &lt;strong&gt;INDICE&lt;/strong&gt;.
+        /// </summary>
+        public static string Footer_MadeBy {
+            get {
+                return ResourceManager.GetString("Footer_MadeBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More links.
+        /// </summary>
+        public static string Footer_MoreLinks {
+            get {
+                return ResourceManager.GetString("Footer_MoreLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Privacy.
         /// </summary>
         public static string Footer_Privacy {
@@ -1330,15 +1474,6 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to New Password.
-        /// </summary>
-        public static string ForgotPasswordConfirmation_Newpassword_FieldLabel {
-            get {
-                return ResourceManager.GetString("ForgotPasswordConfirmation_Newpassword_FieldLabel", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Confirm New Password.
         /// </summary>
         public static string ForgotPasswordConfirmation_New_Password_Confirmation {
@@ -1346,7 +1481,16 @@ namespace Indice.Features.Identity.UI {
                 return ResourceManager.GetString("ForgotPasswordConfirmation_New_Password_Confirmation", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Password.
+        /// </summary>
+        public static string ForgotPasswordConfirmation_Newpassword_FieldLabel {
+            get {
+                return ResourceManager.GetString("ForgotPasswordConfirmation_Newpassword_FieldLabel", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Reset your password.
         /// </summary>
@@ -1452,6 +1596,24 @@ namespace Indice.Features.Identity.UI {
         public static string Grants_RevokeAccess {
             get {
                 return ResourceManager.GetString("Grants_RevokeAccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Access your world with confidence..
+        /// </summary>
+        public static string Hero_Subtitle {
+            get {
+                return ResourceManager.GetString("Hero_Subtitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your identity, in your hands..
+        /// </summary>
+        public static string Hero_Title {
+            get {
+                return ResourceManager.GetString("Hero_Title", resourceCulture);
             }
         }
         
@@ -1933,6 +2095,15 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Resend available in.
+        /// </summary>
+        public static string Mfa_ResendAvailableIn {
+            get {
+                return ResourceManager.GetString("Mfa_ResendAvailableIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Send another request to my app.
         /// </summary>
         public static string Mfa_SendAnotherRequestToApp {
@@ -2049,6 +2220,105 @@ namespace Indice.Features.Identity.UI {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Setup complete.
+        /// </summary>
+        public static string MfaOnBoardingComplete_PageTitle {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Authentication method.
+        /// </summary>
+        public static string MfaOnBoardingComplete_MethodLabel {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_MethodLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Email.
+        /// </summary>
+        public static string MfaOnBoardingComplete_Method_Email {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Method_Email", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to SMS.
+        /// </summary>
+        public static string MfaOnBoardingComplete_Method_PhoneNumber {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Method_PhoneNumber", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Authenticator app.
+        /// </summary>
+        public static string MfaOnBoardingComplete_Method_AuthenticatorApp {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Method_AuthenticatorApp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use the code from your authenticator app when you sign in..
+        /// </summary>
+        public static string MfaOnBoardingComplete_AuthenticatorHint {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_AuthenticatorHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You're all set.
+        /// </summary>
+        public static string MfaOnBoardingComplete_PageHeader {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_PageHeader", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Multi-factor authentication is now enabled for your account..
+        /// </summary>
+        public static string MfaOnBoardingComplete_Message {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Message", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verification codes will be sent to {0}..
+        /// </summary>
+        public static string MfaOnBoardingComplete_Destination {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Destination", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You will be asked for a verification code the next time you sign in..
+        /// </summary>
+        public static string MfaOnBoardingComplete_NextSignIn {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_NextSignIn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Continue.
+        /// </summary>
+        public static string MfaOnBoardingComplete_Continue {
+            get {
+                return ResourceManager.GetString("MfaOnBoardingComplete_Continue", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Next.
         /// </summary>
@@ -2338,6 +2608,24 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close menu.
+        /// </summary>
+        public static string Nav_CloseMenu {
+            get {
+                return ResourceManager.GetString("Nav_CloseMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open account menu.
+        /// </summary>
+        public static string Nav_OpenMenu {
+            get {
+                return ResourceManager.GetString("Nav_OpenMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to .
         /// </summary>
         public static string OrganizationAddress {
@@ -2352,6 +2640,24 @@ namespace Indice.Features.Identity.UI {
         public static string OrganizationLegalName {
             get {
                 return ResourceManager.GetString("OrganizationLegalName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide password.
+        /// </summary>
+        public static string Password_Hide {
+            get {
+                return ResourceManager.GetString("Password_Hide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show password.
+        /// </summary>
+        public static string Password_Show {
+            get {
+                return ResourceManager.GetString("Password_Show", resourceCulture);
             }
         }
         
@@ -2428,6 +2734,15 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account details.
+        /// </summary>
+        public static string Profile_AccountDetails {
+            get {
+                return ResourceManager.GetString("Profile_AccountDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Birth date.
         /// </summary>
         public static string Profile_BirthDate {
@@ -2478,6 +2793,15 @@ namespace Indice.Features.Identity.UI {
         public static string Profile_ConnectNewProvider {
             get {
                 return ResourceManager.GetString("Profile_ConnectNewProvider", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profile details.
+        /// </summary>
+        public static string Profile_DetailsSection {
+            get {
+                return ResourceManager.GetString("Profile_DetailsSection", resourceCulture);
             }
         }
         
@@ -2622,6 +2946,78 @@ namespace Indice.Features.Identity.UI {
         public static string Profile_PhoneNumber {
             get {
                 return ResourceManager.GetString("Profile_PhoneNumber", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profile photo.
+        /// </summary>
+        public static string Profile_Photo {
+            get {
+                return ResourceManager.GetString("Profile_Photo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File type: JPG or PNG. Maximum size: {0} MB. Maximum dimensions: {1} x {1} px..
+        /// </summary>
+        public static string Profile_PhotoConstraints {
+            get {
+                return ResourceManager.GetString("Profile_PhotoConstraints", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Profile_Edit {
+            get {
+                return ResourceManager.GetString("Profile_Edit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string Profile_Cancel {
+            get {
+                return ResourceManager.GetString("Profile_Cancel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Account created {0}.
+        /// </summary>
+        public static string Profile_AccountCreated {
+            get {
+                return ResourceManager.GetString("Profile_AccountCreated", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Last login {0}.
+        /// </summary>
+        public static string Profile_LastLogin {
+            get {
+                return ResourceManager.GetString("Profile_LastLogin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Personalize your profile with a photo. It will be shown wherever you sign in..
+        /// </summary>
+        public static string Profile_PhotoHelp {
+            get {
+                return ResourceManager.GetString("Profile_PhotoHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Upload.
+        /// </summary>
+        public static string Profile_PhotoUpload {
+            get {
+                return ResourceManager.GetString("Profile_PhotoUpload", resourceCulture);
             }
         }
         
@@ -3121,15 +3517,6 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Password.
-        /// </summary>
-        public static string Register_Password_FieldLabel {
-            get {
-                return ResourceManager.GetString("Register_Password_FieldLabel", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to Confirm Password.
         /// </summary>
         public static string Register_Password_Confirmation {
@@ -3137,7 +3524,16 @@ namespace Indice.Features.Identity.UI {
                 return ResourceManager.GetString("Register_Password_Confirmation", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Password.
+        /// </summary>
+        public static string Register_Password_FieldLabel {
+            get {
+                return ResourceManager.GetString("Register_Password_FieldLabel", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Phone number.
         /// </summary>
@@ -3153,6 +3549,15 @@ namespace Indice.Features.Identity.UI {
         public static string Register_Register {
             get {
                 return ResourceManager.GetString("Register_Register", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your details.
+        /// </summary>
+        public static string Register_Subtitle {
+            get {
+                return ResourceManager.GetString("Register_Subtitle", resourceCulture);
             }
         }
         
@@ -3198,6 +3603,15 @@ namespace Indice.Features.Identity.UI {
         public static string SetLanguage_Setting_ui_language {
             get {
                 return ResourceManager.GetString("SetLanguage_Setting_ui_language", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skip to main content.
+        /// </summary>
+        public static string SkipToContent {
+            get {
+                return ResourceManager.GetString("SkipToContent", resourceCulture);
             }
         }
         
@@ -3281,5 +3695,680 @@ namespace Indice.Features.Identity.UI {
                 return ResourceManager.GetString("VerifyPhone_Save", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify email.
+        /// </summary>
+        public static string VerifyEmail_PageTitle {
+            get {
+                return ResourceManager.GetString("VerifyEmail_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify email.
+        /// </summary>
+        public static string VerifyEmail_PageHeader {
+            get {
+                return ResourceManager.GetString("VerifyEmail_PageHeader", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the code we sent to {0}..
+        /// </summary>
+        public static string VerifyEmail_Prompt {
+            get {
+                return ResourceManager.GetString("VerifyEmail_Prompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The code is invalid or has expired..
+        /// </summary>
+        public static string VerifyEmail_InvalidCode {
+            get {
+                return ResourceManager.GetString("VerifyEmail_InvalidCode", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your email has been verified successfully..
+        /// </summary>
+        public static string VerifyEmail_Success {
+            get {
+                return ResourceManager.GetString("VerifyEmail_Success", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use the following code to verify your email address:.
+        /// </summary>
+        public static string Email_ConfirmYourEmail_OtpCode {
+            get {
+                return ResourceManager.GetString("Email_ConfirmYourEmail_OtpCode", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Change email.
+        /// </summary>
+        public static string ChangeEmail_PageTitle {
+            get {
+                return ResourceManager.GetString("ChangeEmail_PageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You must accept the processing of your personal data to continue..
+        /// </summary>
+        public static string ChangeEmail_ConsentRequired {
+            get {
+                return ResourceManager.GetString("ChangeEmail_ConsentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your email has been changed successfully..
+        /// </summary>
+        public static string ChangeEmail_Succeeded {
+            get {
+                return ResourceManager.GetString("ChangeEmail_Succeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Identity verification.
+        /// </summary>
+        public static string ChangeEmail_VerifyTitle {
+            get {
+                return ResourceManager.GetString("ChangeEmail_VerifyTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For security reasons, confirm the change by clicking the link in the confirmation email we sent to &lt;strong&gt;{0}&lt;/strong&gt;..
+        /// </summary>
+        public static string ChangeEmail_VerifyLinkPrompt {
+            get {
+                return ResourceManager.GetString("ChangeEmail_VerifyLinkPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For security reasons, confirm the change by entering the one-time code (OTP) we sent to &lt;strong&gt;{0}&lt;/strong&gt;..
+        /// </summary>
+        public static string ChangeEmail_VerifyOtpPrompt {
+            get {
+                return ResourceManager.GetString("ChangeEmail_VerifyOtpPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OTP code.
+        /// </summary>
+        public static string ChangeEmail_OtpCode {
+            get {
+                return ResourceManager.GetString("ChangeEmail_OtpCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Verify.
+        /// </summary>
+        public static string ChangeEmail_Verify {
+            get {
+                return ResourceManager.GetString("ChangeEmail_Verify", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string ChangeEmail_Close {
+            get {
+                return ResourceManager.GetString("ChangeEmail_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Change phone number.
+        /// </summary>
+        public static string ChangePhone_PageTitle {
+            get {
+                return ResourceManager.GetString("ChangePhone_PageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For security reasons, confirm the change by entering the one-time code (OTP) we sent to &lt;strong&gt;{0}&lt;/strong&gt;..
+        /// </summary>
+        public static string ChangePhone_VerifyOtpPrompt {
+            get {
+                return ResourceManager.GetString("ChangePhone_VerifyOtpPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your identity.
+        /// </summary>
+        public static string ProfileMfaChallenge_Title {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to For your security, verify your identity before changing your account details..
+        /// </summary>
+        public static string ProfileMfaChallenge_Prompt {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_Prompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to We will send you a one-time code using the method below..
+        /// </summary>
+        public static string ProfileMfaChallenge_SendPrompt {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_SendPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the one-time code (OTP) we sent you..
+        /// </summary>
+        public static string ProfileMfaChallenge_CodeSentPrompt {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_CodeSentPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the code shown in your authenticator app..
+        /// </summary>
+        public static string ProfileMfaChallenge_AuthenticatorPrompt {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_AuthenticatorPrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Send code.
+        /// </summary>
+        public static string ProfileMfaChallenge_SendCode {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_SendCode", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use another method.
+        /// </summary>
+        public static string ProfileMfaChallenge_UseAnotherMethod {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_UseAnotherMethod", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Changing your account details requires a verification method that is not available on your account. Please contact support..
+        /// </summary>
+        public static string ProfileMfaChallenge_Blocked {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_Blocked", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string ProfileMfaChallenge_Cancel {
+            get {
+                return ResourceManager.GetString("ProfileMfaChallenge_Cancel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Change username.
+        /// </summary>
+        public static string ChangeUserName_PageTitle {
+            get {
+                return ResourceManager.GetString("ChangeUserName_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to You will use your new username to sign in..
+        /// </summary>
+        public static string ChangeUserName_Description {
+            get {
+                return ResourceManager.GetString("ChangeUserName_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your username has been changed successfully..
+        /// </summary>
+        public static string ChangeUserName_Succeeded {
+            get {
+                return ResourceManager.GetString("ChangeUserName_Succeeded", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor authentication.
+        /// </summary>
+        public static string Profile_TwoFactor {
+            get {
+                return ResourceManager.GetString("Profile_TwoFactor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to On.
+        /// </summary>
+        public static string Profile_TwoFactorOn {
+            get {
+                return ResourceManager.GetString("Profile_TwoFactorOn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Off.
+        /// </summary>
+        public static string Profile_TwoFactorOff {
+            get {
+                return ResourceManager.GetString("Profile_TwoFactorOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor authentication.
+        /// </summary>
+        public static string ManageMfa_PageTitle {
+            get {
+                return ResourceManager.GetString("ManageMfa_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose how you confirm it is you when you sign in..
+        /// </summary>
+        public static string ManageMfa_Description {
+            get {
+                return ResourceManager.GetString("ManageMfa_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor authentication is on. Current method: {0}..
+        /// </summary>
+        public static string ManageMfa_StatusOn {
+            get {
+                return ResourceManager.GetString("ManageMfa_StatusOn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Two-factor authentication is off. Choose a method to turn it on..
+        /// </summary>
+        public static string ManageMfa_StatusOff {
+            get {
+                return ResourceManager.GetString("ManageMfa_StatusOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Methods.
+        /// </summary>
+        public static string ManageMfa_Methods {
+            get {
+                return ResourceManager.GetString("ManageMfa_Methods", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Current.
+        /// </summary>
+        public static string ManageMfa_Current {
+            get {
+                return ResourceManager.GetString("ManageMfa_Current", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use.
+        /// </summary>
+        public static string ManageMfa_Use {
+            get {
+                return ResourceManager.GetString("ManageMfa_Use", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Set up.
+        /// </summary>
+        public static string ManageMfa_SetUp {
+            get {
+                return ResourceManager.GetString("ManageMfa_SetUp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Set up a new app.
+        /// </summary>
+        public static string ManageMfa_SetUpAgain {
+            get {
+                return ResourceManager.GetString("ManageMfa_SetUpAgain", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Add and verify a phone number to use this method..
+        /// </summary>
+        public static string ManageMfa_PhoneRequired {
+            get {
+                return ResourceManager.GetString("ManageMfa_PhoneRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your email address to use this method..
+        /// </summary>
+        public static string ManageMfa_EmailRequired {
+            get {
+                return ResourceManager.GetString("ManageMfa_EmailRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Switching to another method removes your authenticator app and recovery codes..
+        /// </summary>
+        public static string ManageMfa_AuthenticatorRemoved {
+            get {
+                return ResourceManager.GetString("ManageMfa_AuthenticatorRemoved", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Recovery codes.
+        /// </summary>
+        public static string ManageMfa_RecoveryCodes {
+            get {
+                return ResourceManager.GetString("ManageMfa_RecoveryCodes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Use a recovery code to sign in if you lose access to your authenticator app. New codes replace the old ones..
+        /// </summary>
+        public static string ManageMfa_RecoveryCodesDescription {
+            get {
+                return ResourceManager.GetString("ManageMfa_RecoveryCodesDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Generate new codes.
+        /// </summary>
+        public static string ManageMfa_RegenerateRecoveryCodes {
+            get {
+                return ResourceManager.GetString("ManageMfa_RegenerateRecoveryCodes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The setup has expired. Please start again..
+        /// </summary>
+        public static string ManageMfa_SetupExpired {
+            get {
+                return ResourceManager.GetString("ManageMfa_SetupExpired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This method cannot be used..
+        /// </summary>
+        public static string ManageMfa_MethodUnavailable {
+            get {
+                return ResourceManager.GetString("ManageMfa_MethodUnavailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your two-factor authentication settings were updated..
+        /// </summary>
+        public static string ManageMfa_Updated {
+            get {
+                return ResourceManager.GetString("ManageMfa_Updated", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Edit profile details.
+        /// </summary>
+        public static string ChangeProfileDetails_PageTitle {
+            get {
+                return ResourceManager.GetString("ChangeProfileDetails_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Keep your personal information up to date..
+        /// </summary>
+        public static string ChangeProfileDetails_Description {
+            get {
+                return ResourceManager.GetString("ChangeProfileDetails_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Edit preferences.
+        /// </summary>
+        public static string ChangePreferences_PageTitle {
+            get {
+                return ResourceManager.GetString("ChangePreferences_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose the language you prefer for your account..
+        /// </summary>
+        public static string ChangePreferences_Description {
+            get {
+                return ResourceManager.GetString("ChangePreferences_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your preferences were updated..
+        /// </summary>
+        public static string ChangePreferences_Succeeded {
+            get {
+                return ResourceManager.GetString("ChangePreferences_Succeeded", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Not set.
+        /// </summary>
+        public static string Profile_NotSet {
+            get {
+                return ResourceManager.GetString("Profile_NotSet", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Yes.
+        /// </summary>
+        public static string Profile_Yes {
+            get {
+                return ResourceManager.GetString("Profile_Yes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No.
+        /// </summary>
+        public static string Profile_No {
+            get {
+                return ResourceManager.GetString("Profile_No", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Commercial communications.
+        /// </summary>
+        public static string Profile_ConsentCommercial {
+            get {
+                return ResourceManager.GetString("Profile_ConsentCommercial", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The value of &apos;{0}&apos; is not valid..
+        /// </summary>
+        public static string Profile_InvalidValue {
+            get {
+                return ResourceManager.GetString("Profile_InvalidValue", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; is required..
+        /// </summary>
+        public static string Profile_RequiredValue {
+            get {
+                return ResourceManager.GetString("Profile_RequiredValue", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Security.
+        /// </summary>
+        public static string Security_PageTitle {
+            get {
+                return ResourceManager.GetString("Security_PageTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The ways you sign in and verify your identity..
+        /// </summary>
+        public static string Security_Description {
+            get {
+                return ResourceManager.GetString("Security_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sign-in methods.
+        /// </summary>
+        public static string Security_SignInMethods {
+            get {
+                return ResourceManager.GetString("Security_SignInMethods", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Password.
+        /// </summary>
+        public static string Security_Password {
+            get {
+                return ResourceManager.GetString("Security_Password", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Last changed.
+        /// </summary>
+        public static string Security_LastChanged {
+            get {
+                return ResourceManager.GetString("Security_LastChanged", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Used for.
+        /// </summary>
+        public static string Security_UsedFor {
+            get {
+                return ResourceManager.GetString("Security_UsedFor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Account sign in.
+        /// </summary>
+        public static string Security_UsedForSignIn {
+            get {
+                return ResourceManager.GetString("Security_UsedForSignIn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verification codes and account recovery.
+        /// </summary>
+        public static string Security_UsedForVerification {
+            get {
+                return ResourceManager.GetString("Security_UsedForVerification", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Extra verification when you sign in.
+        /// </summary>
+        public static string Security_UsedForTwoFactor {
+            get {
+                return ResourceManager.GetString("Security_UsedForTwoFactor", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Method.
+        /// </summary>
+        public static string Security_Method {
+            get {
+                return ResourceManager.GetString("Security_Method", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Up to date.
+        /// </summary>
+        public static string Security_UpToDate {
+            get {
+                return ResourceManager.GetString("Security_UpToDate", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verified.
+        /// </summary>
+        public static string Security_Verified {
+            get {
+                return ResourceManager.GetString("Security_Verified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Not verified.
+        /// </summary>
+        public static string Security_NotVerified {
+            get {
+                return ResourceManager.GetString("Security_NotVerified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Manage.
+        /// </summary>
+        public static string Security_Manage {
+            get {
+                return ResourceManager.GetString("Security_Manage", resourceCulture);
+            }
+        }
+
     }
 }

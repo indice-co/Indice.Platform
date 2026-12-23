@@ -4,8 +4,8 @@
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <!--<TargetFramework></TargetFramework>-->
 
-    <VersionPrefixMajor>8</VersionPrefixMajor>
-    <VersionPrefixBase>$(VersionPrefixMajor).70</VersionPrefixBase>
+    <VersionPrefixMajor>10</VersionPrefixMajor>
+    <VersionPrefixBase>$(VersionPrefixMajor).0</VersionPrefixBase>
 
     <VersionPrefixCore>$(VersionPrefixBase).0</VersionPrefixCore>
     <VersionPrefixIdentity>$(VersionPrefixBase).0</VersionPrefixIdentity>
@@ -24,7 +24,7 @@
     <VersionPrefixAgents>$(VersionPrefixBase).0</VersionPrefixAgents>
     <VersionPrefix>$(VersionPrefixBase).0</VersionPrefix>
 
-    <!--<VersionSuffix>rc01</VersionSuffix>-->
+    <VersionSuffix>rc01</VersionSuffix>
     <Authors>Constantinos Leftheris</Authors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <LangVersion>Latest</LangVersion>

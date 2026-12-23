@@ -1,0 +1,67 @@
+﻿@page "/grants"
+
+@model BaseGrantsModel
+@inject IdentityUILocalizer Localizer
+
+
+@{
+    Layout = "_ProfileLayout";
+    ViewData["Title"] = Localizer.Grants_PageTitle;
+}
+
+<section class="data-card@(Model.View.Grants!.Any() ? "" : " data-card--empty")">
+    @if (!Model.View.Grants!.Any())
+    {
+        <h1 class="visually-hidden">@Localizer.Grants_PageHeader</h1>
+        <div class="empty-state" role="status">
+            <icon name="landmark" class="empty-state__icon" />
+            <p class="empty-state__text">@Localizer.Grants_No_Applications_Provided</p>
+        </div>
+    }
+    else
+    {
+        <header class="data-card__header">
+            <h1 class="data-card__title">@Localizer.Grants_PageHeader</h1>
+        </header>
+        <p class="data-card__lead">@Localizer.Grants_Applications_And_Resources</p>
+    }
+    @foreach (var grant in Model.View.Grants!)
+    {
+        <article class="grant">
+            <header class="grant__header">
+                <span class="grant__identity">
+                    <img class="avatar avatar--md grant__logo" src="@(!string.IsNullOrEmpty(grant.ClientLogoUrl) ? (Url.IsLocalUrl(grant.ClientLogoUrl) ? Url.Content(grant.ClientLogoUrl) : grant.ClientLogoUrl) : Url.Content($"~/avatar/{grant.ClientName}/64.png"))" alt="@Localizer.Grants_Client_Logo" />
+                    <span>
+                        <h2 class="grant__name">@grant.ClientName</h2>
+                        <span class="data-card__meta">@Localizer.Grants_Created @grant.Created.ToString("yyyy-MM-dd HH:mm")</span>
+                        <span indice-if="grant.Expires.HasValue" class="data-card__meta">
+                            &middot; @Localizer.Grants_Expires_On @(grant.Expires.HasValue ? grant.Expires.Value.ToString("yyyy-MM-dd HH:mm") : "-")
+                        </span>
+                    </span>
+                </span>
+                <form asp-page-handler="Revoke" method="post" class="grant__revoke">
+                    <input type="hidden" name="clientId" value="@grant.ClientId">
+                    <button class="btn btn-sm btn-outline-danger">@Localizer.Grants_Revoke_Access</button>
+                </form>
+            </header>
+            <details indice-if="grant.IdentityGrantNames.Any()" class="grant__group" open>
+                <summary class="grant__summary"><icon name="id-card" /> Identity Grants</summary>
+                <ul class="grant__list">
+                    @foreach (var name in grant.IdentityGrantNames)
+                    {
+                        <li>@name</li>
+                    }
+                </ul>
+            </details>
+            <details indice-if="grant.ApiGrantNames.Any()" class="grant__group">
+                <summary class="grant__summary"><icon name="server" /> API Grants</summary>
+                <ul class="grant__list">
+                    @foreach (var name in grant.ApiGrantNames)
+                    {
+                        <li>@name</li>
+                    }
+                </ul>
+            </details>
+        </article>
+    }
+</section>

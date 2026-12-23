@@ -1,0 +1,23 @@
+@inject IdentityUILocalizer Localizer
+
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+    if (currentPage is "/ChangeEmail" or "/ChangePhone" or "/ChangeUserName" or "/ChangeProfileDetails" or "/ChangePreferences") { currentPage = "/Profile"; }
+    if (currentPage is "/ChangePassword" or "/AddPassword" or "/ManageMfa") { currentPage = "/Security"; }
+    string Current(string page) => string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase) ? "page" : null!;
+}
+
+<nav class="profile-nav" aria-label="@Localizer.Account_NavLabel">
+    <a class="profile-nav__link" asp-page="/Profile" aria-current="@Current("/Profile")">
+        <icon name="circle-user-round" class="profile-nav__icon" />
+        <span>@Localizer.Profile_PageTitle</span>
+    </a>
+    <a class="profile-nav__link" asp-page="/Security" aria-current="@Current("/Security")">
+        <icon name="lock-keyhole" class="profile-nav__icon" />
+        <span>@Localizer.Security_PageTitle</span>
+    </a>
+    <a class="profile-nav__link" asp-page="/Grants" aria-current="@Current("/Grants")">
+        <icon name="shield-check" class="profile-nav__icon" />
+        <span>@Localizer.Grants_PageTitle</span>
+    </a>
+</nav>
