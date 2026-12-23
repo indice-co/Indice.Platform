@@ -127,6 +127,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hosts that override pages must port them to the Bootstrap5 markup.
 - The framework selection (`IdentityUIFrameworkVersion`, `UIFrameworkAttribute`) is kept. The view provider now
   works for any `Pages/{Framework}/` tree, so a new framework only needs an enum value and its pages.
+### Changed (account menu, breaking)
+- **Breaking:** the slide-out account panel is replaced by a Bootstrap dropdown that opens below the avatar
+  (`Shared/_AccountMenu`, rendered by `_Header`). It shows a compact identity row (avatar, name, email), the
+  Profile / Security / Grants links (with `aria-current`), and *Switch account* and *Logout*. Keyboard arrows move between the
+  items. `Shared/_AccountPanel`, the `.account-panel*` styles and `.site-header__avatar` are removed (use
+  `.account-menu__*`). `_IdentityLayout` no longer renders the panel. Hosts that override `_Header` or
+  `_IdentityLayout` must render `<partial name="_AccountMenu" />` instead of the offcanvas toggle and panel.
+- The avatar button now has an accessible label and tooltip with the user's name and email (`Account_MenuLabel`).
+  `Nav_OpenMenu` and `Nav_CloseMenu` are no longer used by the shipped pages.
+- The avatar on `/Profile` and `/Security` now uses `IdentityUIOptions.AvatarColorHex`, like the header, instead of a
+  fixed grey (`cecece`).
+### Added (account reminder)
+- New `AccountReminder` view component (`AccountReminderViewComponent`, `AccountReminderViewModel`,
+  `AccountReminderKind`) shown in the account menu. It shows at most one reminder, in this order: password expiring
+  within 14 days (`PasswordExpiringWindow`), email not verified, phone not verified, two-factor authentication off.
+  Each reminder links to the page that fixes it and follows `DisableEmailEdit`, `DisablePhoneEdit` and
+  `DisableMfaEdit`. Override `FindReminderAsync` to change the rules.
+- A reminder can be dismissed. `js/site.js` stores the dismissal in `localStorage`
+  (`idui-reminder-dismissed:<key>`), per browser. A password reminder comes back when the expiry date changes.
+- New labels `Account_MenuLabel` and `Account_Reminder_*` (all shipped languages) and Bootstrap5 styles
+  `account-menu` and `account-reminder`.
 ### Known limitations
 - The `/api/my/account/email`, `/api/my/account/phone-number` and `/api/my/account/username` endpoints are not covered
   by the MFA challenge.

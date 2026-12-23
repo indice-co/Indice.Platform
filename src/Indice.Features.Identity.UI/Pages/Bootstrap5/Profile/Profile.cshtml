@@ -38,7 +38,7 @@
     </header>
     <form asp-page-handler="UploadPicture" enctype="multipart/form-data" method="post" class="avatar-upload">
         <label class="avatar-upload__control" for="profile_picture">
-            <img class="avatar avatar--lg" profile-pic="128" profile-display-name="@Model.Input.DisplayName" profile-pic-background="cecece" alt="" />
+            <img class="avatar avatar--lg" profile-pic="128" profile-display-name="@Model.Input.DisplayName" alt="" />
             <span class="avatar-upload__cta"><icon name="camera" /> @Localizer.Profile_PhotoUpload</span>
         </label>
         <input type="file" id="profile_picture" name="file" accept="image/*" class="avatar-upload__input" aria-describedby="profile_picture-help" />

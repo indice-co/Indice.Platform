@@ -115,11 +115,110 @@ namespace Indice.Features.Identity.UI {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account: {0}.
+        /// </summary>
+        public static string Account_MenuLabel {
+            get {
+                return ResourceManager.GetString("Account_MenuLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Account_NavLabel {
             get {
                 return ResourceManager.GetString("Account_NavLabel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dismiss.
+        /// </summary>
+        public static string Account_Reminder_Dismiss {
+            get {
+                return ResourceManager.GetString("Account_Reminder_Dismiss", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your email address so you can recover your account if you lose access..
+        /// </summary>
+        public static string Account_Reminder_EmailNotVerified {
+            get {
+                return ResourceManager.GetString("Account_Reminder_EmailNotVerified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify email.
+        /// </summary>
+        public static string Account_Reminder_EmailNotVerifiedAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_EmailNotVerifiedAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Account suggestion.
+        /// </summary>
+        public static string Account_Reminder_Label {
+            get {
+                return ResourceManager.GetString("Account_Reminder_Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your password expires on {0}. Change it now so you don&apos;t lose access..
+        /// </summary>
+        public static string Account_Reminder_PasswordExpiring {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PasswordExpiring", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Change password.
+        /// </summary>
+        public static string Account_Reminder_PasswordExpiringAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PasswordExpiringAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify your phone number so you can receive security codes..
+        /// </summary>
+        public static string Account_Reminder_PhoneNotVerified {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PhoneNotVerified", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Verify phone.
+        /// </summary>
+        public static string Account_Reminder_PhoneNotVerifiedAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_PhoneNotVerifiedAction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on two-factor authentication to better protect your account..
+        /// </summary>
+        public static string Account_Reminder_TwoFactorOff {
+            get {
+                return ResourceManager.GetString("Account_Reminder_TwoFactorOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on.
+        /// </summary>
+        public static string Account_Reminder_TwoFactorOffAction {
+            get {
+                return ResourceManager.GetString("Account_Reminder_TwoFactorOffAction", resourceCulture);
             }
         }
         

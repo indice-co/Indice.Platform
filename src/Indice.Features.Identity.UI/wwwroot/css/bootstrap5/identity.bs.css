@@ -340,14 +340,6 @@ body {
 .site-header__lang {
   display: var(--idui-header-lang-display);
 }
-.site-header__avatar {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  line-height: 0;
-}
 @media (max-width: 991.98px) {
   .site-header {
     min-height: var(--idui-header-height-sm);
@@ -510,54 +502,52 @@ body {
   font-weight: 500;
 }
 
-.account-panel {
-  --bs-offcanvas-width: 22rem;
-  --bs-backdrop-opacity: .25;
-  top: 1rem;
-  right: 1rem;
-  bottom: auto;
-  height: auto;
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
+.account-menu__toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  line-height: 0;
+  transition: box-shadow 0.15s ease;
+}
+.account-menu__toggle:hover, .account-menu__toggle[aria-expanded=true] {
+  box-shadow: 0 0 0 3px var(--idui-color-primary-border);
+}
+.account-menu__panel {
+  --bs-dropdown-min-width: 0;
+  --bs-dropdown-padding-y: 0;
+  width: min(20rem, 100vw - 1.5rem);
+  overflow: hidden;
   border: 0;
   border-radius: var(--idui-radius-lg);
-  background: var(--idui-color-surface-muted);
-  box-shadow: var(--idui-shadow-panel);
-}
-@media (max-width: 575.98px) {
-  .account-panel {
-    --bs-offcanvas-width: auto;
-    top: 0.75rem;
-    right: 0.75rem;
-    left: 0.75rem;
-    width: auto;
-  }
-}
-.account-panel__header {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0.75rem 0.75rem 0;
-}
-.account-panel__card {
   background: var(--idui-color-surface);
-  border-radius: var(--idui-radius-lg);
-  box-shadow: var(--idui-shadow-card);
-  margin: 0 1rem;
-  padding: 1.5rem 1rem;
-  text-align: center;
+  box-shadow: var(--idui-shadow-panel);
+  color: var(--idui-color-text);
+  text-shadow: none;
 }
-.account-panel__avatar {
-  margin: 0 auto 0.75rem;
+.account-menu__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--idui-color-border);
 }
-.account-panel__name {
+.account-menu__avatar {
+  flex: 0 0 auto;
+}
+.account-menu__who {
+  min-width: 0;
+}
+.account-menu__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: 0;
-  font-size: 1.125rem;
+  font-weight: 500;
   color: var(--idui-color-ink);
 }
-.account-panel__email {
+.account-menu__email {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -565,50 +555,97 @@ body {
   font-size: 0.875rem;
   color: var(--idui-color-text-muted);
 }
-.account-panel__switch {
-  display: block;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--idui-color-border);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--idui-color-ink);
-}
-.account-panel__nav {
+.account-menu__nav, .account-menu__footer {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 1rem 1rem 0.5rem;
+  padding: 0.5rem;
 }
-.account-panel__link {
+.account-menu__footer {
+  border-top: 1px solid var(--idui-color-border);
+}
+.account-menu__link {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--idui-radius-sm);
   color: var(--idui-color-text);
   font-weight: 500;
+  white-space: normal;
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.account-panel__link:hover {
-  background: var(--idui-color-surface);
-  color: var(--idui-color-primary);
+.account-menu__link:hover, .account-menu__link:focus, .account-menu__link:active {
+  background: var(--idui-color-surface-muted);
+  color: var(--idui-color-ink);
 }
-.account-panel__link[aria-current=page] {
+.account-menu__link[aria-current=page] {
   background: var(--idui-color-primary-soft);
   color: var(--idui-color-primary-hover);
 }
-.account-panel__icon {
+.account-menu__icon {
   width: 1.5rem;
   font-size: 1.1rem;
   text-align: center;
 }
-.account-panel__footer {
-  margin: 0.5rem 1rem 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--idui-color-border);
+
+.account-reminder {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.5rem 0.5rem 0;
+  padding: 0.75rem;
+  border-radius: var(--idui-radius);
+  background: var(--idui-color-primary-soft);
+}
+.account-reminder__icon {
+  display: inline-flex;
+  flex: 0 0 2rem;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--idui-radius);
+  background: var(--idui-color-primary-soft);
+  color: var(--idui-color-primary);
+  font-size: 1rem;
+  line-height: 1;
+  background: var(--idui-color-surface);
+}
+.account-reminder__body {
+  flex: 1;
+  min-width: 0;
+}
+.account-reminder__text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--idui-color-text);
+}
+.account-reminder__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+.account-reminder__dismiss, .account-reminder__action {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--idui-radius-sm);
+  background: transparent;
+  color: var(--idui-color-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.account-reminder__dismiss:hover, .account-reminder__action:hover {
+  background: var(--idui-color-primary-soft-hover);
+  color: var(--idui-color-primary-hover);
+}
+.account-reminder__dismiss {
+  color: var(--idui-color-text-muted);
 }
 
 .avatar {

@@ -1221,6 +1221,39 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>Λογαριασμός</value>
   </data>
+  <data name="Account_MenuLabel" xml:space="preserve">
+    <value>Λογαριασμός: {0}</value>
+  </data>
+  <data name="Account_Reminder_Label" xml:space="preserve">
+    <value>Πρόταση για τον λογαριασμό σας</value>
+  </data>
+  <data name="Account_Reminder_Dismiss" xml:space="preserve">
+    <value>Παράβλεψη</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiring" xml:space="preserve">
+    <value>Ο κωδικός πρόσβασής σας λήγει στις {0}. Αλλάξτε τον τώρα για να μη χάσετε την πρόσβαση.</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiringAction" xml:space="preserve">
+    <value>Αλλαγή κωδικού</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerified" xml:space="preserve">
+    <value>Επαληθεύστε τη διεύθυνση email σας, ώστε να μπορείτε να ανακτήσετε τον λογαριασμό σας αν χάσετε την πρόσβαση.</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerifiedAction" xml:space="preserve">
+    <value>Επαλήθευση email</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerified" xml:space="preserve">
+    <value>Επαληθεύστε τον αριθμό τηλεφώνου σας, ώστε να λαμβάνετε κωδικούς ασφαλείας.</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerifiedAction" xml:space="preserve">
+    <value>Επαλήθευση τηλεφώνου</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOff" xml:space="preserve">
+    <value>Ενεργοποιήστε τον έλεγχο ταυτότητας δύο παραγόντων για να προστατεύσετε καλύτερα τον λογαριασμό σας.</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOffAction" xml:space="preserve">
+    <value>Ενεργοποίηση</value>
+  </data>
   <data name="SkipToContent" xml:space="preserve">
     <value>Μετάβαση στο κύριο περιεχόμενο</value>
   </data>

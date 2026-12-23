@@ -1592,6 +1592,30 @@ public class IdentityUILocalizer
     public virtual HtmlString Account_SwitchAccount => new HtmlString(IdentityLabels.Account_SwitchAccount);
     /// <summary>Accessible label of the account navigation.</summary>
     public virtual HtmlString Account_NavLabel => new HtmlString(IdentityLabels.Account_NavLabel);
+    /// <summary>Accessible label and tooltip of the header avatar button, e.g. "Account: Jane Doe (jane@example.com)".</summary>
+    /// <param name="who">The user's display name and, when different, email.</param>
+    public virtual HtmlString Account_MenuLabel(string who) => new HtmlString(string.Format(CultureInfo.CurrentUICulture, IdentityLabels.Account_MenuLabel, System.Net.WebUtility.HtmlEncode(who)));
+    /// <summary>Accessible label of the account reminder shown in the account menu.</summary>
+    public virtual HtmlString Account_Reminder_Label => new HtmlString(IdentityLabels.Account_Reminder_Label);
+    /// <summary>Text of the button that dismisses the account reminder.</summary>
+    public virtual HtmlString Account_Reminder_Dismiss => new HtmlString(IdentityLabels.Account_Reminder_Dismiss);
+    /// <summary>Account reminder shown when the password expires soon.</summary>
+    /// <param name="date">The formatted expiration date.</param>
+    public virtual HtmlString Account_Reminder_PasswordExpiring(string date) => new HtmlString(string.Format(CultureInfo.CurrentUICulture, IdentityLabels.Account_Reminder_PasswordExpiring, System.Net.WebUtility.HtmlEncode(date)));
+    /// <summary>Action of the password expiring account reminder.</summary>
+    public virtual HtmlString Account_Reminder_PasswordExpiringAction => new HtmlString(IdentityLabels.Account_Reminder_PasswordExpiringAction);
+    /// <summary>Account reminder shown when the email is not verified.</summary>
+    public virtual HtmlString Account_Reminder_EmailNotVerified => new HtmlString(IdentityLabels.Account_Reminder_EmailNotVerified);
+    /// <summary>Action of the email not verified account reminder.</summary>
+    public virtual HtmlString Account_Reminder_EmailNotVerifiedAction => new HtmlString(IdentityLabels.Account_Reminder_EmailNotVerifiedAction);
+    /// <summary>Account reminder shown when the phone number is not verified.</summary>
+    public virtual HtmlString Account_Reminder_PhoneNotVerified => new HtmlString(IdentityLabels.Account_Reminder_PhoneNotVerified);
+    /// <summary>Action of the phone not verified account reminder.</summary>
+    public virtual HtmlString Account_Reminder_PhoneNotVerifiedAction => new HtmlString(IdentityLabels.Account_Reminder_PhoneNotVerifiedAction);
+    /// <summary>Account reminder shown when two-factor authentication is off.</summary>
+    public virtual HtmlString Account_Reminder_TwoFactorOff => new HtmlString(IdentityLabels.Account_Reminder_TwoFactorOff);
+    /// <summary>Action of the two-factor authentication account reminder.</summary>
+    public virtual HtmlString Account_Reminder_TwoFactorOffAction => new HtmlString(IdentityLabels.Account_Reminder_TwoFactorOffAction);
     /// <summary>Text of the skip link that jumps to the main content.</summary>
     public virtual HtmlString SkipToContent => new HtmlString(IdentityLabels.SkipToContent);
     /// <summary>Accessible label of the reveal-password button when the password is hidden.</summary>

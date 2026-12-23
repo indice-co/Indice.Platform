@@ -1255,6 +1255,39 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>Account</value>
   </data>
+  <data name="Account_MenuLabel" xml:space="preserve">
+    <value>Account: {0}</value>
+  </data>
+  <data name="Account_Reminder_Label" xml:space="preserve">
+    <value>Account suggestion</value>
+  </data>
+  <data name="Account_Reminder_Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiring" xml:space="preserve">
+    <value>Your password expires on {0}. Change it now so you don't lose access.</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiringAction" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerified" xml:space="preserve">
+    <value>Verify your email address so you can recover your account if you lose access.</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerifiedAction" xml:space="preserve">
+    <value>Verify email</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerified" xml:space="preserve">
+    <value>Verify your phone number so you can receive security codes.</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerifiedAction" xml:space="preserve">
+    <value>Verify phone</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOff" xml:space="preserve">
+    <value>Turn on two-factor authentication to better protect your account.</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOffAction" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
   <data name="SkipToContent" xml:space="preserve">
     <value>Skip to main content</value>
   </data>

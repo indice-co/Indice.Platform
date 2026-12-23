@@ -1,0 +1,109 @@
+@use '../abstracts/tokens' as t;
+@use '../abstracts/mixins' as m;
+
+// Account menu: a Bootstrap dropdown anchored under the header avatar (Shared/_AccountMenu.cshtml).
+// The avatar stays visible and toggles the menu; Popper keeps the panel inside the viewport.
+
+.account-menu {
+    &__toggle {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 50%;
+        cursor: pointer;
+        line-height: 0;
+        transition: box-shadow t.$transition-fast;
+
+        &:hover,
+        &[aria-expanded="true"] {
+            box-shadow: 0 0 0 3px var(--idui-color-primary-border);
+        }
+    }
+
+    &__panel {
+        --bs-dropdown-min-width: 0;
+        --bs-dropdown-padding-y: 0;
+        width: min(20rem, calc(100vw - #{t.$space-3 * 2}));
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--idui-radius-lg);
+        background: var(--idui-color-surface);
+        box-shadow: var(--idui-shadow-panel);
+        color: var(--idui-color-text);
+        text-shadow: none;
+    }
+
+    &__identity {
+        display: flex;
+        align-items: center;
+        gap: t.$space-3;
+        padding: t.$space-4;
+        border-bottom: 1px solid var(--idui-color-border);
+    }
+
+    &__avatar {
+        flex: 0 0 auto;
+    }
+
+    &__who {
+        min-width: 0;
+    }
+
+    &__name {
+        @include m.truncate;
+        margin: 0;
+        font-weight: t.$font-weight-medium;
+        color: var(--idui-color-ink);
+    }
+
+    &__email {
+        @include m.truncate;
+        margin: .125rem 0 0;
+        font-size: t.$font-size-sm;
+        color: var(--idui-color-text-muted);
+    }
+
+    &__nav,
+    &__footer {
+        display: flex;
+        flex-direction: column;
+        gap: t.$space-1;
+        padding: t.$space-2;
+    }
+
+    &__footer {
+        border-top: 1px solid var(--idui-color-border);
+    }
+
+    &__link {
+        display: flex;
+        align-items: center;
+        gap: t.$space-3;
+        min-height: 2.5rem;
+        padding: .5rem t.$space-3;
+        border-radius: var(--idui-radius-sm);
+        color: var(--idui-color-text);
+        font-weight: t.$font-weight-medium;
+        white-space: normal;
+        text-decoration: none;
+        transition: background-color t.$transition-fast, color t.$transition-fast;
+
+        &:hover,
+        &:focus,
+        &:active {
+            background: var(--idui-color-surface-muted);
+            color: var(--idui-color-ink);
+        }
+
+        &[aria-current="page"] {
+            background: var(--idui-color-primary-soft);
+            color: var(--idui-color-primary-hover);
+        }
+    }
+
+    &__icon {
+        width: 1.5rem;
+        font-size: 1.1rem;
+        text-align: center;
+    }
+}

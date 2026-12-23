@@ -1194,6 +1194,39 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>Conta</value>
   </data>
+  <data name="Account_MenuLabel" xml:space="preserve">
+    <value>Conta: {0}</value>
+  </data>
+  <data name="Account_Reminder_Label" xml:space="preserve">
+    <value>Sugestão para a sua conta</value>
+  </data>
+  <data name="Account_Reminder_Dismiss" xml:space="preserve">
+    <value>Ignorar</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiring" xml:space="preserve">
+    <value>A sua senha expira a {0}. Altere-a agora para não perder o acesso.</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiringAction" xml:space="preserve">
+    <value>Alterar senha</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerified" xml:space="preserve">
+    <value>Verifique o seu endereço de e-mail para poder recuperar a sua conta caso perca o acesso.</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerifiedAction" xml:space="preserve">
+    <value>Verificar e-mail</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerified" xml:space="preserve">
+    <value>Verifique o seu número de telefone para poder receber códigos de segurança.</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerifiedAction" xml:space="preserve">
+    <value>Verificar telefone</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOff" xml:space="preserve">
+    <value>Ative a autenticação de dois fatores para proteger melhor a sua conta.</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOffAction" xml:space="preserve">
+    <value>Ativar</value>
+  </data>
   <data name="Account_SwitchAccount" xml:space="preserve">
     <value>Mudar de conta</value>
   </data>

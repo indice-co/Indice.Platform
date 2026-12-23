@@ -52,15 +52,6 @@
         display: var(--idui-header-lang-display);
     }
 
-    &__avatar {
-        padding: 0;
-        border: 0;
-        background: transparent;
-        border-radius: 50%;
-        cursor: pointer;
-        line-height: 0;
-    }
-
     @include m.mq-down(lg) {
         min-height: var(--idui-header-height-sm);
         padding: 0 var(--idui-page-gutter);

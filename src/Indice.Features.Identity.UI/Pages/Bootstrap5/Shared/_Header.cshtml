@@ -20,9 +20,7 @@
         </div>
         @if (displayMenu)
         {
-            <button type="button" class="site-header__avatar" data-bs-toggle="offcanvas" data-bs-target="#account-panel" aria-controls="account-panel" aria-label="@Localizer.Nav_OpenMenu">
-                <img class="avatar avatar--sm" profile-pic="48" alt="" />
-            </button>
+            <partial name="_AccountMenu" />
         }
     </div>
 </header>

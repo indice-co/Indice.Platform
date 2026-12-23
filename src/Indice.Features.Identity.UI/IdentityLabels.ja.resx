@@ -1194,6 +1194,39 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>アカウント</value>
   </data>
+  <data name="Account_MenuLabel" xml:space="preserve">
+    <value>アカウント: {0}</value>
+  </data>
+  <data name="Account_Reminder_Label" xml:space="preserve">
+    <value>アカウントに関するおすすめ</value>
+  </data>
+  <data name="Account_Reminder_Dismiss" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiring" xml:space="preserve">
+    <value>パスワードの有効期限は {0} です。アクセスできなくなる前に変更してください。</value>
+  </data>
+  <data name="Account_Reminder_PasswordExpiringAction" xml:space="preserve">
+    <value>パスワードを変更</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerified" xml:space="preserve">
+    <value>アクセスできなくなった場合にアカウントを復元できるよう、メールアドレスを確認してください。</value>
+  </data>
+  <data name="Account_Reminder_EmailNotVerifiedAction" xml:space="preserve">
+    <value>メールを確認</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerified" xml:space="preserve">
+    <value>セキュリティコードを受け取れるよう、電話番号を確認してください。</value>
+  </data>
+  <data name="Account_Reminder_PhoneNotVerifiedAction" xml:space="preserve">
+    <value>電話番号を確認</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOff" xml:space="preserve">
+    <value>アカウントをより安全に保護するため、2 要素認証を有効にしてください。</value>
+  </data>
+  <data name="Account_Reminder_TwoFactorOffAction" xml:space="preserve">
+    <value>有効にする</value>
+  </data>
   <data name="Account_SwitchAccount" xml:space="preserve">
     <value>アカウントを切り替える</value>
   </data>

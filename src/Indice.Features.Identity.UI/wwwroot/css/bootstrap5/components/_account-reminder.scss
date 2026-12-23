@@ -1,0 +1,60 @@
+@use '../abstracts/tokens' as t;
+@use '../abstracts/mixins' as m;
+
+// Single, dismissible account reminder inside the account menu (Shared/Components/AccountReminder).
+// Dismissal is stored per reminder key in localStorage by js/site.js.
+
+.account-reminder {
+    display: flex;
+    gap: t.$space-3;
+    margin: t.$space-2 t.$space-2 0;
+    padding: t.$space-3;
+    border-radius: var(--idui-radius);
+    background: var(--idui-color-primary-soft);
+
+    &__icon {
+        @include m.icon-chip(2rem, 1rem);
+        background: var(--idui-color-surface);
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__text {
+        margin: 0;
+        font-size: t.$font-size-sm;
+        color: var(--idui-color-text);
+    }
+
+    &__actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: t.$space-1;
+        margin-top: t.$space-2;
+    }
+
+    &__dismiss,
+    &__action {
+        padding: .25rem .5rem;
+        border: 0;
+        border-radius: var(--idui-radius-sm);
+        background: transparent;
+        color: var(--idui-color-primary);
+        font-size: t.$font-size-sm;
+        font-weight: t.$font-weight-medium;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color t.$transition-fast, color t.$transition-fast;
+
+        &:hover {
+            background: var(--idui-color-primary-soft-hover);
+            color: var(--idui-color-primary-hover);
+        }
+    }
+
+    &__dismiss {
+        color: var(--idui-color-text-muted);
+    }
+}
