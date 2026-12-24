@@ -579,6 +579,85 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Device_Grant_Rejects_Key_That_Was_Never_Registered() {
+        // The legitimate user signs in with their password and registers a device (pin + fingerprint) with the genuine key pair.
+        var registrationResult = await RegisterDeviceUsingFingerprintWhenAlreadySupportsPin();
+        // From here on the caller has no access token. It knows the registration id and the client id and secret.
+        _httpClient.DefaultRequestHeaders.Authorization = null;
+        using var unregisteredKey = RSA.Create(2048);
+        var unregisteredPublicKeyPem = unregisteredKey.ExportSubjectPublicKeyInfoPem();
+        var discoveryDocument = await _httpClient.GetDiscoveryDocumentAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var scope = $"{IdentityServerConstants.StandardScopes.OpenId} {IdentityServerConstants.StandardScopes.Phone} scope1";
+        // A signature made with a key that was never registered is rejected, even when that key's public half is sent in the request.
+        var codeVerifier = GenerateCodeVerifier();
+        var challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
+        var signature = Convert.ToBase64String(unregisteredKey.SignData(Encoding.UTF8.GetBytes(challenge), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        var tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+            Address = discoveryDocument.TokenEndpoint,
+            ClientId = CLIENT_ID,
+            ClientSecret = CLIENT_SECRET,
+            GrantType = CustomGrantTypes.DeviceAuthentication,
+            Parameters = {
+                { "code", challenge },
+                { "code_signature", signature },
+                { "code_verifier", codeVerifier },
+                { "registration_id", registrationResult.RegistrationId.ToString() },
+                { "public_key", unregisteredPublicKeyPem },
+                { "scope", scope }
+            }
+        }, cancellationToken: TestContext.Current.CancellationToken);
+        _output.WriteLine($"UNREGISTERED KEY: IsError={tokenResponse.IsError} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
+        Assert.True(tokenResponse.IsError);
+        Assert.Equal("invalid_grant", tokenResponse.Error);
+        // The attempt did not replace the registered key: the genuine key still signs in, without sending any public key.
+        codeVerifier = GenerateCodeVerifier();
+        challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
+        signature = SignMessage(challenge, GetX509SigningCredentials());
+        tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+            Address = discoveryDocument.TokenEndpoint,
+            ClientId = CLIENT_ID,
+            ClientSecret = CLIENT_SECRET,
+            GrantType = CustomGrantTypes.DeviceAuthentication,
+            Parameters = {
+                { "code", challenge },
+                { "code_signature", signature },
+                { "code_verifier", codeVerifier },
+                { "registration_id", registrationResult.RegistrationId.ToString() },
+                { "scope", scope }
+            }
+        }, cancellationToken: TestContext.Current.CancellationToken);
+        _output.WriteLine($"REGISTERED KEY, NO public_key SENT: IsError={tokenResponse.IsError} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
+        Assert.False(tokenResponse.IsError);
+    }
+
+    [Fact]
+    public async Task Device_Grant_Rejects_Malformed_Signature_With_A_Description() {
+        var registrationResult = await RegisterDeviceUsingFingerprintWhenAlreadySupportsPin();
+        _httpClient.DefaultRequestHeaders.Authorization = null;
+        var discoveryDocument = await _httpClient.GetDiscoveryDocumentAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var codeVerifier = GenerateCodeVerifier();
+        var challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
+        var tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+            Address = discoveryDocument.TokenEndpoint,
+            ClientId = CLIENT_ID,
+            ClientSecret = CLIENT_SECRET,
+            GrantType = CustomGrantTypes.DeviceAuthentication,
+            Parameters = {
+                { "code", challenge },
+                { "code_signature", "this is not base64 !!" },
+                { "code_verifier", codeVerifier },
+                { "registration_id", registrationResult.RegistrationId.ToString() },
+                { "scope", $"{IdentityServerConstants.StandardScopes.OpenId} {IdentityServerConstants.StandardScopes.Phone} scope1" }
+            }
+        }, cancellationToken: TestContext.Current.CancellationToken);
+        _output.WriteLine($"MALFORMED SIGNATURE: status={(int)tokenResponse.HttpStatusCode} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, tokenResponse.HttpStatusCode);
+        Assert.Equal("invalid_grant", tokenResponse.Error);
+        // Without the handling in the validator the exception reaches IdentityServer, which answers 'invalid_grant' with no description.
+        Assert.Equal("Code challenge does not match against security key.", tokenResponse.ErrorDescription);
+    }
+
+    [Fact]
     public async Task Can_Authenticate_Existing_Device_Using_Fingerprint() {
         var registrationResult = await RegisterDeviceUsingFingerprintWhenAlreadySupportsPin();
         var codeVerifier = GenerateCodeVerifier();

@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Security
+- The `device_authentication` grant now verifies the fingerprint signature (`code_signature`) with the public key that is stored
+  for the device. Before, it verified the signature with the `public_key` sent in the token request and then stored that key
+  for the device. A `public_key` in the token request is now ignored, so existing mobile clients keep working without a change.
+  The stored key changes only through the device registration endpoints (`/my/devices/register/init` and
+  `/my/devices/register/complete`).
+- The grant issues the token for the owner of the device, and rejects a challenge code that was not issued for that owner.
+- The identity API no longer returns the registration id of a user device to an access token of the user. The registration id
+  identifies the device in the `device_authentication` grant, so only the device needs it. The device gets it from
+  `/my/devices/register/complete`.
+  - `GET /api/my/devices`, `GET /api/my/devices/{deviceId}` and `POST /api/my/devices` no longer return `registrationId`.
+  - `GET /api/my/sign-in-logs` returns the empty GUID (`00000000-0000-0000-0000-000000000000`) in `extraData.userDevice.id`.
+    `GET /api/sign-in-logs` (`BeLogsReader`) still returns the id.
+
+> [!WARNING]
+> **Action required.** A public key stored by an earlier version may not belong to the registered device. When you deploy
+> this version, clear the stored `PublicKey` of existing user devices, or delete the registrations, so that users enable
+> fingerprint login again through the registration endpoints. A device without a stored key gets `invalid_request` from
+> `/my/devices/connect/authorize`.
+
+### Removed
+- `DeviceInfo.RegistrationId` (`Indice.Features.Identity.Server`), the `registrationId` property of the devices returned by the
+  identity API.
+
+> [!WARNING]
+> **Breaking change.** A client that reads `registrationId` from the `/api/my/devices` endpoints, or the id of the user device
+> from `/api/my/sign-in-logs`, must keep the `registrationId` that `/my/devices/register/complete` returns instead.
+> `GET /api/users/{userId}/devices` returned the empty GUID in this property and now omits it.
+
 ## [8.67.0]
 ### Added
 - `IActionRateLimiter` can now count actions that do not belong to a known user. Pass a `null` user id and build the action name
