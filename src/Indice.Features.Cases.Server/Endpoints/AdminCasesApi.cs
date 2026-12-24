@@ -48,7 +48,7 @@ internal static class AdminCasesApi
         group.MapPost(string.Empty, AdminCasesHandlers.CreateDraftAdminCase)
             .WithName(nameof(AdminCasesHandlers.CreateDraftAdminCase))
             .WithSummary("Create a new case in draft mode.")
-            .RequireAuthorization(policy => policy.RequireCasesRecordAccess(CasesAccessLevel.Manage))
+            .RequireAuthorization(policy => policy.RequireCasesAccess(CasesAccessLevel.Manage))
             .WithParameterValidation<CreateDraftCaseRequest>();
 
         group.MapPost("{caseId}/data/init", AdminCasesHandlers.InitializeCaseData)
