@@ -129,9 +129,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   works for any `Pages/{Framework}/` tree, so a new framework only needs an enum value and its pages.
 ### Changed (account menu, breaking)
 - **Breaking:** the slide-out account panel is replaced by a Bootstrap dropdown that opens below the avatar
-  (`Shared/_AccountMenu`, rendered by `_Header`). It shows a compact identity row (avatar, name, email), the
-  Profile / Security / Grants links (with `aria-current`), and *Switch account* and *Logout*. Keyboard arrows move between the
-  items. `Shared/_AccountPanel`, the `.account-panel*` styles and `.site-header__avatar` are removed (use
+  (`Shared/_AccountMenu`, rendered by `_Header`). Like the Microsoft account menu, it has a top bar with the application
+  name and a quiet *Logout* link, the identity row (avatar, name, email) with a *My account* button to `/Profile`
+  (`Account_MyAccount`), and a secondary *Switch account* row. Profile, Security and Grants
+  are reached from the profile page tabs (`_ProfileNav`). Keyboard arrows move
+  between the items. `Shared/_AccountPanel`, the `.account-panel*` styles and `.site-header__avatar` are removed (use
   `.account-menu__*`). `_IdentityLayout` no longer renders the panel. Hosts that override `_Header` or
   `_IdentityLayout` must render `<partial name="_AccountMenu" />` instead of the offcanvas toggle and panel.
 - The avatar button now has an accessible label and tooltip with the user's name and email (`Account_MenuLabel`).
@@ -140,7 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixed grey (`cecece`).
 ### Added (account reminder)
 - New `AccountReminder` view component (`AccountReminderViewComponent`, `AccountReminderViewModel`,
-  `AccountReminderKind`) shown in the account menu. It shows at most one reminder, in this order: password expiring
+  `AccountReminderKind`) shown as a quiet footnote below the account menu actions. It shows at most one reminder, in this order: password expiring
   within 14 days (`PasswordExpiringWindow`), email not verified, phone not verified, two-factor authentication off.
   Each reminder links to the page that fixes it and follows `DisableEmailEdit`, `DisablePhoneEdit` and
   `DisableMfaEdit`. Override `FindReminderAsync` to change the rules.

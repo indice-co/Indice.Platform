@@ -1221,6 +1221,9 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>Λογαριασμός</value>
   </data>
+  <data name="Account_MyAccount" xml:space="preserve">
+    <value>Ο λογαριασμός μου</value>
+  </data>
   <data name="Account_MenuLabel" xml:space="preserve">
     <value>Λογαριασμός: {0}</value>
   </data>

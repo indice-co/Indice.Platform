@@ -1194,6 +1194,9 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>アカウント</value>
   </data>
+  <data name="Account_MyAccount" xml:space="preserve">
+    <value>マイアカウント</value>
+  </data>
   <data name="Account_MenuLabel" xml:space="preserve">
     <value>アカウント: {0}</value>
   </data>

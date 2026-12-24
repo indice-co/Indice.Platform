@@ -124,6 +124,15 @@ namespace Indice.Features.Identity.UI {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to My account.
+        /// </summary>
+        public static string Account_MyAccount {
+            get {
+                return ResourceManager.GetString("Account_MyAccount", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Account.
         /// </summary>
         public static string Account_NavLabel {

@@ -33,12 +33,42 @@
         text-shadow: none;
     }
 
+    // Top bar: application name and a quiet sign-out link, like the Microsoft account menu.
+    &__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: t.$space-3;
+        padding: t.$space-2 t.$space-2 0 t.$space-4;
+        font-size: t.$font-size-sm;
+    }
+
+    &__app {
+        @include m.truncate;
+        color: var(--idui-color-text-muted);
+    }
+
+    &__signout {
+        flex: 0 0 auto;
+        width: auto;
+        padding: .25rem .5rem;
+        border-radius: var(--idui-radius-sm);
+        color: var(--idui-color-text-muted);
+        font-size: t.$font-size-sm;
+
+        &:hover,
+        &:focus,
+        &:active {
+            background: var(--idui-color-surface-muted);
+            color: var(--idui-color-ink);
+        }
+    }
+
     &__identity {
         display: flex;
         align-items: center;
-        gap: t.$space-3;
-        padding: t.$space-4;
-        border-bottom: 1px solid var(--idui-color-border);
+        gap: t.$space-4;
+        padding: t.$space-3 t.$space-4 t.$space-4;
     }
 
     &__avatar {
@@ -52,6 +82,7 @@
     &__name {
         @include m.truncate;
         margin: 0;
+        font-size: t.$font-size-lg;
         font-weight: t.$font-weight-medium;
         color: var(--idui-color-ink);
     }
@@ -63,30 +94,38 @@
         color: var(--idui-color-text-muted);
     }
 
-    &__nav,
-    &__footer {
-        display: flex;
-        flex-direction: column;
-        gap: t.$space-1;
-        padding: t.$space-2;
+    // "My account": the main action of the menu.
+    &__primary {
+        display: inline-block;
+        width: auto;
+        margin-top: t.$space-3;
+        padding: .375rem .875rem;
+        border-radius: var(--idui-radius-sm);
+        background: var(--idui-color-primary-soft);
+        color: var(--idui-color-primary-hover);
+        font-size: t.$font-size-sm;
+        font-weight: t.$font-weight-medium;
+        transition: background-color t.$transition-fast;
+
+        &:hover,
+        &:focus,
+        &:active {
+            background: var(--idui-color-primary-soft-hover);
+            color: var(--idui-color-primary-hover);
+        }
     }
 
-    &__footer {
-        border-top: 1px solid var(--idui-color-border);
-    }
-
-    &__link {
+    // "Switch account": a quiet secondary row.
+    &__switch {
         display: flex;
         align-items: center;
         gap: t.$space-3;
-        min-height: 2.5rem;
-        padding: .5rem t.$space-3;
-        border-radius: var(--idui-radius-sm);
+        padding: t.$space-3 t.$space-4;
+        border-top: 1px solid var(--idui-color-border);
         color: var(--idui-color-text);
-        font-weight: t.$font-weight-medium;
+        font-size: t.$font-size-sm;
         white-space: normal;
-        text-decoration: none;
-        transition: background-color t.$transition-fast, color t.$transition-fast;
+        transition: background-color t.$transition-fast;
 
         &:hover,
         &:focus,
@@ -94,16 +133,18 @@
             background: var(--idui-color-surface-muted);
             color: var(--idui-color-ink);
         }
-
-        &[aria-current="page"] {
-            background: var(--idui-color-primary-soft);
-            color: var(--idui-color-primary-hover);
-        }
     }
 
-    &__icon {
-        width: 1.5rem;
-        font-size: 1.1rem;
-        text-align: center;
+    &__switch-icon {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border: 1px solid var(--idui-color-border);
+        border-radius: 50%;
+        color: var(--idui-color-text-muted);
+        font-size: 1rem;
     }
 }

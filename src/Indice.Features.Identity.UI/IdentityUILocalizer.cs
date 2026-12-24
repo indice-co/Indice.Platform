@@ -1592,6 +1592,8 @@ public class IdentityUILocalizer
     public virtual HtmlString Account_SwitchAccount => new HtmlString(IdentityLabels.Account_SwitchAccount);
     /// <summary>Accessible label of the account navigation.</summary>
     public virtual HtmlString Account_NavLabel => new HtmlString(IdentityLabels.Account_NavLabel);
+    /// <summary>Text of the account menu link to the user's profile pages.</summary>
+    public virtual HtmlString Account_MyAccount => new HtmlString(IdentityLabels.Account_MyAccount);
     /// <summary>Accessible label and tooltip of the header avatar button, e.g. "Account: Jane Doe (jane@example.com)".</summary>
     /// <param name="who">The user's display name and, when different, email.</param>
     public virtual HtmlString Account_MenuLabel(string who) => new HtmlString(string.Format(CultureInfo.CurrentUICulture, IdentityLabels.Account_MenuLabel, System.Net.WebUtility.HtmlEncode(who)));

@@ -1,12 +1,10 @@
 @inject ExtendedUserManager<User> UserManager
+@inject IOptions<GeneralSettings> GeneralSettingsWrapper
 @inject IdentityUILocalizer Localizer
 
 @{
     var user = await UserManager.GetUserAsync(User);
-    var currentPage = (ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty);
-    if (currentPage is "/ChangeEmail" or "/ChangePhone" or "/ChangeUserName" or "/ChangeProfileDetails" or "/ChangePreferences") { currentPage = "/Profile"; }
-    if (currentPage is "/ChangePassword" or "/AddPassword" or "/ManageMfa") { currentPage = "/Security"; }
-    string Current(string page) => string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase) ? "page" : null!;
+    var applicationName = Localizer.ApplicationName(GeneralSettingsWrapper.Value.ApplicationName ?? string.Empty);
     var displayName = User.FindDisplayName() ?? string.Empty;
     var secondaryLine = user?.Email ?? user?.UserName ?? string.Empty;
     var who = string.IsNullOrEmpty(secondaryLine) || string.Equals(displayName, secondaryLine, StringComparison.OrdinalIgnoreCase) ? displayName : $"{displayName} ({secondaryLine})";
@@ -19,37 +17,23 @@
         <img class="avatar avatar--sm" profile-pic="48" alt="" />
     </button>
     <div class="dropdown-menu dropdown-menu-end account-menu__panel" aria-labelledby="account-menu-toggle">
+        @* Links carry .dropdown-item so the dropdown's arrow-key navigation reaches them; the BEM classes restyle them. *@
+        <div class="account-menu__bar">
+            <span class="account-menu__app" title="@applicationName">@applicationName</span>
+            <a class="dropdown-item account-menu__signout" asp-page="/Logout" target="_top">@Localizer.LoggedOut_PageTitle</a>
+        </div>
         <div class="account-menu__identity">
             <img class="avatar account-menu__avatar" profile-pic="128" alt="" />
             <div class="account-menu__who">
                 <p class="account-menu__name" title="@displayName">@displayName</p>
                 <p class="account-menu__email" title="@secondaryLine">@secondaryLine</p>
+                <a class="dropdown-item account-menu__primary" asp-page="/Profile" data-account-menu-primary>@Localizer.Account_MyAccount</a>
             </div>
         </div>
+        <a class="dropdown-item account-menu__switch" asp-page="/Login">
+            <span class="account-menu__switch-icon"><icon name="user-round-plus" /></span>
+            <span>@Localizer.Account_SwitchAccount</span>
+        </a>
         <vc:account-reminder user="user" />
-        <nav class="account-menu__nav" aria-label="@Localizer.Account_NavLabel">
-            <a class="dropdown-item account-menu__link" asp-page="/Profile" aria-current="@Current("/Profile")">
-                <icon name="circle-user-round" class="account-menu__icon" />
-                <span>@Localizer.Profile_PageTitle</span>
-            </a>
-            <a class="dropdown-item account-menu__link" asp-page="/Security" aria-current="@Current("/Security")">
-                <icon name="lock-keyhole" class="account-menu__icon" />
-                <span>@Localizer.Security_PageTitle</span>
-            </a>
-            <a class="dropdown-item account-menu__link" asp-page="/Grants" aria-current="@Current("/Grants")">
-                <icon name="shield-check" class="account-menu__icon" />
-                <span>@Localizer.Grants_PageTitle</span>
-            </a>
-        </nav>
-        <div class="account-menu__footer">
-            <a class="dropdown-item account-menu__link" asp-page="/Login">
-                <icon name="user-round-plus" class="account-menu__icon" />
-                <span>@Localizer.Account_SwitchAccount</span>
-            </a>
-            <a class="dropdown-item account-menu__link" asp-page="/Logout" target="_top">
-                <icon name="log-out" class="account-menu__icon" />
-                <span>@Localizer.LoggedOut_PageTitle</span>
-            </a>
-        </div>
     </div>
 </div>

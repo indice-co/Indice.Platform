@@ -526,12 +526,37 @@ body {
   color: var(--idui-color-text);
   text-shadow: none;
 }
+.account-menu__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0 1rem;
+  font-size: 0.875rem;
+}
+.account-menu__app {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--idui-color-text-muted);
+}
+.account-menu__signout {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--idui-radius-sm);
+  color: var(--idui-color-text-muted);
+  font-size: 0.875rem;
+}
+.account-menu__signout:hover, .account-menu__signout:focus, .account-menu__signout:active {
+  background: var(--idui-color-surface-muted);
+  color: var(--idui-color-ink);
+}
 .account-menu__identity {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  border-bottom: 1px solid var(--idui-color-border);
+  gap: 1rem;
+  padding: 0.75rem 1rem 1rem;
 }
 .account-menu__avatar {
   flex: 0 0 auto;
@@ -544,6 +569,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: 0;
+  font-size: 1.125rem;
   font-weight: 500;
   color: var(--idui-color-ink);
 }
@@ -555,97 +581,101 @@ body {
   font-size: 0.875rem;
   color: var(--idui-color-text-muted);
 }
-.account-menu__nav, .account-menu__footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.5rem;
+.account-menu__primary {
+  display: inline-block;
+  width: auto;
+  margin-top: 0.75rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--idui-radius-sm);
+  background: var(--idui-color-primary-soft);
+  color: var(--idui-color-primary-hover);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
 }
-.account-menu__footer {
-  border-top: 1px solid var(--idui-color-border);
+.account-menu__primary:hover, .account-menu__primary:focus, .account-menu__primary:active {
+  background: var(--idui-color-primary-soft-hover);
+  color: var(--idui-color-primary-hover);
 }
-.account-menu__link {
+.account-menu__switch {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--idui-radius-sm);
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--idui-color-border);
   color: var(--idui-color-text);
-  font-weight: 500;
+  font-size: 0.875rem;
   white-space: normal;
-  text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
-.account-menu__link:hover, .account-menu__link:focus, .account-menu__link:active {
+.account-menu__switch:hover, .account-menu__switch:focus, .account-menu__switch:active {
   background: var(--idui-color-surface-muted);
   color: var(--idui-color-ink);
 }
-.account-menu__link[aria-current=page] {
-  background: var(--idui-color-primary-soft);
-  color: var(--idui-color-primary-hover);
-}
-.account-menu__icon {
-  width: 1.5rem;
-  font-size: 1.1rem;
-  text-align: center;
-}
-
-.account-reminder {
-  display: flex;
-  gap: 0.75rem;
-  margin: 0.5rem 0.5rem 0;
-  padding: 0.75rem;
-  border-radius: var(--idui-radius);
-  background: var(--idui-color-primary-soft);
-}
-.account-reminder__icon {
+.account-menu__switch-icon {
   display: inline-flex;
-  flex: 0 0 2rem;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--idui-radius);
-  background: var(--idui-color-primary-soft);
-  color: var(--idui-color-primary);
+  border: 1px solid var(--idui-color-border);
+  border-radius: 50%;
+  color: var(--idui-color-text-muted);
   font-size: 1rem;
-  line-height: 1;
-  background: var(--idui-color-surface);
 }
-.account-reminder__body {
-  flex: 1;
-  min-width: 0;
+
+.account-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1rem;
+  border-top: 1px solid var(--idui-color-border);
+  background: var(--idui-color-surface-muted);
+  color: var(--idui-color-text-muted);
+}
+.account-reminder__icon {
+  flex: 0 0 auto;
+  line-height: 1.4;
+  font-size: 0.875rem;
 }
 .account-reminder__text {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--idui-color-text);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
-.account-reminder__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
+.account-reminder__action {
+  color: var(--idui-color-primary);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.account-reminder__dismiss, .account-reminder__action {
-  padding: 0.25rem 0.5rem;
+.account-reminder__action:hover, .account-reminder__action:focus-visible {
+  color: var(--idui-color-primary-hover);
+  text-decoration: underline;
+}
+.account-reminder__dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.125rem;
+  padding: 0;
   border: 0;
   border-radius: var(--idui-radius-sm);
   background: transparent;
-  color: var(--idui-color-primary);
+  color: var(--idui-color-text-muted);
   font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.account-reminder__dismiss:hover, .account-reminder__action:hover {
-  background: var(--idui-color-primary-soft-hover);
-  color: var(--idui-color-primary-hover);
-}
-.account-reminder__dismiss {
-  color: var(--idui-color-text-muted);
+.account-reminder__dismiss:hover, .account-reminder__dismiss:focus-visible {
+  background: var(--idui-color-border);
+  color: var(--idui-color-ink);
 }
 
 .avatar {

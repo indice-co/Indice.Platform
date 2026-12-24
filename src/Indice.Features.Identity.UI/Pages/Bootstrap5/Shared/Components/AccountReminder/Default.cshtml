@@ -20,11 +20,11 @@
                 break;
         }
     </span>
-    <div class="account-reminder__body">
-        <p class="account-reminder__text">@Model.Message</p>
-        <div class="account-reminder__actions">
-            <button type="button" class="account-reminder__dismiss" data-account-reminder-dismiss>@Localizer.Account_Reminder_Dismiss</button>
-            <a class="account-reminder__action" asp-page="@Model.ActionPage">@Model.ActionText</a>
-        </div>
-    </div>
+    <p class="account-reminder__text">
+        @Model.Message
+        <a class="account-reminder__action" asp-page="@Model.ActionPage">@Model.ActionText</a>
+    </p>
+    <button type="button" class="account-reminder__dismiss" data-account-reminder-dismiss aria-label="@Localizer.Account_Reminder_Dismiss" title="@Localizer.Account_Reminder_Dismiss">
+        <icon name="x" />
+    </button>
 </section>

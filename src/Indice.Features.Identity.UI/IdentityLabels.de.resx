@@ -1194,6 +1194,9 @@
   <data name="Account_NavLabel" xml:space="preserve">
     <value>Konto</value>
   </data>
+  <data name="Account_MyAccount" xml:space="preserve">
+    <value>Mein Konto</value>
+  </data>
   <data name="Account_MenuLabel" xml:space="preserve">
     <value>Konto: {0}</value>
   </data>

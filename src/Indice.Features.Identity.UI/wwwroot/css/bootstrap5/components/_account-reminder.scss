@@ -1,60 +1,65 @@
 @use '../abstracts/tokens' as t;
-@use '../abstracts/mixins' as m;
 
-// Single, dismissible account reminder inside the account menu (Shared/Components/AccountReminder).
-// Dismissal is stored per reminder key in localStorage by js/site.js.
+// Single, dismissible account reminder shown as a quiet footnote at the bottom of the account menu
+// (Shared/Components/AccountReminder). Dismissal is stored per reminder key in localStorage by js/site.js.
 
 .account-reminder {
     display: flex;
-    gap: t.$space-3;
-    margin: t.$space-2 t.$space-2 0;
-    padding: t.$space-3;
-    border-radius: var(--idui-radius);
-    background: var(--idui-color-primary-soft);
+    align-items: flex-start;
+    gap: t.$space-2;
+    padding: t.$space-3 t.$space-2 t.$space-3 t.$space-4;
+    border-top: 1px solid var(--idui-color-border);
+    background: var(--idui-color-surface-muted);
+    color: var(--idui-color-text-muted);
 
     &__icon {
-        @include m.icon-chip(2rem, 1rem);
-        background: var(--idui-color-surface);
-    }
-
-    &__body {
-        flex: 1;
-        min-width: 0;
+        flex: 0 0 auto;
+        line-height: 1.4;
+        font-size: t.$font-size-sm;
     }
 
     &__text {
+        flex: 1;
+        min-width: 0;
         margin: 0;
-        font-size: t.$font-size-sm;
-        color: var(--idui-color-text);
+        font-size: t.$font-size-xs;
+        line-height: 1.4;
     }
 
-    &__actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: t.$space-1;
-        margin-top: t.$space-2;
-    }
-
-    &__dismiss,
     &__action {
-        padding: .25rem .5rem;
-        border: 0;
-        border-radius: var(--idui-radius-sm);
-        background: transparent;
         color: var(--idui-color-primary);
-        font-size: t.$font-size-sm;
         font-weight: t.$font-weight-medium;
         text-decoration: none;
-        cursor: pointer;
-        transition: background-color t.$transition-fast, color t.$transition-fast;
+        white-space: nowrap;
 
-        &:hover {
-            background: var(--idui-color-primary-soft-hover);
+        &:hover,
+        &:focus-visible {
             color: var(--idui-color-primary-hover);
+            text-decoration: underline;
         }
     }
 
     &__dismiss {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin-top: -.125rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--idui-radius-sm);
+        background: transparent;
         color: var(--idui-color-text-muted);
+        font-size: t.$font-size-sm;
+        cursor: pointer;
+        transition: background-color t.$transition-fast, color t.$transition-fast;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--idui-color-border);
+            color: var(--idui-color-ink);
+        }
     }
 }

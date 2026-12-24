@@ -24,7 +24,7 @@
             dismiss(key);
             var menu = reminder.closest('.dropdown-menu');
             reminder.remove();
-            var next = menu && menu.querySelector('.dropdown-item');
+            var next = menu && (menu.querySelector('[data-account-menu-primary]') || menu.querySelector('.dropdown-item'));
             if (next) {
                 next.focus();
             }
