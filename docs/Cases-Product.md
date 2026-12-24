@@ -373,9 +373,9 @@ app.MapCases();           // my + manage + workflow-integration + translation en
 ### 🧩 Events & integration
 
 - **Platform events** — `CaseSubmittedEvent`, `CaseMessageCreatedEvent`, `CaseMessageSentEvent`, `CaseDownloadedEvent`,
-  `CaseAttachmentAddedEvent`, `CaseAttachmentScannedEvent` and the co-owner events (`CaseCoOwnerAddedEvent`,
-  `CaseCoOwnerRemovedEvent`, `CaseCoOwnerPermissionChangedEvent`) **(next release)**; subscribe with
-  `AddCaseEventHandler<TEvent, THandler>()`.
+  `CaseAttachmentAddedEvent`, `CaseAttachmentScannedEvent`, `CaseCommentAddedEvent`, `CaseCommentNotificationEvent` (opt-in) and
+  the co-owner events (`CaseCoOwnerAddedEvent`, `CaseCoOwnerRemovedEvent`, `CaseCoOwnerPermissionChangedEvent`) **(next release)**;
+  subscribe with `AddCaseEventHandler<TEvent, THandler>()`.
 - **Scanner integration** **(next release)** — a scanner reports the status of an attachment with
   `PUT attachments/{fileGuid}/scan-status`, as a system client with the `cases:scan` scope, or from code with
   `ICaseAttachmentScanService.SetStatus`, for example in a handler of the `CaseAttachmentAddedEvent`. The key is the guid of the
@@ -427,6 +427,12 @@ builder.AddCaseServer(options => {
   applies them from the next release; until then these options do not protect it — validate customer uploads separately.
 - **Customer timeline** **(next release)** — `options.CustomerTimelineStaffDisplayName` (`Case team`) is the author
   customers see on back-office entries; `options.CustomerCommentMaxLength` (4000) limits a customer comment.
+- **Comment notifications** **(next release)** — customers and back-officers subscribe to a case, or mute it, with
+  `PUT my/cases/{id}/subscription` and `PUT manage/cases/{id}/subscription` (`{ "isMuted": false }`), or with `subscribe` when they
+  create it. Nobody is subscribed by default. `options.UseCommentNotifications<THandler>()` hands every new comment and its subscribers
+  to your handler with the `CaseCommentNotificationEvent`; the handler sends the messages. Customers never hear about private comments.
+  For the back-office, also set `CommentNotificationsEnabled = true` in `UseCasesUI`: it shows a checkbox when creating a case and a
+  bell on the case page.
 - **Attachment storage** — by default the attachment binaries are stored in the `Data` column of the `Attachment` table.
   Call `options.UseFileServiceAzure()` (Azure Blob Storage, container `{environment}-cases`, connection string `StorageConnection`)
   or `options.UseFileServiceLocal()` (local file system) to store them in a file service instead; only the metadata stay in the

@@ -115,6 +115,38 @@ describe('AppSidebarComponent', () => {
     }
   });
 
+  it('says what the assistant is beside its name, unless the theme hides that', async () => {
+    const root = document.documentElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const header = el.querySelector('aside')!.firstElementChild!;
+    const title = header.querySelector('a')!;
+    const height = header.getBoundingClientRect().height;
+    expect(title.textContent?.trim()).toBe('Dex AI');
+    const [name, suffix] = Array.from(title.children);
+    expect(suffix.getBoundingClientRect().top).withContext('on the same line as the name').toBe(name.getBoundingClientRect().top);
+    expect(Number(getComputedStyle(suffix).fontWeight)).withContext('lighter than the name').toBeLessThan(Number(getComputedStyle(name).fontWeight));
+
+    // Set on <html> and touch `data-theme`, as a theme change does, so brand.ts re-reads the switch.
+    const setHidden = async (hidden: boolean) => {
+      if (hidden) {
+        root.style.setProperty('--hide-assistant-tagline', 'true');
+      } else {
+        root.style.removeProperty('--hide-assistant-tagline');
+      }
+      root.setAttribute('data-theme', root.getAttribute('data-theme') || 'dex');
+      await Promise.resolve();
+      await fixture.whenStable();
+    };
+    try {
+      await setHidden(true);
+      expect(title.textContent?.trim()).toBe('Dex');
+      expect(header.getBoundingClientRect().height).withContext('the header keeps its height either way').toBe(height);
+    } finally {
+      await setHidden(false);
+    }
+    expect(title.textContent?.trim()).toBe('Dex AI');
+  });
+
   it('delete asks for confirmation before emitting', async () => {
     const removed: string[] = [];
     fixture.componentInstance.removed.subscribe((id: string) => removed.push(id));

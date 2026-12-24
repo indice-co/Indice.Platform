@@ -43,6 +43,9 @@ public class CasesDbContext : DbContext
     /// <summary>Case co-owners</summary>
     public DbSet<DbCaseCoOwner> CaseCoOwners { get; set; } = null!;
 
+    /// <summary>The people that asked to be notified about the new comments of a case</summary>
+    public DbSet<DbCaseSubscription> CaseSubscriptions { get; set; } = null!;
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder) {
         modelBuilder.ApplyJsonFunctions(Database.ProviderName);

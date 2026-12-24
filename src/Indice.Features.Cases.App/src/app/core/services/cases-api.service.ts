@@ -274,6 +274,16 @@ export interface ICasesApiService {
      */
     submitAdminCase(caseId: string, body: any | null): Observable<void>;
     /**
+     * Tells whether the current user is subscribed to the new comments of the case, and whether the subscription is muted.
+     * @return OK
+     */
+    getCaseSubscription(caseId: string): Observable<CaseSubscription>;
+    /**
+     * Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.
+     * @return No Content
+     */
+    updateCaseSubscription(caseId: string, body: UpdateCaseSubscriptionRequest): Observable<void>;
+    /**
      * Gets the timeline entries for a case.
      * @return OK
      */
@@ -4570,6 +4580,190 @@ export class CasesApiService implements ICasesApiService {
     }
 
     /**
+     * Tells whether the current user is subscribed to the new comments of the case, and whether the subscription is muted.
+     * @return OK
+     */
+    getCaseSubscription(caseId: string): Observable<CaseSubscription> {
+        let url_ = this.baseUrl + "/manage/cases/{caseId}/subscription";
+        if (caseId === undefined || caseId === null)
+            throw new globalThis.Error("The parameter 'caseId' must be defined.");
+        url_ = url_.replace("{caseId}", encodeURIComponent("" + caseId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetCaseSubscription(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetCaseSubscription(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CaseSubscription>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CaseSubscription>;
+        }));
+    }
+
+    protected processGetCaseSubscription(response: HttpResponseBase): Observable<CaseSubscription> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CaseSubscription.fromJS(resultData200);
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = HttpValidationProblemDetails.fromJS(resultData400);
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            let resultData401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result401 = ProblemDetails.fromJS(resultData401);
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            let resultData403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result403 = ProblemDetails.fromJS(resultData403);
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result409 = HttpValidationProblemDetails.fromJS(resultData409);
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            let resultData500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result500 = ProblemDetails.fromJS(resultData500);
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Subscribes the current user to the new comments of the case, or unmutes or mutes their subscription.
+     * @return No Content
+     */
+    updateCaseSubscription(caseId: string, body: UpdateCaseSubscriptionRequest): Observable<void> {
+        let url_ = this.baseUrl + "/manage/cases/{caseId}/subscription";
+        if (caseId === undefined || caseId === null)
+            throw new globalThis.Error("The parameter 'caseId' must be defined.");
+        url_ = url_.replace("{caseId}", encodeURIComponent("" + caseId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateCaseSubscription(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateCaseSubscription(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processUpdateCaseSubscription(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = HttpValidationProblemDetails.fromJS(resultData400);
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            let resultData401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result401 = ProblemDetails.fromJS(resultData401);
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            let resultData403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result403 = ProblemDetails.fromJS(resultData403);
+            return throwException("Forbidden", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("Not Found", status, _responseText, _headers);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            let resultData409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result409 = HttpValidationProblemDetails.fromJS(resultData409);
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            let resultData500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result500 = ProblemDetails.fromJS(resultData500);
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Gets the timeline entries for a case.
      * @return OK
      */
@@ -7874,6 +8068,46 @@ export interface ICaseStatusCounts {
     open?: number;
 }
 
+export class CaseSubscription implements ICaseSubscription {
+    isSubscribed?: boolean;
+    isMuted?: boolean;
+
+    constructor(data?: ICaseSubscription) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.isSubscribed = _data["isSubscribed"];
+            this.isMuted = _data["isMuted"];
+        }
+    }
+
+    static fromJS(data: any): CaseSubscription {
+        data = typeof data === 'object' ? data : {};
+        let result = new CaseSubscription();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["isSubscribed"] = this.isSubscribed;
+        data["isMuted"] = this.isMuted;
+        return data;
+    }
+}
+
+export interface ICaseSubscription {
+    isSubscribed?: boolean;
+    isMuted?: boolean;
+}
+
 export class CaseType implements ICaseType {
     id?: string;
     code?: string | undefined;
@@ -9208,6 +9442,7 @@ export class CreateDraftCaseRequest implements ICreateDraftCaseRequest {
     channel?: string | undefined;
     referenceNumber?: string | undefined;
     relationKey?: string | undefined;
+    subscribe?: boolean;
 
     constructor(data?: ICreateDraftCaseRequest) {
         if (data) {
@@ -9233,6 +9468,7 @@ export class CreateDraftCaseRequest implements ICreateDraftCaseRequest {
             this.channel = _data["channel"];
             this.referenceNumber = _data["referenceNumber"];
             this.relationKey = _data["relationKey"];
+            this.subscribe = _data["subscribe"];
         }
     }
 
@@ -9258,6 +9494,7 @@ export class CreateDraftCaseRequest implements ICreateDraftCaseRequest {
         data["channel"] = this.channel;
         data["referenceNumber"] = this.referenceNumber;
         data["relationKey"] = this.relationKey;
+        data["subscribe"] = this.subscribe;
         return data;
     }
 }
@@ -9270,6 +9507,7 @@ export interface ICreateDraftCaseRequest {
     channel?: string | undefined;
     referenceNumber?: string | undefined;
     relationKey?: string | undefined;
+    subscribe?: boolean;
 }
 
 export class CustomCaseAction implements ICustomCaseAction {
@@ -10276,6 +10514,42 @@ export class UpdateCaseRequest implements IUpdateCaseRequest {
 
 export interface IUpdateCaseRequest {
     data?: any;
+}
+
+export class UpdateCaseSubscriptionRequest implements IUpdateCaseSubscriptionRequest {
+    isMuted?: boolean;
+
+    constructor(data?: IUpdateCaseSubscriptionRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            this.isMuted = _data["isMuted"];
+        }
+    }
+
+    static fromJS(data: any): UpdateCaseSubscriptionRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new UpdateCaseSubscriptionRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        data["isMuted"] = this.isMuted;
+        return data;
+    }
+}
+
+export interface IUpdateCaseSubscriptionRequest {
+    isMuted?: boolean;
 }
 
 export class UpdateCoOwnerRequest implements IUpdateCoOwnerRequest {

@@ -9,9 +9,10 @@ import { previewBlob } from 'src/app/shared/services/attachment-preview';
   selector: 'app-case-print-pdf',
   imports: [TranslatePipe, LucideFileDown],
   template: `
-    <button type="button" class="btn" [disabled]="buttonDisabled() || downloading()" (click)="onDownload()"
+    <button type="button" class="btn enabled:border-base-300 enabled:bg-base-100 enabled:hover:bg-base-200"
+      [disabled]="buttonDisabled() || downloading()" (click)="onDownload()"
       [title]="(buttonDisabled() ? 'caseDetails.print.info' : 'caseDetails.print.title') | translate">
-      @if (downloading()) { <span class="loading loading-spinner loading-sm"></span> } @else { <svg lucideFileDown class="size-4"></svg> }
+      @if (downloading()) { <span class="loading loading-spinner loading-sm"></span> } @else { <svg lucideFileDown class="size-4" [class.text-primary]="!buttonDisabled()"></svg> }
       {{ 'caseDetails.print.button' | translate }}
     </button>
   `

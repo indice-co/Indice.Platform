@@ -24,8 +24,9 @@ public interface IAdminCaseService
     /// <param name="referenceNumber">The reference number the case might have.</param>
     /// <param name="channel">The channel the case was created from. Defaults to <strong>Managed</strong>.</param>
     /// <param name="relationKey">The key that correlates the case with other cases. Falls back to the <c>ExternalCorrelationKey</c> metadata entry and is stored there too.</param>
+    /// <param name="subscribe">Whether the user subscribes to the new comments of the case.</param>
     /// <returns></returns>
-    Task<CreateCaseResponse> CreateDraft(UserActor user, string caseTypeCode, string? groupId, ContactMeta? customer, Dictionary<string, string> metadata, string? referenceNumber, string? channel = null, string? relationKey = null);
+    Task<CreateCaseResponse> CreateDraft(UserActor user, string caseTypeCode, string? groupId, ContactMeta? customer, Dictionary<string, string> metadata, string? referenceNumber, string? channel = null, string? relationKey = null, bool subscribe = false);
 
     /// <summary>Update the case with the case data and does a json instance-schema validation of the case type's schema (<see cref="CaseType.DataSchema"/>).</summary>
     /// <param name="user">The user that will update the case.</param>
@@ -208,12 +209,27 @@ public interface IAdminCaseService
     /// <returns>False when the case does not exist or the user is not one of its co-owners.</returns>
     Task<bool> UpdateCoOwner(UserActor user, Guid caseId, string coOwnerUserId, ContactPermission permission);
 
-    /// <summary>Removes a co-owner from a case and publishes a <c>CaseCoOwnerRemovedEvent</c>.</summary>
+    /// <summary>Removes a co-owner from a case, mutes the subscription they have on it as a customer and publishes a <c>CaseCoOwnerRemovedEvent</c>.</summary>
     /// <param name="user">The back-office user that makes the change.</param>
     /// <param name="caseId">The Id of the case.</param>
     /// <param name="coOwnerUserId">The user id of the co-owner to remove.</param>
     /// <returns>False when the case does not exist or the user is not one of its co-owners.</returns>
     Task<bool> RemoveCoOwner(UserActor user, Guid caseId, string coOwnerUserId);
+
+    /// <summary>Gets the subscription of the user, as a back-officer, to the new comments of a case. The caller must authorize case access.</summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    Task<CaseSubscription> GetSubscription(UserActor user, Guid caseId);
+
+    /// <summary>
+    /// Subscribes the user, as a back-officer, to the new comments of a case, or mutes their subscription. The caller must authorize case access.
+    /// Muting does nothing when the user never subscribed.
+    /// </summary>
+    /// <param name="user">The current user.</param>
+    /// <param name="caseId">The Id of the case.</param>
+    /// <param name="isMuted">False to subscribe, or to unmute and refresh the name and the email. True to mute.</param>
+    /// <returns>False when there is no such case.</returns>
+    Task<bool> UpdateSubscription(UserActor user, Guid caseId, bool isMuted);
 }
 
 /// <summary>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <title>Dex — Eyes</title>
+    <style>
+        /* Colour and state come from the address: concept-eyes.svg#mint-blink. Without one the mark is lime and still. */
+        #Art { --c: #C8F031; --on: #17171C; }
+        [id^="sun"]:target ~ #Art { --c: #FFD23F; }
+        [id^="coral"]:target ~ #Art { --c: #FF6B4A; }
+        [id^="mint"]:target ~ #Art { --c: #2DD4A7; }
+        [id^="iris"]:target ~ #Art { --c: #6D4AFF; --on: #FFFFFF; }
+        [id^="ink"]:target ~ #Art { --c: #17171C; --on: #FFFFFF; }
+        [id^="chalk"]:target ~ #Art { --c: #FFFFFF; }
+        .badge { fill: var(--c); }
+        .eye { fill: none; stroke: var(--on); stroke-width: 56px; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
+        #Art { --look: 36px; --scan: 44px; }
+        .look, .squint { transform-box: fill-box; transform-origin: center; }
+        /* Idle: irregular blinks (about 19 a minute, one of them double) with a look around or a squint now and then.
+           The three loops have different lengths, so together they do not visibly repeat. */
+        [id$="blink"]:target ~ #Art .eye, [id$="thinking"]:target ~ #Art .eye { animation: blink 19s ease-in-out infinite; }
+        [id$="blink"]:target ~ #Art .look { animation: glance 23s ease-in-out infinite; }
+        [id$="blink"]:target ~ #Art .squint { animation: squint 31s ease-in-out infinite; }
+        /* Thinking: the eyes jump from side to side and rest, as when reading, and keep blinking. */
+        [id$="thinking"]:target ~ #Art .look { animation: scan 2.8s ease-in-out infinite; }
+        @keyframes blink {
+            0%, 13.7%, 15.3%, 32.1%, 33.7%, 34.2%, 35.8%, 59.5%, 61%, 74.7%, 76.3%, 94.2%, 95.8%, 100% { transform: none; }
+            14.2%, 32.6%, 34.7%, 60%, 75.3%, 94.7% { transform: scaleY(0.08); }
+        }
+        /* Left then right; up, right, upper right; upper left, down, upper right. The pair narrows a little at the sides, as if on a ball. */
+        @keyframes glance {
+            0%, 13%, 25.4%, 47.8%, 63.9%, 82.6%, 95.9%, 100% { transform: translate(0, 0) scaleX(1); }
+            14.3%, 18.3% { transform: translate(calc(var(--look) * -0.6), 0) scaleX(0.95); }
+            20%, 23.9% { transform: translate(calc(var(--look) * 0.6), 0) scaleX(0.95); }
+            49.1%, 52.2% { transform: translate(0, calc(var(--look) * -0.5)) scaleX(1); }
+            53.7%, 57.8% { transform: translate(var(--look), 0) scaleX(0.92); }
+            59.1%, 62.2%, 92%, 94.4% { transform: translate(calc(var(--look) * 0.8), calc(var(--look) * -0.45)) scaleX(0.94); }
+            83.9%, 86.5% { transform: translate(calc(var(--look) * -0.8), calc(var(--look) * -0.45)) scaleX(0.94); }
+            88%, 90.4% { transform: translate(0, calc(var(--look) * 0.4)) scaleX(1); }
+        }
+        @keyframes squint {
+            0%, 25.8%, 32.4%, 71%, 75.2%, 100% { transform: none; }
+            26.8%, 31.3% { transform: scaleY(0.5); }
+            71.8%, 74.2% { transform: scaleY(0.6); }
+        }
+        @keyframes scan {
+            0%, 40%, 100% { transform: translateX(calc(var(--scan) * -1)); }
+            50%, 90% { transform: translateX(var(--scan)); }
+        }
+        @media (prefers-reduced-motion: reduce) { .eye, .look, .squint { animation: none !important; } }
+    </style>
+    <g id="blink"/><g id="thinking"/>
+    <g id="lime"/><g id="lime-blink"/><g id="lime-thinking"/>
+    <g id="sun"/><g id="sun-blink"/><g id="sun-thinking"/>
+    <g id="coral"/><g id="coral-blink"/><g id="coral-thinking"/>
+    <g id="mint"/><g id="mint-blink"/><g id="mint-thinking"/>
+    <g id="iris"/><g id="iris-blink"/><g id="iris-thinking"/>
+    <g id="ink"/><g id="ink-blink"/><g id="ink-thinking"/>
+    <g id="chalk"/><g id="chalk-blink"/><g id="chalk-thinking"/>
+    <!-- The two slashes of the original Dex robot, and nothing else. -->
+    <g id="Art">
+        <circle class="badge" cx="256" cy="256" r="256"/>
+        <g class="look"><g class="squint">
+            <path class="eye" d="M160 180L212 332"/>
+            <path class="eye" d="M300 180L352 332"/>
+        </g></g>
+    </g>
+</svg>
