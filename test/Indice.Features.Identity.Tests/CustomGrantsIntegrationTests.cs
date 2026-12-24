@@ -562,6 +562,12 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
         return accessToken.TryGetClaim(BasicClaimTypes.DeviceId, out var deviceId) ? deviceId.Value : null;
     }
 
+    private static string? GetSubjectId(TokenResponse tokenResponse) {
+        Assert.False(tokenResponse.IsError, tokenResponse.ErrorDescription ?? tokenResponse.Error);
+        var accessToken = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(tokenResponse.AccessToken);
+        return accessToken.TryGetClaim(BasicClaimTypes.Subject, out var subject) ? subject.Value : null;
+    }
+
     private async Task<TokenResponse> LoginWithDevicePin(Guid registrationId) {
         var discoveryDocument = await _httpClient.GetDiscoveryDocumentAsync();
         using var tokenRequest = new TokenRequest {
@@ -592,7 +598,7 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
         var codeVerifier = GenerateCodeVerifier();
         var challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
         var signature = Convert.ToBase64String(unregisteredKey.SignData(Encoding.UTF8.GetBytes(challenge), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
-        var tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+        using var unregisteredKeyTokenRequest = new TokenRequest {
             Address = discoveryDocument.TokenEndpoint,
             ClientId = CLIENT_ID,
             ClientSecret = CLIENT_SECRET,
@@ -605,7 +611,8 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
                 { "public_key", unregisteredPublicKeyPem },
                 { "scope", scope }
             }
-        }, cancellationToken: TestContext.Current.CancellationToken);
+        };
+        var tokenResponse = await _httpClient.RequestTokenAsync(unregisteredKeyTokenRequest, cancellationToken: TestContext.Current.CancellationToken);
         _output.WriteLine($"UNREGISTERED KEY: IsError={tokenResponse.IsError} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
         Assert.True(tokenResponse.IsError);
         Assert.Equal("invalid_grant", tokenResponse.Error);
@@ -613,7 +620,7 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
         codeVerifier = GenerateCodeVerifier();
         challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
         signature = SignMessage(challenge, GetX509SigningCredentials());
-        tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+        using var registeredKeyTokenRequest = new TokenRequest {
             Address = discoveryDocument.TokenEndpoint,
             ClientId = CLIENT_ID,
             ClientSecret = CLIENT_SECRET,
@@ -625,9 +632,49 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
                 { "registration_id", registrationResult.RegistrationId.ToString() },
                 { "scope", scope }
             }
-        }, cancellationToken: TestContext.Current.CancellationToken);
+        };
+        tokenResponse = await _httpClient.RequestTokenAsync(registeredKeyTokenRequest, cancellationToken: TestContext.Current.CancellationToken);
         _output.WriteLine($"REGISTERED KEY, NO public_key SENT: IsError={tokenResponse.IsError} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
         Assert.False(tokenResponse.IsError);
+        // The token is issued for the owner of the device.
+        Assert.Equal(TestUser.Id, GetSubjectId(tokenResponse));
+    }
+
+    [Fact]
+    public async Task Device_Grant_Rejects_Code_Issued_To_Another_User() {
+        // The owner signs in with their password and registers a device (pin + fingerprint) with the genuine key pair.
+        var registrationResult = await RegisterDeviceUsingFingerprintWhenAlreadySupportsPin();
+        // A second user signs in and asks the registration endpoint for a code, naming the owner's registration id as the device id.
+        // The registration endpoints share the code store with the device login, so this code is for the same client and its device id is the owner's registration id.
+        const string otherUserName = "someone.else@indice.gr";
+        var otherUser = await InitTestUserAsync(email: otherUserName);
+        Assert.NotEqual(TestUser.Id, otherUser.Id);
+        var otherUserTokenResponse = await LoginWithPasswordGrant(userName: otherUserName, password: "xxxxxxx");
+        Assert.False(otherUserTokenResponse.IsError, otherUserTokenResponse.ErrorDescription ?? otherUserTokenResponse.Error);
+        var codeVerifier = GenerateCodeVerifier();
+        var challenge = await InitiateDeviceRegistrationUsingBiometric(otherUserTokenResponse.AccessToken!, codeVerifier, registrationResult.RegistrationId.ToString());
+        _httpClient.DefaultRequestHeaders.Authorization = null;
+        var discoveryDocument = await _httpClient.GetDiscoveryDocumentAsync(cancellationToken: TestContext.Current.CancellationToken);
+        // Client, registration id, code verifier and a signature made with the registered key all match. Only the subject of the code differs from the owner of the device.
+        using var tokenRequest = new TokenRequest {
+            Address = discoveryDocument.TokenEndpoint,
+            ClientId = CLIENT_ID,
+            ClientSecret = CLIENT_SECRET,
+            GrantType = CustomGrantTypes.DeviceAuthentication,
+            Parameters = {
+                { "code", challenge },
+                { "code_signature", SignMessage(challenge, GetX509SigningCredentials()) },
+                { "code_verifier", codeVerifier },
+                { "registration_id", registrationResult.RegistrationId.ToString() },
+                { "scope", $"{IdentityServerConstants.StandardScopes.OpenId} {IdentityServerConstants.StandardScopes.Phone} scope1" }
+            }
+        };
+        var tokenResponse = await _httpClient.RequestTokenAsync(tokenRequest, cancellationToken: TestContext.Current.CancellationToken);
+        _output.WriteLine($"CODE OF ANOTHER USER: IsError={tokenResponse.IsError} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
+        Assert.True(tokenResponse.IsError);
+        Assert.Equal("invalid_grant", tokenResponse.Error);
+        Assert.Equal("Authorization code is invalid.", tokenResponse.ErrorDescription);
+        Assert.Null(tokenResponse.AccessToken);
     }
 
     [Fact]
@@ -637,7 +684,7 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
         var discoveryDocument = await _httpClient.GetDiscoveryDocumentAsync(cancellationToken: TestContext.Current.CancellationToken);
         var codeVerifier = GenerateCodeVerifier();
         var challenge = await InitiateDeviceAuthenticationUsingFingerprint(codeVerifier, registrationResult.RegistrationId);
-        var tokenResponse = await _httpClient.RequestTokenAsync(new TokenRequest {
+        using var tokenRequest = new TokenRequest {
             Address = discoveryDocument.TokenEndpoint,
             ClientId = CLIENT_ID,
             ClientSecret = CLIENT_SECRET,
@@ -649,7 +696,8 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
                 { "registration_id", registrationResult.RegistrationId.ToString() },
                 { "scope", $"{IdentityServerConstants.StandardScopes.OpenId} {IdentityServerConstants.StandardScopes.Phone} scope1" }
             }
-        }, cancellationToken: TestContext.Current.CancellationToken);
+        };
+        var tokenResponse = await _httpClient.RequestTokenAsync(tokenRequest, cancellationToken: TestContext.Current.CancellationToken);
         _output.WriteLine($"MALFORMED SIGNATURE: status={(int)tokenResponse.HttpStatusCode} error={tokenResponse.Error} description={tokenResponse.ErrorDescription}");
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, tokenResponse.HttpStatusCode);
         Assert.Equal("invalid_grant", tokenResponse.Error);
@@ -681,6 +729,7 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
         }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(tokenResponse.IsError);
         AssertSidClaimExists(tokenResponse);
+        Assert.Equal(TestUser.Id, GetSubjectId(tokenResponse));
     }
 
 private static void AssertSidClaimExists(TokenResponse tokenResponse) {
@@ -712,6 +761,7 @@ private static void AssertSidClaimExists(TokenResponse tokenResponse) {
         }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(tokenResponse.IsError);
         AssertSidClaimExists(tokenResponse);
+        Assert.Equal(TestUser.Id, GetSubjectId(tokenResponse));
     }
 
     [Fact(Skip = "Needs configuration change")]
