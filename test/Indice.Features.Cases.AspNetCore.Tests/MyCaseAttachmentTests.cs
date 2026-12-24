@@ -87,7 +87,7 @@ public class MyCaseAttachmentTests
             });
         }).StartAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Guid attachmentId;
+        Guid attachmentId, fileGuid;
         Guid otherAttachmentId;
         using (var scope = host.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
@@ -124,6 +124,7 @@ public class MyCaseAttachmentTests
             }
             var otherAttachment = new DbAttachment(otherCaseId) { Name = "other.txt", FileExtension = ".txt", ContentType = "text/plain", Data = content };
             attachmentId = attachment.Id;
+            fileGuid = attachment.Guid;
             otherAttachmentId = otherAttachment.Id;
             version.Data = System.Text.Json.Nodes.JsonNode.Parse($"{{\"document\":\"{attachment.Id}\"}}");
             db.Attachments.AddRange(attachment, otherAttachment);
@@ -136,7 +137,7 @@ public class MyCaseAttachmentTests
         foreach (var status in new[] { AttachmentScanStatus.Pending, AttachmentScanStatus.Unsafe, AttachmentScanStatus.ScanFailed }) {
             using (var scope = host.Services.CreateScope()) {
                 var scanner = scope.ServiceProvider.GetRequiredService<ICaseAttachmentScanService>();
-                Assert.True(await scanner.SetStatus(attachmentId, status, "scanner"));
+                Assert.True(await scanner.SetStatus(fileGuid, status, "scanner"));
                 var admin = scope.ServiceProvider.GetRequiredService<IAdminCaseService>();
                 var adminCase = await admin.GetCaseById(caseId, fetchPublicData: false, includeAttachmentData: true);
                 var adminAttachment = Assert.Single(adminCase!.Attachments);
@@ -180,12 +181,12 @@ public class MyCaseAttachmentTests
         }
         using (var scope = host.Services.CreateScope()) {
             var scanner = scope.ServiceProvider.GetRequiredService<ICaseAttachmentScanService>();
-            Assert.True(await scanner.SetStatus(attachmentId, AttachmentScanStatus.Safe, "scanner", "clean"));
+            Assert.True(await scanner.SetStatus(fileGuid, AttachmentScanStatus.Safe, "scanner", "clean"));
             // A report that repeats the status is recorded too: the attachment keeps the description of the latest one.
-            Assert.True(await scanner.SetStatus(attachmentId, AttachmentScanStatus.Safe, "scanner", "clean again"));
+            Assert.True(await scanner.SetStatus(fileGuid, AttachmentScanStatus.Safe, "scanner", "clean again"));
             Assert.False(await scanner.SetStatus(Guid.NewGuid(), AttachmentScanStatus.Safe, "scanner"));
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => scanner.SetStatus(attachmentId, (AttachmentScanStatus)999, "scanner"));
-            await Assert.ThrowsAsync<ArgumentException>(() => scanner.SetStatus(attachmentId, AttachmentScanStatus.Safe, " "));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => scanner.SetStatus(fileGuid, (AttachmentScanStatus)999, "scanner"));
+            await Assert.ThrowsAsync<ArgumentException>(() => scanner.SetStatus(fileGuid, AttachmentScanStatus.Safe, " "));
             var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
             var scanned = await db.Attachments.SingleAsync(x => x.Id == attachmentId, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("clean again", scanned.ScanDescription);

@@ -103,6 +103,7 @@ internal abstract class BaseCaseMessageService
             await _platformEventService.Publish(new CaseAttachmentAddedEvent {
                 CaseId = caseId,
                 AttachmentId = newAttachment.Id,
+                FileGuid = newAttachment.Guid,
                 FileName = newAttachment.Name,
                 ContentType = newAttachment.ContentType,
                 ContentLength = newAttachment.ContentLength,

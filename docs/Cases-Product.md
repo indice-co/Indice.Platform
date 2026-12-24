@@ -377,8 +377,9 @@ app.MapCases();           // my + manage + workflow-integration + translation en
   the co-owner events (`CaseCoOwnerAddedEvent`, `CaseCoOwnerRemovedEvent`, `CaseCoOwnerPermissionChangedEvent`) **(next release)**;
   subscribe with `AddCaseEventHandler<TEvent, THandler>()`.
 - **Scanner integration** **(next release)** — a scanner reports the status of an attachment with
-  `PUT attachments/{attachmentId}/scan-status`, as a system client with the `cases:scan` scope, or from code with
-  `ICaseAttachmentScanService.SetStatus`, for example in a handler of the `CaseAttachmentAddedEvent`.
+  `PUT attachments/{fileGuid}/scan-status`, as a system client with the `cases:scan` scope, or from code with
+  `ICaseAttachmentScanService.SetStatus`, for example in a handler of the `CaseAttachmentAddedEvent`. The key is the guid of the
+  file, the name it is stored with, which is also the `FileGuid` of the event; it is not the attachment id.
 - **Workflow integration API** — `manage/workflow-integration/*`: get a case, patch data (merge or JSON Patch) and metadata,
   attach files, add or roll back approvals, assign, send messages, publish data, list subscribers.
 - **`ICasesManager`** — the workflow-side client of that API, for your own activities.

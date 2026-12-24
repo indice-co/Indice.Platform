@@ -104,6 +104,7 @@ public class AttachmentScanningTests
         await events.Received(1).Publish(Arg.Is<IPlatformEvent>(e => e is CaseAttachmentAddedEvent &&
             ((CaseAttachmentAddedEvent)e).CaseId == caseId &&
             ((CaseAttachmentAddedEvent)e).AttachmentId == attachment.Id &&
+            ((CaseAttachmentAddedEvent)e).FileGuid == attachment.Guid &&
             ((CaseAttachmentAddedEvent)e).FileName == "document.txt" &&
             ((CaseAttachmentAddedEvent)e).ContentType == "text/plain" &&
             ((CaseAttachmentAddedEvent)e).ContentLength == Content.Length &&
@@ -169,12 +170,15 @@ public class AttachmentScanningTests
     public async Task Scan_status_endpoint_is_for_system_clients_with_the_scan_scope() {
         var events = Substitute.For<IPlatformEventService>();
         using var host = await CreateHost(events);
-        Guid caseId, attachmentId;
+        Guid caseId, attachmentId, fileGuid;
         using (var scope = host.Services.CreateScope()) {
-            (caseId, attachmentId) = await SeedCase(scope.ServiceProvider.GetRequiredService<CasesDbContext>(), draft: false, AttachmentScanStatus.Pending);
+            var db = scope.ServiceProvider.GetRequiredService<CasesDbContext>();
+            (caseId, attachmentId) = await SeedCase(db, draft: false, AttachmentScanStatus.Pending);
+            fileGuid = await db.Attachments.Where(x => x.Id == attachmentId).Select(x => x.Guid).SingleAsync(TestContext.Current.CancellationToken);
         }
         using var client = host.GetTestClient();
-        var url = $"/attachments/{attachmentId}/scan-status";
+        // The scanner knows the file by the name it is stored with: the guid without dashes.
+        var url = $"/attachments/{fileGuid:N}/scan-status";
         var unsafeResult = new { status = "Unsafe", description = "Eicar-Test-Signature" };
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await Put(client, url, unsafeResult, clientId: null)).StatusCode);
@@ -182,6 +186,8 @@ public class AttachmentScanningTests
         Assert.Equal(HttpStatusCode.Forbidden, (await Put(client, url, unsafeResult, system: false)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Put(client, url, new { status = 999 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Put(client, $"/attachments/{Guid.NewGuid()}/scan-status", unsafeResult)).StatusCode);
+        // The attachment identifier is not the key.
+        Assert.Equal(HttpStatusCode.NotFound, (await Put(client, $"/attachments/{attachmentId}/scan-status", unsafeResult)).StatusCode);
         using (var scope = host.Services.CreateScope()) {
             var untouched = await scope.ServiceProvider.GetRequiredService<CasesDbContext>().Attachments.AsNoTracking().SingleAsync(x => x.Id == attachmentId, TestContext.Current.CancellationToken);
             Assert.Equal(AttachmentScanStatus.Pending, untouched.ScanStatus);
@@ -198,6 +204,7 @@ public class AttachmentScanningTests
         await events.Received(1).Publish(Arg.Is<IPlatformEvent>(e => e is CaseAttachmentScannedEvent &&
             ((CaseAttachmentScannedEvent)e).CaseId == caseId &&
             ((CaseAttachmentScannedEvent)e).AttachmentId == attachmentId &&
+            ((CaseAttachmentScannedEvent)e).FileGuid == fileGuid &&
             ((CaseAttachmentScannedEvent)e).Status == AttachmentScanStatus.Unsafe &&
             ((CaseAttachmentScannedEvent)e).ScannerId == "scanner"));
 
