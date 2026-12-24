@@ -35,6 +35,9 @@ internal class SignInLogHandlers
             SignInType = filter.SignInType,
             Subject = currentUser.FindSubjectId()
         });
+        foreach (var logEntry in signInLogs.Items) {
+            logEntry.SanitizeForSubject();
+        }
         return TypedResults.Ok(signInLogs);
     }
 

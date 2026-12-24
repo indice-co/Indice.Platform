@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 #if NET9_0_OR_GREATER
 using Duende.IdentityServer;
@@ -101,6 +102,11 @@ internal class DeviceAuthenticationExtensionGrantValidator(
         }
         // If code is present we are heading towards fingerprint login.
         if (hasCode) {
+            // The device must have a public key on record. Only the registration endpoints store one, and they require an access token and an OTP.
+            if (!device.SupportsFingerprintLogin) {
+                context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, "Device cannot perform fingerprint login.");
+                return;
+            }
             // Retrieve authorization code from the store.
             var authorizationCode = await CodeChallengeStore.GetDeviceAuthenticationCode(code!);
             if (authorizationCode == null) {
@@ -121,25 +127,30 @@ internal class DeviceAuthenticationExtensionGrantValidator(
             }
             // Validate authorization code against code verifier given by the client.
             var codeVerifier = parameters.Get(RegistrationRequestParameters.CodeVerifier)!;
-            var authorizationCodeValidationResult = await ValidateAuthorizationCode(code!, authorizationCode, codeVerifier, registrationId, context.Request.Client);
+            var authorizationCodeValidationResult = await ValidateAuthorizationCode(code!, authorizationCode, codeVerifier, device, context.Request.Client);
             if (authorizationCodeValidationResult.IsError) {
                 context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, authorizationCodeValidationResult.ErrorDescription);
                 return;
             }
-            // Validate given public key against signature for fingerprint.
-            var publicKey = parameters.Get(RegistrationRequestParameters.PublicKey)!;
+            // Validate the signature against the public key that is stored for the device.
+            // A 'public_key' sent in the request is ignored: the caller controls it, so it proves nothing about the registered device.
+            // The stored key changes only through the registration endpoints.
             var codeSignature = parameters.Get(RegistrationRequestParameters.CodeSignature)!;
-            var publicKeyValidationResult = ValidateSignature(publicKey, code!, codeSignature);
-            if (publicKeyValidationResult.IsError) {
-                context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, publicKeyValidationResult.ErrorDescription);
+            var signatureValidationResult = ValidateSignatureWithRegisteredKey(device.PublicKey!, code!, codeSignature);
+            if (signatureValidationResult.IsError) {
+                context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, signatureValidationResult.ErrorDescription);
                 return;
             }
-            await UserDeviceStore.UpdatePublicKey(device, publicKey);
-            // Grant access token.
-            context.Result = new GrantValidationResult(authorizationCode.Subject.GetSubjectId(), GrantType, claims: claims);
+            // Grant access token to the owner of the device.
+            context.Result = new GrantValidationResult(device.UserId, GrantType, claims: claims);
         }
         // If pin is present we are heading towards a 4-Pin login.
         if (hasPin) {
+            // A device without a pin on record fails like a wrong pin, instead of throwing on the missing hash.
+            if (!device.SupportsPinLogin) {
+                context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, "Wrong pin.");
+                return;
+            }
             var result = DevicePasswordHasher.VerifyHashedPassword(device, device.Password!, pin!);
             if (result == PasswordVerificationResult.Failed) {
                 context.Result = new GrantValidationResult(TokenRequestErrors.InvalidGrant, "Wrong pin.");
@@ -173,13 +184,28 @@ internal class DeviceAuthenticationExtensionGrantValidator(
         subjectId: user.Id
     ));
 
-    private async Task<ValidationResult> ValidateAuthorizationCode(string code, DeviceAuthenticationCode authorizationCode, string codeVerifier, Guid registrationId, Client client) {
+    /// <summary>Verifies the signature of the code with the public key stored for the device. Malformed input fails the validation with a description, instead of throwing.</summary>
+    private static ValidationResult ValidateSignatureWithRegisteredKey(string registeredPublicKey, string code, string signature) {
+        try {
+            return ValidateSignature(registeredPublicKey, code, signature);
+        } catch (Exception exception) when (exception is FormatException or CryptographicException or ArgumentException) {
+            return Invalid("Code challenge does not match against security key.");
+        }
+    }
+
+    private async Task<ValidationResult> ValidateAuthorizationCode(string code, DeviceAuthenticationCode authorizationCode, string codeVerifier, UserDevice device, Client client) {
         // Validate that the current client is not trying to use an authorization code of a different client.
         if (authorizationCode.ClientId != client.ClientId) {
             return Invalid("Authorization code is invalid.");
         }
         // Validate that the current device is not trying to use an authorization code of a different device.
-        if (Guid.Parse(authorizationCode.DeviceId!) != registrationId) {
+        // Codes issued by the registration endpoints share this store and carry a free text device id, so parse defensively.
+        if (!Guid.TryParse(authorizationCode.DeviceId, out var codeRegistrationId) || codeRegistrationId != device.Id) {
+            return Invalid("Authorization code is invalid.");
+        }
+        // Validate that the code was issued for the owner of the device.
+        var codeSubjectId = authorizationCode.Subject?.FindFirst(BasicClaimTypes.Subject)?.Value;
+        if (!string.Equals(codeSubjectId, device.UserId, StringComparison.OrdinalIgnoreCase)) {
             return Invalid("Authorization code is invalid.");
         }
         // Remove authorization code.
