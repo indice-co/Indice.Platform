@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `DeviceUpdateReason.Reregistration`. When a device that is already registered completes `/my/devices/register/complete`
+  again, a `DeviceUpdatedEvent` with this reason is now published. Before, the pin or the public key of the device changed
+  without an event. The activity log records it as "Device re-registered" with high severity. Existing handlers of
+  `DeviceUpdatedEvent` now also run for a re-registration.
+
 ### Security
 - The `device_authentication` grant now verifies the fingerprint signature (`code_signature`) with the public key that is stored
   for the device. Before, it verified the signature with the `public_key` sent in the token request and then stored that key

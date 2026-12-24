@@ -24,6 +24,7 @@ using IdentityServer4.Services;
 using Indice.Features.Identity.Core.TokenCreation;
 using IdentityServer4.Events;
 #endif
+using Indice.Events;
 using Indice.Features.Identity.Core.Events;
 using Indice.Features.Identity.Core;
 using Indice.Features.Identity.Core.Data;
@@ -224,6 +225,7 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
     private string _identityDatabaseName = $"IdentityDb.Test_{Environment.Version.Major}_{Guid.NewGuid()}";
     private string _signInLogDatabaseName = $"SignInLogDb.Test_{Environment.Version.Major}_{Guid.NewGuid()}";
     private readonly List<Event> _raisedEvents = [];
+    private readonly List<DeviceUpdatedEvent> _deviceUpdatedEvents = [];
 
     public CustomGrantsIntegrationTests(ITestOutputHelper output) {
         _output = output;
@@ -286,6 +288,8 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
                 var inner = (IEventSink)ActivatorUtilities.CreateInstance(sp, sinkDescriptor.ImplementationType!);
                 return new CompositeEventSink(inner, _raisedEvents);
             }, sinkDescriptor.Lifetime));
+            services.AddSingleton(_deviceUpdatedEvents);
+            services.AddPlatformEventHandler<DeviceUpdatedEvent, RecordingDeviceUpdatedEventHandler>();
             services.AddTransient<ITokenResponseGenerator, ExtendedTokenResponseGenerator>();
 #if !NET9_0_OR_GREATER
             services.AddTransient<ITokenCreationService, ExtendedTokenCreationService>();
@@ -344,6 +348,32 @@ public class CustomGrantsIntegrationTests : IAsyncLifetime
 
     [Fact]
     public Task Can_Register_Device_Using_Fingerprint_When_Already_Supports_Pin_Test() => RegisterDeviceUsingFingerprintWhenAlreadySupportsPin();
+
+    [Theory]
+    [InlineData("pin", "pin")]
+    [InlineData("pin", "fingerprint")]
+    [InlineData("fingerprint", "pin")]
+    [InlineData("fingerprint", "fingerprint")]
+    public async Task Registering_An_Existing_Device_Again_Publishes_DeviceUpdatedEvent(string firstMode, string secondMode) {
+        var deviceId = Guid.NewGuid().ToString();
+        var tokenResponse = await LoginWithPasswordGrant(userName: "someone@indice.gr", password: "xxxxxxx");
+
+        async Task Register(string mode) {
+            var codeVerifier = GenerateCodeVerifier();
+            var challenge = await InitiateDeviceRegistration(tokenResponse.AccessToken!, codeVerifier, deviceId, mode);
+            var response = await CompleteDeviceRegistration(tokenResponse.AccessToken!, codeVerifier, deviceId, challenge, mode);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        // The first registration creates the device, so it is not an update.
+        await Register(firstMode);
+        Assert.Empty(_deviceUpdatedEvents);
+        await Register(secondMode);
+        var @event = Assert.Single(_deviceUpdatedEvents);
+        Assert.Equal(DeviceUpdateReason.Reregistration, @event.Reason);
+        Assert.Equal(deviceId, @event.Device.DeviceId);
+        Assert.Equal(TestUser.Id, @event.User.Id);
+    }
 
     #region Session Id Tests
 
@@ -1432,6 +1462,14 @@ private static void AssertSidClaimExists(TokenResponse tokenResponse) {
         public Guid RegistrationId { get; set; }
     }
     
+    private sealed class RecordingDeviceUpdatedEventHandler(List<DeviceUpdatedEvent> captured) : IPlatformEventHandler<DeviceUpdatedEvent>
+    {
+        public Task Handle(DeviceUpdatedEvent @event, PlatformEventArgs args) {
+            captured.Add(@event);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class CompositeEventSink(IEventSink inner, List<Event> captured) : IEventSink
     {
         public async Task PersistAsync(Event @event) {

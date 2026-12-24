@@ -1,7 +1,10 @@
-﻿using Indice.Features.Identity.Core.Data.Models;
+﻿using Indice.Events;
+using Indice.Features.Identity.Core.Data.Models;
 using Indice.Features.Identity.Core.DeviceAuthentication.Services;
 using Indice.Features.Identity.Core.DeviceAuthentication.Stores;
 using Indice.Features.Identity.Core.DeviceAuthentication.Validation;
+using Indice.Features.Identity.Core.Events;
+using Indice.Features.Identity.Core.Events.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 
@@ -12,11 +15,13 @@ internal class CompleteRegistrationResponseGenerator : IResponseGenerator<Comple
     public CompleteRegistrationResponseGenerator(
         IDevicePasswordHasher devicePasswordHasher,
         IUserDeviceStore userDeviceStore,
-        ExtendedUserManager<User> userManager
+        ExtendedUserManager<User> userManager,
+        IPlatformEventService eventService
     ) {
         UserDeviceStore = userDeviceStore ?? throw new ArgumentNullException(nameof(userDeviceStore));
         UserManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
         DevicePasswordHasher = devicePasswordHasher ?? throw new ArgumentNullException(nameof(devicePasswordHasher));
+        EventService = eventService ?? throw new ArgumentNullException(nameof(eventService));
     }
 
     /// <summary>
@@ -26,6 +31,7 @@ internal class CompleteRegistrationResponseGenerator : IResponseGenerator<Comple
     public IUserDeviceStore UserDeviceStore { get; }
     public ExtendedUserManager<User> UserManager { get; }
     public IDevicePasswordHasher DevicePasswordHasher { get; }
+    public IPlatformEventService EventService { get; }
 
     public async Task<CompleteRegistrationResponse> Generate(CompleteRegistrationRequestValidationResult validationResult) {
         var device = validationResult.Device ?? new UserDevice(Guid.NewGuid()) {
@@ -59,6 +65,9 @@ internal class CompleteRegistrationResponseGenerator : IResponseGenerator<Comple
             case InteractionMode.Fingerprint when validationResult.Device is not null:
                 await UserDeviceStore.UpdatePublicKey(device, validationResult.PublicKey);
                 break;
+        }
+        if (validationResult.Device is not null) {
+            await EventService.Publish(new DeviceUpdatedEvent(UserDeviceEventContext.InitializeFromUserDevice(device), UserEventContext.InitializeFromUser(validationResult.User!)) { Reason = DeviceUpdateReason.Reregistration });
         }
         return new CompleteRegistrationResponse(device.Id, errors);
     }
