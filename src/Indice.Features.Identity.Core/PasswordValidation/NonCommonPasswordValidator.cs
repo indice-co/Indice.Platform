@@ -1,4 +1,5 @@
-﻿using Indice.Features.Identity.Core.Data.Models;
+using System.Collections.Frozen;
+using Indice.Features.Identity.Core.Data.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 
@@ -25,63 +26,60 @@ public class NonCommonPasswordValidator<TUser> : IPasswordValidator<TUser> where
 
     /// <inheritdoc/>
     public async Task<IdentityResult> ValidateAsync(UserManager<TUser> manager, TUser user, string? password) {
-        var result = IdentityResult.Success;
         if (string.IsNullOrWhiteSpace(password) || await IsBlacklistedAsync(password)) {
-            result = IdentityResult.Failed((manager?.ErrorDescriber ?? new ExtendedIdentityErrorDescriber()).PasswordIsCommon());
+            return IdentityResult.Failed((manager?.ErrorDescriber ?? new ExtendedIdentityErrorDescriber()).PasswordIsCommon());
         }
-        return result;
+        return IdentityResult.Success;
     }
 
-    /// <summary>Check all available providers for blacklisted passwords.</summary>
-    /// <param name="password">The given password to check</param>
+    /// <summary>Checks all available providers for blacklisted passwords.</summary>
+    /// <param name="password">The given password.</param>
     /// <param name="cancellationToken">Indicates that the search process should no longer be continued.</param>
-    /// <returns>True if blacklisted otherwise false if all is stellar.</returns>
-    /// <remarks>https://docs.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/async/#await-tasks-efficiently</remarks>
+    /// <returns>True if blacklisted; otherwise false.</returns>
     public async Task<bool> IsBlacklistedAsync(string password, CancellationToken cancellationToken = default) {
-        var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var tasks = _providers.Select(x => x.ContainsAsync(password, linkedTokenSource.Token)).ToList();
         while (tasks.Count > 0 && !linkedTokenSource.IsCancellationRequested) {
             var finishedTask = await Task.WhenAny(tasks);
+            tasks.Remove(finishedTask);
             if (finishedTask.Result) {
                 linkedTokenSource.Cancel();
                 return true;
             }
-            tasks.Remove(finishedTask);
         }
         return false;
     }
 }
 
-/// <summary>Must implement one or more of these in order to enrich the list of available blacklisted passwords.</summary>
+/// <summary>Provides a source of blacklisted passwords.</summary>
 public interface IPasswordBlacklistProvider
 {
-    /// <summary>Checks to see if password is blacklisted.</summary>
-    /// <param name="password">The given password to check</param>
+    /// <summary>Checks whether a password is blacklisted.</summary>
+    /// <param name="password">The given password.</param>
     /// <param name="cancellationToken">Indicates that the search process should no longer be continued.</param>
-    /// <returns>True if blacklisted otherwise false if all is stellar.</returns>
+    /// <returns>True if blacklisted; otherwise false.</returns>
     Task<bool> ContainsAsync(string password, CancellationToken cancellationToken = default);
 }
 
-/// <summary>A provider for <see cref="NonCommonPasswordValidator"/> that contains a hard-coded list of blacklisted passwords that the user cannot use.</summary>
+/// <summary>A provider containing a hard-coded list of common passwords that cannot be used.</summary>
 public class DefaultPasswordBlacklistProvider : IPasswordBlacklistProvider
 {
-    /// <summary>Gets a list containing passwords to blacklist.</summary>
-    protected HashSet<string> Blacklist { get; } = new HashSet<string> {
+    /// <summary>Gets the default list of blacklisted passwords.</summary>
+    protected HashSet<string> Blacklist { get; } = new(StringComparer.Ordinal) {
         "12345", "123456", "123456789", "test1", "password", "12345678", "zinch", "g_czechout", "asdf", "qwerty", "1234567890", "1234567", "Aa123456.", "iloveyou", "1234", "abc123", "111111",
         "123123", "dubsmash", "test", "princess", "qwertyuiop", "sunshine", "BvtTest123", "11111", "letmein", "football", "admin", "welcome", "monkey", "login", "starwars", "dragon", "passw0rd",
         "master", "hello", "freedom", "whatever", "qazwsx", "trustno1", "654321", "jordan23", "harley", "password1", "666666", "!@#$%^&*", "charlie", "aa123456", "donald", "google", "facebook",
-        "pass@123","admin123", "12345678910", "p@ssw0rd", "aa@123456",  "admintelecom", "admin@123", "112233"
+        "pass@123", "admin123", "12345678910", "p@ssw0rd", "aa@123456", "admintelecom", "admin@123", "112233"
     };
 
     /// <inheritdoc/>
     public Task<bool> ContainsAsync(string password, CancellationToken cancellationToken = default) => Task.FromResult(Blacklist.Contains(password));
 }
 
-/// <summary>A provider for <see cref="NonCommonPasswordValidator"/> that gets a list of blacklisted passwords from either 'IdentityOptions:Password:Blacklist' or 'PasswordOptions:Blacklist' option.</summary>
+/// <summary>A provider that gets blacklisted passwords from existing configuration settings.</summary>
 public class ConfigPasswordBlacklistProvider : IPasswordBlacklistProvider
 {
-
-    /// <summary>Gets a list containing passwords to blacklist.</summary>
+    /// <summary>Gets the configured list of blacklisted passwords.</summary>
     protected HashSet<string> Blacklist { get; }
 
     /// <inheritdoc/>
@@ -89,9 +87,24 @@ public class ConfigPasswordBlacklistProvider : IPasswordBlacklistProvider
         var list = configuration.GetSection($"{nameof(IdentityOptions)}:{nameof(IdentityOptions.Password)}:{nameof(Blacklist)}").Get<string[]>() ??
                    configuration.GetSection($"{nameof(PasswordOptions)}").GetValue<string[]>(nameof(Blacklist)) ??
                    [];
-        Blacklist = [.. list];
+        Blacklist = new HashSet<string>(list, StringComparer.Ordinal);
     }
 
     /// <inheritdoc/>
     public Task<bool> ContainsAsync(string password, CancellationToken cancellationToken = default) => Task.FromResult(Blacklist.Contains(password));
+}
+
+/// <summary>Provides additional exact-match blacklisted passwords from local files and blob snapshots.</summary>
+public sealed class FilePasswordBlacklistProvider : IPasswordBlacklistProvider
+{
+    private FrozenSet<string> _blacklist = new HashSet<string>(StringComparer.Ordinal).ToFrozenSet(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    public Task<bool> ContainsAsync(string password, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Volatile.Read(ref _blacklist).Contains(password));
+
+    internal void Update(HashSet<string> blacklist) {
+        ArgumentNullException.ThrowIfNull(blacklist);
+        Volatile.Write(ref _blacklist, blacklist.ToFrozenSet(StringComparer.Ordinal));
+    }
 }

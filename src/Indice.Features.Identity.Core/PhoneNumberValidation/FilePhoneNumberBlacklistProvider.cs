@@ -1,13 +1,12 @@
-﻿using Indice.Globalization;
+using System.Collections.Frozen;
+using Indice.Globalization;
 
 namespace Indice.Features.Identity.Core.PhoneNumberValidation;
 
-/// <summary>
-/// Provides blacklisted phone numbers from the embedded Castle disposable phone number list and optionally from loading additional files.
-/// </summary>
+/// <summary>Provides phone numbers from the embedded blacklist and configured local or blob text files.</summary>
 public sealed class FilePhoneNumberBlacklistProvider : IPhoneNumberBlacklistProvider
 {
-    private HashSet<string> _blacklist = new(StringComparer.Ordinal);
+    private FrozenSet<string> _blacklist = new HashSet<string>(StringComparer.Ordinal).ToFrozenSet(StringComparer.Ordinal);
 
     /// <inheritdoc />
     public bool IsPhoneNumberBlacklisted(string phoneNumber) {
@@ -17,7 +16,7 @@ public sealed class FilePhoneNumberBlacklistProvider : IPhoneNumberBlacklistProv
 
     internal void Update(HashSet<string> blacklist) {
         ArgumentNullException.ThrowIfNull(blacklist);
-        Volatile.Write(ref _blacklist, blacklist);
+        Volatile.Write(ref _blacklist, blacklist.ToFrozenSet(StringComparer.Ordinal));
     }
 
     internal static string? Normalize(string? value) =>

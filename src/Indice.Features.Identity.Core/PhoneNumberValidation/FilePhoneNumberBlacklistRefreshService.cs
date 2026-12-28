@@ -1,70 +1,60 @@
-﻿using Microsoft.Extensions.Hosting;
+using Indice.Features.Identity.Core.Blacklists;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Indice.Features.Identity.Core.PhoneNumberValidation;
 
-/// <summary>
-/// Periodically refreshes the file-based phone number blacklist by loading
-/// the embedded blacklist resource and all matching files from the configured
-/// directory, then publishes the resulting snapshot to the provider.
-/// </summary>
-/// <remarks>
-/// The existing snapshot remains active if a refresh fails. The initial
-/// refresh must succeed before the hosted service starts its refresh loop.
-/// </remarks>
+/// <summary>Refreshes the embedded and external phone number blacklist sources into one snapshot.</summary>
 public sealed class FilePhoneNumberBlacklistRefreshService : BackgroundService
 {
     private const string ResourceName = "Indice.Features.Identity.Core.PhoneNumberValidation.Resources.phones-blacklist.conf";
 
     private readonly PhoneNumberBlacklistOptions _options;
-    private readonly string? _directoryPath = null;
     private readonly FilePhoneNumberBlacklistProvider _provider;
+    private readonly IBlacklistTextFileSource _textFileSource;
     private readonly ILogger<FilePhoneNumberBlacklistRefreshService> _logger;
 
-    /// <summary>
-    /// The constructor of the BackgroundService implementation.
-    /// </summary>
-    /// <param name="options"></param>
-    /// <param name="provider"></param>
-    /// <param name="logger"></param>
+    /// <summary>Creates a refresh service that supports local files and the embedded resource.</summary>
     public FilePhoneNumberBlacklistRefreshService(
         IOptions<PhoneNumberBlacklistOptions> options,
         FilePhoneNumberBlacklistProvider provider,
-        ILogger<FilePhoneNumberBlacklistRefreshService> logger) {
+        ILogger<FilePhoneNumberBlacklistRefreshService> logger)
+        : this(options, provider, logger, new BlacklistTextFileSource(null)) { }
+
+    /// <summary>Creates a refresh service using the configured shared text source.</summary>
+    public FilePhoneNumberBlacklistRefreshService(
+        IOptions<PhoneNumberBlacklistOptions> options,
+        FilePhoneNumberBlacklistProvider provider,
+        ILogger<FilePhoneNumberBlacklistRefreshService> logger,
+        IBlacklistTextFileSource textFileSource) {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
-        if (!string.IsNullOrWhiteSpace(_options.Directory)) {
-            _directoryPath = Path.GetFullPath(_options.Directory);
-        }
-        _provider = provider;
-        _logger = logger;
+        _provider = provider ?? throw new ArgumentNullException(nameof(provider));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _textFileSource = textFileSource ?? throw new ArgumentNullException(nameof(textFileSource));
     }
 
-    /// <summary>
-    /// Loads the initial blacklist before the hosted service starts.
-    /// </summary>
+    /// <inheritdoc />
     public override async Task StartAsync(CancellationToken cancellationToken) {
         try {
             await RefreshAsync(cancellationToken);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             throw;
         } catch (Exception ex) {
-            _logger.LogCritical(ex, "Failed to initialize the file-based phone number blacklist.");
+            _logger.LogCritical(ex, "Failed to initialize the phone number blacklist.");
             throw;
         }
-
         await base.StartAsync(cancellationToken);
     }
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
-        if (_directoryPath is null) {
+        if (string.IsNullOrWhiteSpace(_options.Directory) && _options.BlobStorage is null) {
             return;
         }
 
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_options.RefreshSeconds));
-
         try {
             while (await timer.WaitForNextTickAsync(stoppingToken)) {
                 try {
@@ -72,7 +62,7 @@ public sealed class FilePhoneNumberBlacklistRefreshService : BackgroundService
                 } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
                     break;
                 } catch (Exception ex) {
-                    _logger.LogError(ex, "Failed to refresh the phone number blacklist.");
+                    _logger.LogError(ex, "Failed to refresh the phone number blacklist; the previous snapshot remains active.");
                 }
             }
         } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
@@ -84,91 +74,30 @@ public sealed class FilePhoneNumberBlacklistRefreshService : BackgroundService
         var fileCount = 0;
 
         var assembly = typeof(FilePhoneNumberBlacklistProvider).Assembly;
-
         using (var stream = assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException(
-                $"Embedded resource not found: {ResourceName}"))
+            ?? throw new InvalidOperationException($"Embedded resource not found: {ResourceName}"))
         using (var reader = new StreamReader(stream)) {
-            invalidEntries += await LoadEntriesAsync(
-                reader,
-                blacklist,
-                cancellationToken);
+            invalidEntries += await BlacklistTextLoader.AddEntriesAsync(
+                reader, blacklist, FilePhoneNumberBlacklistProvider.Normalize, supportsComments: true, cancellationToken);
         }
 
-        // Include all configured external blacklist files.
-        if (_directoryPath is not null) {
-            if (!Directory.Exists(_directoryPath)) {
-                throw new DirectoryNotFoundException(
-                    $"Phone number blacklist directory not found: {_directoryPath}");
-            }
-
-            foreach (var filePath in Directory.EnumerateFiles(
-                         _directoryPath,
-                         _options.SearchPattern,
-                         SearchOption.TopDirectoryOnly)) {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                fileCount++;
-
-                invalidEntries += await LoadFileAsync(
-                    filePath,
-                    blacklist,
-                    cancellationToken);
-            }
+        await foreach (var file in _textFileSource.ReadAsync(
+                           _options.Directory,
+                           _options.SearchPattern,
+                           _options.BlobStorage,
+                           cancellationToken).WithCancellation(cancellationToken)) {
+            using var reader = new StreamReader(file.Content);
+            fileCount++;
+            invalidEntries += await BlacklistTextLoader.AddEntriesAsync(
+                reader, blacklist, FilePhoneNumberBlacklistProvider.Normalize, supportsComments: true, cancellationToken);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-
         _provider.Update(blacklist);
-
         _logger.LogInformation(
-            "Phone number blacklist refreshed. " +
-            "External files: {FileCount}, Unique entries: {EntryCount}, Invalid entries: {InvalidCount}.",
+            "Phone number blacklist refreshed. External files: {FileCount}, unique entries: {EntryCount}, invalid entries: {InvalidCount}.",
             fileCount,
             blacklist.Count,
             invalidEntries);
-    }
-
-    private static async Task<int> LoadFileAsync(
-        string filePath,
-        HashSet<string> blacklist,
-        CancellationToken cancellationToken) {
-        using var stream = new FileStream(
-            filePath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read | FileShare.Delete,
-            bufferSize: 64 * 1024,
-            options: FileOptions.Asynchronous | FileOptions.SequentialScan);
-
-        using var reader = new StreamReader(stream);
-
-        return await LoadEntriesAsync(reader, blacklist, cancellationToken);
-    }
-
-    private static async Task<int> LoadEntriesAsync(
-        TextReader reader,
-        HashSet<string> blacklist,
-        CancellationToken cancellationToken) {
-        var invalidEntries = 0;
-
-        while (await reader.ReadLineAsync(cancellationToken) is { } line) {
-            var value = line.Trim();
-
-            if (value.Length == 0) {
-                continue;
-            }
-
-            var normalized = FilePhoneNumberBlacklistProvider.Normalize(value);
-
-            if (normalized is null) {
-                invalidEntries++;
-                continue;
-            }
-
-            blacklist.Add(normalized);
-        }
-
-        return invalidEntries;
     }
 }

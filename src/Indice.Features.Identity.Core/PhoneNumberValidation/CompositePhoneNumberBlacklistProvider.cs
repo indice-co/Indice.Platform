@@ -10,7 +10,7 @@
 /// </param>
 /// <param name="fileProvider">
 /// The provider that checks phone numbers loaded from the embedded resource
-/// and configured blacklist files.
+/// and configured local or Azure Blob Storage files.
 /// </param>
 public sealed class CompositePhoneNumberBlacklistProvider(
     ConfigurationPhoneNumberBlacklistProvider configurationProvider,
