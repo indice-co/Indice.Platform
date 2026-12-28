@@ -19,4 +19,21 @@ public sealed class PhoneNumberBlacklistOptions
     /// Gets or sets a comma-separated list of additional phone numbers to blacklist.
     /// </summary>
     public string? Numbers { get; set; }
+
+    /// <summary>
+    /// Gets or sets the directory containing phone number blacklist files.
+    /// When <see langword="null"/> or empty, only the embedded blacklist is used.
+    /// </summary>
+    public string? DirectoryPath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the search pattern used to identify blacklist files in the configured directory.
+    /// </summary>
+    public string SearchPattern { get; set; } = "*.txt";
+
+    /// <summary>
+    /// Gets or sets the interval, in seconds, between blacklist refreshes.
+    /// Defaults to 3600 seconds (one hour).
+    /// </summary>
+    public int RefreshSeconds { get; set; } = 3600;
 }

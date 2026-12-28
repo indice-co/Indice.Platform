@@ -298,12 +298,12 @@ public static class IdentityBuilderExtensions
     public static IdentityBuilder AddPhoneNumberBlacklistValidator<TUser>(
         this IdentityBuilder builder,
         IConfiguration configuration,
-        Action<PhoneNumberBlacklistOptions>? configureAction = null
-    ) where TUser : User {
+        Action<PhoneNumberBlacklistOptions>? configureAction = null) where TUser : User {
         var settings = new PhoneNumberBlacklistOptions {
             Enabled = configuration.GetIdentityOption<bool?>(
                 PhoneNumberBlacklistOptions.SectionName,
                 nameof(PhoneNumberBlacklistOptions.Enabled)) ?? true,
+
             Numbers = configuration.GetIdentityOption<string?>(
                 PhoneNumberBlacklistOptions.SectionName,
                 nameof(PhoneNumberBlacklistOptions.Numbers))
@@ -311,7 +311,8 @@ public static class IdentityBuilderExtensions
 
         configureAction?.Invoke(settings);
 
-        builder.Services.Configure<PhoneNumberBlacklistOptions>(options => {
+        builder.Services.Configure<PhoneNumberBlacklistOptions>(options =>
+        {
             options.Enabled = settings.Enabled;
             options.Numbers = settings.Numbers;
         });
@@ -320,13 +321,36 @@ public static class IdentityBuilderExtensions
             return builder;
         }
 
-        builder.Services.AddSingleton<
-            IPhoneNumberBlacklistProvider,
-            ConfigurationPhoneNumberBlacklistProvider>();
+        builder.Services
+            .AddOptions<PhoneNumberBlacklistOptions>()
+            .Bind(configuration.GetSection(
+                PhoneNumberBlacklistOptions.SectionName))
+            .Validate(
+                options =>
+                    string.IsNullOrWhiteSpace(options.DirectoryPath) ||
+                    Path.IsPathFullyQualified(options.DirectoryPath),
+                "Blacklist directory path must be absolute.")
+            .Validate(
+                options =>
+                    !string.IsNullOrWhiteSpace(options.SearchPattern) &&
+                    !Path.IsPathRooted(options.SearchPattern) &&
+                    !options.SearchPattern.Contains('/') &&
+                    !options.SearchPattern.Contains('\\'),
+                "Invalid blacklist file search pattern.")
+            .Validate(
+                options =>
+                    options.RefreshSeconds >= 5,
+                "Refresh interval must be at least 5 seconds.")
+            .ValidateOnStart();
+
+        builder.Services.AddSingleton<ConfigurationPhoneNumberBlacklistProvider>();
+        builder.Services.AddSingleton<FilePhoneNumberBlacklistProvider>();
 
         builder.Services.AddSingleton<
             IPhoneNumberBlacklistProvider,
-            FilePhoneNumberBlacklistProvider>();
+            CompositePhoneNumberBlacklistProvider>();
+
+        builder.Services.AddHostedService<FilePhoneNumberBlacklistRefreshService>();
 
         builder.AddUserValidator<PhoneNumberBlacklistValidator<TUser>>();
 
