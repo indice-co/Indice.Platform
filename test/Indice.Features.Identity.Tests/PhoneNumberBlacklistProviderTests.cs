@@ -415,7 +415,7 @@ public sealed class PhoneNumberBlacklistProviderTests
                 services.AddSingleton(provider);
 
                 services.Configure<PhoneNumberBlacklistOptions>(options => {
-                    options.DirectoryPath = directoryPath;
+                    options.Directory = directoryPath;
                     options.SearchPattern = "*.conf";
                     options.RefreshSeconds = 5;
                 });
@@ -428,7 +428,7 @@ public sealed class PhoneNumberBlacklistProviderTests
     private static IConfiguration CreateConfiguration(string directoryPath) {
         return new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> {
-                [$"{PhoneNumberBlacklistOptions.SectionName}:DirectoryPath"] =
+                [$"{PhoneNumberBlacklistOptions.SectionName}:Directory"] =
                     directoryPath,
 
                 [$"{PhoneNumberBlacklistOptions.SectionName}:SearchPattern"] =

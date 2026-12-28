@@ -24,7 +24,7 @@ public sealed class PhoneNumberBlacklistOptions
     /// Gets or sets the directory containing phone number blacklist files.
     /// When <see langword="null"/> or empty, only the embedded blacklist is used.
     /// </summary>
-    public string? DirectoryPath { get; set; } = string.Empty;
+    public string? Directory { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the search pattern used to identify blacklist files in the configured directory.

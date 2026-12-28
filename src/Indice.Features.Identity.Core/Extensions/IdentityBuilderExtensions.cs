@@ -327,8 +327,8 @@ public static class IdentityBuilderExtensions
                 PhoneNumberBlacklistOptions.SectionName))
             .Validate(
                 options =>
-                    string.IsNullOrWhiteSpace(options.DirectoryPath) ||
-                    Path.IsPathFullyQualified(options.DirectoryPath),
+                    string.IsNullOrWhiteSpace(options.Directory) ||
+                    Path.IsPathFullyQualified(options.Directory),
                 "Blacklist directory path must be absolute.")
             .Validate(
                 options =>

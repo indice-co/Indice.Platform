@@ -34,8 +34,8 @@ public sealed class FilePhoneNumberBlacklistRefreshService : BackgroundService
         ILogger<FilePhoneNumberBlacklistRefreshService> logger) {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
-        if (!string.IsNullOrWhiteSpace(_options.DirectoryPath)) {
-            _directoryPath = Path.GetFullPath(_options.DirectoryPath);
+        if (!string.IsNullOrWhiteSpace(_options.Directory)) {
+            _directoryPath = Path.GetFullPath(_options.Directory);
         }
         _provider = provider;
         _logger = logger;
