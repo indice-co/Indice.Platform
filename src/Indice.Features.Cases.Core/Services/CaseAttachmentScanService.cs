@@ -24,7 +24,7 @@ internal class CaseAttachmentScanService(CasesDbContext db, IPlatformEventServic
         await db.SaveChangesAsync();
         logger.LogInformation("Attachment {AttachmentId} scan status set from {PreviousStatus} to {Status} by {ScannerId}: {Description}", attachment.Id, previousStatus, status, scannerId, description);
         await events.Publish(new CaseAttachmentScannedEvent {
-            CaseId = attachment.CaseId, AttachmentId = attachment.Id, FileGuid = fileGuid, PreviousStatus = previousStatus,
+            CaseId = attachment.CaseId, AttachmentId = attachment.Id, PreviousStatus = previousStatus,
             Status = status, Description = description, ScannerId = scannerId, ScannedAt = scannedAt
         });
         return true;

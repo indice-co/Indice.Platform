@@ -227,7 +227,7 @@ CREATE TABLE "case"."CaseSubscription" (
   - `CaseAttachmentAddedEvent` is published after a new attachment is stored, whether scanning is enabled or not. It carries the ids of
     the case and the attachment, the file guid, the file name, the content type and the size, not the content.
   - `CaseAttachmentScannedEvent` is published every time a scanner reports the status of an attachment, also when the status is the same
-    as before. It carries the ids of the case and the attachment, the file guid, the previous and reported status, the description
+    as before. It carries the ids of the case and the attachment, the previous and reported status, the description
     and the scanner (the client id of the caller, or the scanner id given to `SetStatus`). The report is also logged. The attachment keeps the time and description of the latest report.
 - The scan status is returned with the attachments of a case (`scanStatus`), with the attachment of a comment in both timelines (`scanStatus`),
   and with its description in the back-office attachment list (`scanDescription`).

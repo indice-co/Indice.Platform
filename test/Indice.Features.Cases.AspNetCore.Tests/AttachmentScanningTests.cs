@@ -204,7 +204,6 @@ public class AttachmentScanningTests
         await events.Received(1).Publish(Arg.Is<IPlatformEvent>(e => e is CaseAttachmentScannedEvent &&
             ((CaseAttachmentScannedEvent)e).CaseId == caseId &&
             ((CaseAttachmentScannedEvent)e).AttachmentId == attachmentId &&
-            ((CaseAttachmentScannedEvent)e).FileGuid == fileGuid &&
             ((CaseAttachmentScannedEvent)e).Status == AttachmentScanStatus.Unsafe &&
             ((CaseAttachmentScannedEvent)e).ScannerId == "scanner"));
 
