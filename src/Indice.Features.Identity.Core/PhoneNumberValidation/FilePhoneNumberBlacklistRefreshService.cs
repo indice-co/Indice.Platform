@@ -65,7 +65,9 @@ public sealed class FilePhoneNumberBlacklistRefreshService : BackgroundService
                     _logger.LogError(ex, "Failed to refresh the phone number blacklist; the previous snapshot remains active.");
                 }
             }
-        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+            _logger.LogDebug("Phone number blacklist refresh loop canceled.");
+        }
     }
 
     private async Task RefreshAsync(CancellationToken cancellationToken) {
