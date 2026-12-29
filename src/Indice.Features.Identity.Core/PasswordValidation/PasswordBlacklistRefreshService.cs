@@ -54,7 +54,11 @@ public sealed class PasswordBlacklistRefreshService : BackgroundService
                     await RefreshAsync(stoppingToken);
                 } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
                     break;
-                } catch (Exception ex) {
+                } catch (IOException ex) {
+                    _logger.LogError(
+                        "Failed to refresh the password blacklist; the previous snapshot remains active. Failure type: {FailureType}.",
+                        ex.GetType().Name);
+                } catch (UnauthorizedAccessException ex) {
                     _logger.LogError(
                         "Failed to refresh the password blacklist; the previous snapshot remains active. Failure type: {FailureType}.",
                         ex.GetType().Name);
