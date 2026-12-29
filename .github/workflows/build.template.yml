@@ -6,12 +6,17 @@ on:
       NUGET_AUTH_TOKEN:
         required: true
 
-permissions:  
+permissions:
   contents: read
 
 jobs:
   run-build:
     runs-on: windows-2025
+
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+
     steps:
 
     - name: Harden Runner
@@ -22,7 +27,7 @@ jobs:
     - name: Checkout Repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    # Boot LocalDB in the background while restore/build run, so the first SQL tests don't time out on a cold instance.
+    # Start LocalDB while restore and compilation run.
     - name: Start LocalDB
       shell: pwsh
       run: Start-Process -FilePath sqllocaldb -ArgumentList 'start', 'MSSQLLocalDB' -WindowStyle Hidden
@@ -49,7 +54,7 @@ jobs:
         if (!(Test-Path -Path ".\.nuget\packages" )) {
           New-Item -ItemType "directory" -Path ".\.nuget\packages"
         }
-                
+
     - name: dotnet restore
       shell: pwsh
       run: dotnet restore Indice.Platform.slnx
@@ -58,11 +63,11 @@ jobs:
       shell: pwsh
       env:
         NPM_CONFIG_FETCH_RETRIES: 5
-      run: dotnet build Indice.Platform.Ecmascript.slnf --no-restore --configuration Release
+      run: dotnet build Indice.Platform.Ecmascript.slnf --no-restore --configuration Release -m
 
     - name: dotnet build
       shell: pwsh
-      run: dotnet build Indice.Platform.slnf --no-restore --configuration Release
+      run: dotnet build Indice.Platform.slnf --no-restore --configuration Release -m
 
     - name: Wait for LocalDB
       shell: powershell
@@ -70,13 +75,19 @@ jobs:
 
     - name: dotnet test
       shell: pwsh
-      run: dotnet test Indice.Platform.slnf --no-build --configuration Release --report-trx --results-directory "${{ github.workspace }}/TestResults"
-    
+      run: >
+        dotnet test Indice.Platform.slnf
+        --configuration Release
+        --no-build
+        --no-restore
+        --report-trx
+        --results-directory "$env:GITHUB_WORKSPACE/TestResults"
+
     - name: Test Reporter
       uses: dorny/test-reporter@a43b3a5f7366b97d083190328d2c652e1a8b6aa2 # v3.0.0
       if: always()
       with:
         name: DotNET Tests
-        path: "TestResults/*.trx"                            
+        path: "TestResults/*.trx"
         reporter: dotnet-trx
         fail-on-error: true

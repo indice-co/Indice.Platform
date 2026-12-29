@@ -1,4 +1,6 @@
 ﻿using System.Net.Mail;
+using System.Collections.Frozen;
+using Indice.Features.Identity.Core.Blacklists;
 using Indice.Features.Identity.Core.Configuration;
 using Indice.Features.Identity.Core.Data.Models;
 using Microsoft.AspNetCore.Identity;
@@ -121,22 +123,24 @@ public class ConfigEmailDomainBlacklistProvider : IEmailDomainBlacklistProvider
     public ConfigEmailDomainBlacklistProvider(IOptions<EmailBlacklistOptions> options) {
         var list = options.Value.Domains?
             .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(x => x.Trim())
+            .Select(FileEmailDomainBlacklistProvider.Normalize)
+            .Where(x => x is not null)
+            .Cast<string>()
             .Where(x => !string.IsNullOrEmpty(x))
             ?? Array.Empty<string>();
         _blacklist = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
     }
     /// <inheritdoc/>
     public Task<bool> IsDomainBlacklistedAsync(string domain, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_blacklist.Contains(domain));
+        Task.FromResult(_blacklist.Contains(FileEmailDomainBlacklistProvider.Normalize(domain) ?? string.Empty));
 }
 
 /// <summary>
-/// A provider that loads blacklisted email domains from the EmailValidation/email_blocklist.conf file.
+/// A provider that loads embedded email domains and refreshes optional local or blob blacklist files.
 /// </summary>
 public class FileEmailDomainBlacklistProvider : IEmailDomainBlacklistProvider
 {
-    private readonly HashSet<string> _blacklist;
+    private FrozenSet<string> _blacklist = new HashSet<string>(StringComparer.OrdinalIgnoreCase).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// Initializes a new instance of the <see cref="FileEmailDomainBlacklistProvider"/> class using the specified blacklist file.    
     /// </summary>
@@ -150,12 +154,28 @@ public class FileEmailDomainBlacklistProvider : IEmailDomainBlacklistProvider
         }
 
         using var reader = new StreamReader(stream);
-        _blacklist = [.. reader.ReadToEnd()
-            .Split('\n')
-            .Where(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("#"))
-            .Select(x => x.Trim().ToLowerInvariant())];
+        var blacklist = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (reader.ReadLine() is { } line) {
+            if (line.TrimStart().StartsWith('#')) {
+                continue;
+            }
+            var normalized = Normalize(line);
+            if (normalized is not null) {
+                blacklist.Add(normalized);
+            }
+        }
+        Update(blacklist);
     }
+
+    internal void Update(HashSet<string> blacklist) {
+        ArgumentNullException.ThrowIfNull(blacklist);
+        Volatile.Write(ref _blacklist, blacklist.ToFrozenSet(StringComparer.OrdinalIgnoreCase));
+    }
+
+    internal static string? Normalize(string? domain) =>
+        string.IsNullOrWhiteSpace(domain) ? null : domain.Trim().ToLowerInvariant();
+
     /// <inheritdoc/>
     public Task<bool> IsDomainBlacklistedAsync(string domain, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_blacklist.Contains(domain));
+        Task.FromResult(Volatile.Read(ref _blacklist).Contains(Normalize(domain) ?? string.Empty));
 }

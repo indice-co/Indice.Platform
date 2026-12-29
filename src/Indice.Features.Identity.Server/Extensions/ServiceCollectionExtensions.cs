@@ -114,7 +114,7 @@ public static class IdentityServerEndpointServiceCollectionExtensions
                        .AddEntityFrameworkStores<ExtendedIdentityDbContext<User, Role>>()
                        .AddExtendedUserManager()
                        .AddExtendedSignInManager<User>()
-                       .AddDefaultPasswordValidators()
+                       .AddDefaultPasswordValidators(configuration)
                        .AddEmailDomainBlacklistValidator(configuration)
                        .AddPhoneNumberBlacklistValidator(configuration)
                        .AddClaimsPrincipalFactory<ExtendedUserClaimsPrincipalFactory<User, Role>>()

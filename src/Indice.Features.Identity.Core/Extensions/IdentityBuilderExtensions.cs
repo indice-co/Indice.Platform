@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using Indice.Features.Identity.Core;
+using Indice.Features.Identity.Core.Blacklists;
 using Indice.Features.Identity.Core.Configuration;
 using Indice.Features.Identity.Core.Data;
 using Indice.Features.Identity.Core.Data.Models;
@@ -15,6 +16,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Indice.Services;
 
 
 #if NET9_0_OR_GREATER
@@ -223,11 +226,16 @@ public static class IdentityBuilderExtensions
     /// <typeparam name="TUser">The type of the <see cref="IdentityUser"/>.</typeparam>
     /// <param name="builder">Helper functions for configuring identity services.</param>
     /// <returns>The <see cref="IdentityBuilder"/>.</returns>
-    public static IdentityBuilder AddNonCommonPasswordValidator<TUser>(this IdentityBuilder builder) where TUser : User {
-        builder.Services.AddSingleton<IPasswordBlacklistProvider, DefaultPasswordBlacklistProvider>();
-        builder.Services.AddSingleton<IPasswordBlacklistProvider, ConfigPasswordBlacklistProvider>();
-        builder.AddPasswordValidator<NonCommonPasswordValidator<TUser>>();
-        return builder;
+    public static IdentityBuilder AddNonCommonPasswordValidator<TUser>(this IdentityBuilder builder) where TUser : User =>
+        AddNonCommonPasswordValidatorCore<TUser>(builder, null, null);
+
+    /// <summary>Registers password blacklist validation and binds optional local-file and blob sources.</summary>
+    public static IdentityBuilder AddNonCommonPasswordValidator<TUser>(
+        this IdentityBuilder builder,
+        IConfiguration configuration,
+        Action<PasswordBlacklistOptions>? configureAction = null) where TUser : User {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return AddNonCommonPasswordValidatorCore<TUser>(builder, configuration, configureAction);
     }
 
     /// <summary>
@@ -238,11 +246,30 @@ public static class IdentityBuilderExtensions
     /// <returns>The <see cref="IdentityBuilder"/>.</returns>
     public static IdentityBuilder AddNonCommonPasswordValidator(this IdentityBuilder builder) => builder.AddNonCommonPasswordValidator<User>();
 
+    /// <summary>Registers password blacklist validation for <see cref="User"/> and binds optional external sources.</summary>
+    public static IdentityBuilder AddNonCommonPasswordValidator(
+        this IdentityBuilder builder,
+        IConfiguration configuration,
+        Action<PasswordBlacklistOptions>? configureAction = null) =>
+        builder.AddNonCommonPasswordValidator<User>(configuration, configureAction);
+
     /// <summary>Registers the recommended password validators: <see cref="NonCommonPasswordValidator"/>, <see cref="UnicodeCharactersPasswordValidator"/>, <see cref="PreviousPasswordAwareValidator"/> and <see cref="UserNameAsPasswordValidator"/>.</summary>
     /// <param name="builder">Helper functions for configuring identity services.</param>
     /// <returns>The <see cref="IdentityBuilder"/>.</returns>
     public static IdentityBuilder AddDefaultPasswordValidators(this IdentityBuilder builder) {
         builder.AddNonCommonPasswordValidator();
+        builder.AddPasswordValidator<UnicodeCharactersPasswordValidator>();
+        builder.AddPasswordValidator<PreviousPasswordAwareValidator<ExtendedIdentityDbContext<User, Role>, User, Role>>();
+        builder.AddPasswordValidator<UserNameAsPasswordValidator>();
+        return builder;
+    }
+
+    /// <summary>Registers the default password validators and binds password blacklist file/blob settings.</summary>
+    public static IdentityBuilder AddDefaultPasswordValidators(
+        this IdentityBuilder builder,
+        IConfiguration configuration,
+        Action<PasswordBlacklistOptions>? configurePasswordBlacklist = null) {
+        builder.AddNonCommonPasswordValidator<User>(configuration, configurePasswordBlacklist);
         builder.AddPasswordValidator<UnicodeCharactersPasswordValidator>();
         builder.AddPasswordValidator<PreviousPasswordAwareValidator<ExtendedIdentityDbContext<User, Role>, User, Role>>();
         builder.AddPasswordValidator<UserNameAsPasswordValidator>();
@@ -263,25 +290,23 @@ public static class IdentityBuilderExtensions
         IConfiguration configuration,
         Action<EmailBlacklistOptions>? configureAction = null
     ) where TUser : User {
-        var settings = new EmailBlacklistOptions() {
-            Enabled = configuration.GetIdentityOption<bool?>(EmailBlacklistOptions.Name, nameof(EmailBlacklistOptions.Enabled)) ?? true,
-            Domains = configuration.GetIdentityOption<string?>(EmailBlacklistOptions.Name, nameof(EmailBlacklistOptions.Domains))
-        };
+        var settings = BindIdentityOptions<EmailBlacklistOptions>(configuration, EmailBlacklistOptions.Name);
         configureAction?.Invoke(settings);
+        var optionsBuilder = builder.Services.AddOptions<EmailBlacklistOptions>()
+            .Configure(options => CopyEmailBlacklistOptions(settings, options));
 
-        builder.Services.Configure<EmailBlacklistOptions>(options => {
-            options.Enabled = settings.Enabled;
-            options.Domains = settings.Domains;
-        });
-
-        if (!settings.Enabled)
+        if (!settings.Enabled) {
             return builder;
+        }
+        optionsBuilder.Validate(IsValidEmailBlacklistOptions, "Invalid email blacklist source settings.").ValidateOnStart();
 
-        // Providers
-        builder.Services.AddSingleton<IEmailDomainBlacklistProvider, ConfigEmailDomainBlacklistProvider>();
-        builder.Services.AddSingleton<IEmailDomainBlacklistProvider, FileEmailDomainBlacklistProvider>();
+        AddBlacklistTextFileSource(builder.Services);
+        builder.Services.TryAddSingleton<ConfigEmailDomainBlacklistProvider>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmailDomainBlacklistProvider, ConfigEmailDomainBlacklistProvider>());
+        builder.Services.TryAddSingleton<FileEmailDomainBlacklistProvider>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmailDomainBlacklistProvider, FileEmailDomainBlacklistProvider>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, EmailDomainBlacklistRefreshService>());
 
-        // Validator
         builder.AddUserValidator<EmailDomainBlacklistValidator<TUser>>();
 
         return builder;
@@ -298,35 +323,22 @@ public static class IdentityBuilderExtensions
     public static IdentityBuilder AddPhoneNumberBlacklistValidator<TUser>(
         this IdentityBuilder builder,
         IConfiguration configuration,
-        Action<PhoneNumberBlacklistOptions>? configureAction = null
-    ) where TUser : User {
-        var settings = new PhoneNumberBlacklistOptions {
-            Enabled = configuration.GetIdentityOption<bool?>(
-                PhoneNumberBlacklistOptions.SectionName,
-                nameof(PhoneNumberBlacklistOptions.Enabled)) ?? true,
-            Numbers = configuration.GetIdentityOption<string?>(
-                PhoneNumberBlacklistOptions.SectionName,
-                nameof(PhoneNumberBlacklistOptions.Numbers))
-        };
-
+        Action<PhoneNumberBlacklistOptions>? configureAction = null) where TUser : User {
+        var settings = BindIdentityOptions<PhoneNumberBlacklistOptions>(configuration, PhoneNumberBlacklistOptions.SectionName);
         configureAction?.Invoke(settings);
-
-        builder.Services.Configure<PhoneNumberBlacklistOptions>(options => {
-            options.Enabled = settings.Enabled;
-            options.Numbers = settings.Numbers;
-        });
+        var optionsBuilder = builder.Services.AddOptions<PhoneNumberBlacklistOptions>()
+            .Configure(options => CopyPhoneBlacklistOptions(settings, options));
 
         if (!settings.Enabled) {
             return builder;
         }
+        optionsBuilder.Validate(IsValidPhoneBlacklistOptions, "Invalid phone number blacklist source settings.").ValidateOnStart();
 
-        builder.Services.AddSingleton<
-            IPhoneNumberBlacklistProvider,
-            ConfigurationPhoneNumberBlacklistProvider>();
-
-        builder.Services.AddSingleton<
-            IPhoneNumberBlacklistProvider,
-            FilePhoneNumberBlacklistProvider>();
+        AddBlacklistTextFileSource(builder.Services);
+        builder.Services.TryAddSingleton<ConfigurationPhoneNumberBlacklistProvider>();
+        builder.Services.TryAddSingleton<FilePhoneNumberBlacklistProvider>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPhoneNumberBlacklistProvider, CompositePhoneNumberBlacklistProvider>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, FilePhoneNumberBlacklistRefreshService>());
 
         builder.AddUserValidator<PhoneNumberBlacklistValidator<TUser>>();
 
@@ -388,4 +400,113 @@ public static class IdentityBuilderExtensions
         builder.AddExtendedErrorDescriber<ExtendedIdentityErrorDescriber>();
         return builder;
     }
+
+    private static IdentityBuilder AddNonCommonPasswordValidatorCore<TUser>(
+        IdentityBuilder builder,
+        IConfiguration? configuration,
+        Action<PasswordBlacklistOptions>? configureAction) where TUser : User {
+        PasswordBlacklistOptions? settings = null;
+        if (configuration is not null) {
+            settings = BindIdentityOptions<PasswordBlacklistOptions>(configuration, PasswordBlacklistOptions.SectionName);
+            configureAction?.Invoke(settings);
+            builder.Services.AddOptions<PasswordBlacklistOptions>()
+                .Configure(options => CopyPasswordBlacklistOptions(settings, options))
+                .Validate(IsValidPasswordBlacklistOptions, "Invalid password blacklist source settings.")
+                .ValidateOnStart();
+        }
+
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPasswordBlacklistProvider, DefaultPasswordBlacklistProvider>());
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPasswordBlacklistProvider, ConfigPasswordBlacklistProvider>());
+
+        if (settings is not null && HasExternalSources(settings.Directory, settings.BlobStorage)) {
+            AddBlacklistTextFileSource(builder.Services);
+            builder.Services.TryAddSingleton<FilePasswordBlacklistProvider>();
+            builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPasswordBlacklistProvider, FilePasswordBlacklistProvider>());
+            builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, PasswordBlacklistRefreshService>());
+        }
+
+        builder.AddPasswordValidator<NonCommonPasswordValidator<TUser>>();
+        return builder;
+    }
+
+    private static TOptions BindIdentityOptions<TOptions>(IConfiguration configuration, string sectionName)
+        where TOptions : class, new() {
+        var options = new TOptions();
+        configuration.GetSection(sectionName).Bind(options);
+        configuration.GetSection($"{nameof(IdentityOptions)}:{sectionName}").Bind(options);
+        return options;
+    }
+
+    private static void AddBlacklistTextFileSource(IServiceCollection services) {
+        services.TryAddSingleton<AzureClientFactory>();
+        services.TryAddSingleton<IBlacklistTextFileSource, BlacklistTextFileSource>();
+    }
+
+    private static bool IsValidPhoneBlacklistOptions(PhoneNumberBlacklistOptions options) =>
+        IsValidDirectory(options.Directory) &&
+        IsValidSearchPattern(options.SearchPattern) &&
+        options.RefreshSeconds >= 5 &&
+        IsValidBlobStorage(options.BlobStorage);
+
+    private static bool IsValidEmailBlacklistOptions(EmailBlacklistOptions options) =>
+        IsValidDirectory(options.Directory) &&
+        IsValidSearchPattern(options.SearchPattern) &&
+        options.RefreshSeconds >= 5 &&
+        IsValidBlobStorage(options.BlobStorage);
+
+    private static bool IsValidPasswordBlacklistOptions(PasswordBlacklistOptions options) =>
+        IsValidDirectory(options.Directory) &&
+        IsValidSearchPattern(options.SearchPattern) &&
+        options.RefreshSeconds >= 5 &&
+        IsValidBlobStorage(options.BlobStorage);
+
+    private static bool IsValidDirectory(string? directory) =>
+        string.IsNullOrWhiteSpace(directory) || Path.IsPathFullyQualified(directory);
+
+    private static bool IsValidSearchPattern(string? searchPattern) =>
+        !string.IsNullOrWhiteSpace(searchPattern) &&
+        !Path.IsPathRooted(searchPattern) &&
+        !searchPattern.Contains('/') &&
+        !searchPattern.Contains('\\');
+
+    private static bool IsValidBlobStorage(BlacklistBlobStorageOptions? options) =>
+        options is null ||
+        (!string.IsNullOrWhiteSpace(options.ContainerName) &&
+         !string.IsNullOrWhiteSpace(options.Prefix) &&
+         !options.Prefix.StartsWith('/') &&
+         !options.Prefix.Contains('\\'));
+
+    private static bool HasExternalSources(string? directory, BlacklistBlobStorageOptions? blobStorage) =>
+        !string.IsNullOrWhiteSpace(directory) || blobStorage is not null;
+
+    private static void CopyPhoneBlacklistOptions(PhoneNumberBlacklistOptions source, PhoneNumberBlacklistOptions target) {
+        target.Enabled = source.Enabled;
+        target.Numbers = source.Numbers;
+        target.Directory = source.Directory;
+        target.SearchPattern = source.SearchPattern;
+        target.RefreshSeconds = source.RefreshSeconds;
+        target.BlobStorage = CloneBlobStorage(source.BlobStorage);
+    }
+
+    private static void CopyEmailBlacklistOptions(EmailBlacklistOptions source, EmailBlacklistOptions target) {
+        target.Enabled = source.Enabled;
+        target.Domains = source.Domains;
+        target.Directory = source.Directory;
+        target.SearchPattern = source.SearchPattern;
+        target.RefreshSeconds = source.RefreshSeconds;
+        target.BlobStorage = CloneBlobStorage(source.BlobStorage);
+    }
+
+    private static void CopyPasswordBlacklistOptions(PasswordBlacklistOptions source, PasswordBlacklistOptions target) {
+        target.Directory = source.Directory;
+        target.SearchPattern = source.SearchPattern;
+        target.RefreshSeconds = source.RefreshSeconds;
+        target.BlobStorage = CloneBlobStorage(source.BlobStorage);
+    }
+
+    private static BlacklistBlobStorageOptions? CloneBlobStorage(BlacklistBlobStorageOptions? source) =>
+        source is null ? null : new BlacklistBlobStorageOptions {
+            ContainerName = source.ContainerName,
+            Prefix = source.Prefix
+        };
 }
