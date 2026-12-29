@@ -6,7 +6,12 @@ using Indice.Services;
 namespace Indice.Features.Identity.Core.Blacklists;
 
 /// <summary>A text stream returned by a configured blacklist source.</summary>
-public sealed record BlacklistTextFile(string Name, Stream Content);
+public sealed record BlacklistTextFile(string Name, Stream Content) : IDisposable, IAsyncDisposable
+{
+    public void Dispose() => Content.Dispose();
+
+    public ValueTask DisposeAsync() => Content.DisposeAsync();
+}
 
 /// <summary>Reads configured local files and blob files for blacklist snapshot refreshes.</summary>
 public interface IBlacklistTextFileSource
