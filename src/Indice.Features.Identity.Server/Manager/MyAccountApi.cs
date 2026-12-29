@@ -3,7 +3,6 @@ using Indice.Features.Identity.Core.Data.Models;
 using Indice.Features.Identity.Server;
 using Indice.Features.Identity.Server.Manager;
 using Indice.Features.Identity.Server.Manager.Models;
-using Indice.Types;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -20,7 +19,7 @@ public static class MyAccountApi
         var group = routes.MapGroup($"{options.ApiPrefix}");
         group.WithTags("MyAccount");
         group.WithGroupName("identity");
-        var allowedScopes = new[] { options.ApiScope }.Where(x => x is not null).Cast<string>().ToArray();
+        var allowedScopes = new[] { options.ApiScope }.FilterOutNulls().ToArray();
         group.RequireAuthorization(builder => builder
             .RequireAuthenticatedUser()
             .AddAuthenticationSchemes(IdentityEndpoints.AuthenticationScheme)

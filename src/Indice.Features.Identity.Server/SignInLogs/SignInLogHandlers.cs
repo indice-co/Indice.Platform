@@ -25,6 +25,10 @@ internal class SignInLogHandlers
             [AsParameters] ListOptions options,
             [AsParameters] SignInLogEntryFilterBase filter
         ) {
+        if (currentUser == null || string.IsNullOrWhiteSpace(currentUser.FindSubjectId())) { 
+            return TypedResults.ValidationProblem(ValidationErrors.AddError("subject", "The current user is not authenticated."));
+        }
+
         if (options.Size > 100) {
             return TypedResults.ValidationProblem(ValidationErrors.AddError("size", "Max allowed value for page size is 100."));
         }
