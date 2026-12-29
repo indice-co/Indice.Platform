@@ -46,13 +46,16 @@ internal sealed class BlacklistTextFileSource : IBlacklistTextFileSource
 
             foreach (var filePath in Directory.EnumerateFiles(fullPath, searchPattern, SearchOption.TopDirectoryOnly)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var stream = new FileStream(
+                await using var fileStream = new FileStream(
                     filePath,
                     FileMode.Open,
                     FileAccess.Read,
                     FileShare.Read | FileShare.Delete,
                     bufferSize: 64 * 1024,
                     options: FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var stream = new MemoryStream();
+                await fileStream.CopyToAsync(stream, cancellationToken);
+                stream.Position = 0;
                 yield return new BlacklistTextFile(Path.GetFileName(filePath), stream);
             }
         }
