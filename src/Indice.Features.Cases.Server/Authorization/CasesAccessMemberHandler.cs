@@ -56,6 +56,9 @@ public class CasesAccessMemberHandler : AuthorizationHandler<CasesRecordsAccessL
 
         // A principal without a subject is only trusted when it is an explicitly flagged system client (e.g. client credentials of a backend worker).
         var allowedClient = string.IsNullOrEmpty(context.User!.FindSubjectId()) && context.User!.IsSystemClient();
+        if (string.IsNullOrEmpty(context.User!.FindSubjectId()) && !allowedClient) {
+            return;
+        }
 
         if (allowedUser || allowedClient) {
             context.Succeed(requirement);
