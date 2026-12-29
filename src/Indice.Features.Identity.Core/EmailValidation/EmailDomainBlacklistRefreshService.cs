@@ -55,7 +55,11 @@ public sealed class EmailDomainBlacklistRefreshService : BackgroundService
                     await RefreshAsync(stoppingToken);
                 } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
                     break;
-                } catch (Exception ex) {
+                } catch (IOException ex) {
+                    _logger.LogError(ex, "Failed to refresh the email domain blacklist; the previous snapshot remains active.");
+                } catch (UnauthorizedAccessException ex) {
+                    _logger.LogError(ex, "Failed to refresh the email domain blacklist; the previous snapshot remains active.");
+                } catch (InvalidOperationException ex) {
                     _logger.LogError(ex, "Failed to refresh the email domain blacklist; the previous snapshot remains active.");
                 }
             }
