@@ -32,9 +32,15 @@ public sealed class PasswordBlacklistRefreshService : BackgroundService
             await RefreshAsync(cancellationToken);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             throw;
-        } catch (Exception ex) {
+        } catch (IOException ex) {
             _logger.LogCritical("Failed to initialize the password blacklist source. Failure type: {FailureType}.", ex.GetType().Name);
-            throw new InvalidOperationException("Failed to initialize the password blacklist source. Check the configured source and storage access.");
+            throw new InvalidOperationException("Failed to initialize the password blacklist source. Check the configured source and storage access.", ex);
+        } catch (UnauthorizedAccessException ex) {
+            _logger.LogCritical("Failed to initialize the password blacklist source. Failure type: {FailureType}.", ex.GetType().Name);
+            throw new InvalidOperationException("Failed to initialize the password blacklist source. Check the configured source and storage access.", ex);
+        } catch (InvalidDataException ex) {
+            _logger.LogCritical("Failed to initialize the password blacklist source. Failure type: {FailureType}.", ex.GetType().Name);
+            throw new InvalidOperationException("Failed to initialize the password blacklist source. Check the configured source and storage access.", ex);
         }
         await base.StartAsync(cancellationToken);
     }
