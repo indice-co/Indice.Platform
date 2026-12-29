@@ -35,9 +35,10 @@ internal static class AttachmentScanningApi
              .ProducesProblem(StatusCodes.Status401Unauthorized)
              .ProducesProblem(StatusCodes.Status403Forbidden);
 
-        group.MapPut("{attachmentId:guid}/scan-status", AttachmentScanningHandlers.SetAttachmentScanStatus)
+        // The key is the file guid, the name of the stored file, because that is all a scanner that works on the storage knows.
+        group.MapPut("{fileGuid:guid}/scan-status", AttachmentScanningHandlers.SetAttachmentScanStatus)
              .WithName(nameof(AttachmentScanningHandlers.SetAttachmentScanStatus))
-             .WithSummary("Sets the antivirus scan status of an attachment. For trusted scanners only.")
+             .WithSummary("Sets the antivirus scan status of an attachment, found by the guid of its file. For trusted scanners only.")
              .WithParameterValidation<CaseAttachmentScanResult>();
 
         return routes;

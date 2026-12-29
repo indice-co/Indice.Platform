@@ -25,5 +25,7 @@ public enum DeviceUpdateReason
     /// <summary>A routine refresh of the last sign-in time.</summary>
     SignInRefresh,
     /// <summary>A routine renewal of an existing trusted browser session.</summary>
-    TrustedBrowserRefresh
+    TrustedBrowserRefresh,
+    /// <summary>A device that was already registered completed the registration again, which set or replaced its pin or public key.</summary>
+    Reregistration
 }

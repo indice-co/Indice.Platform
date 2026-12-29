@@ -54,10 +54,17 @@ public class CasesAccessMemberHandler : AuthorizationHandler<CasesRecordsAccessL
         var allowedUser = !string.IsNullOrEmpty(context.User!.FindSubjectId()) &&
             (context.User!.IsAdmin() || context.User!.HasRoleClaim(BasicRoleNames.CasesAdministrator));
 
-        var allowedClient = string.IsNullOrEmpty(context.User!.FindSubjectId());
-
+        // A principal without a subject is only trusted when it is an explicitly flagged system client (e.g. client credentials of a backend worker).
+        var allowedClient = string.IsNullOrEmpty(context.User!.FindSubjectId()) && context.User!.IsSystemClient();
+        
         if (allowedUser || allowedClient) {
             context.Succeed(requirement);
+            return;
+        }
+
+        // Membership is resolved from access rules that only apply to users, so do not look it up for any other subjectless client.
+        if (string.IsNullOrEmpty(context.User!.FindSubjectId())) {
+            _logger.LogInformation("Request has no subject and is not from a system client.");
             return;
         }
 

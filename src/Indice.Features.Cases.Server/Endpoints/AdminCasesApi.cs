@@ -32,6 +32,7 @@ internal static class AdminCasesApi
             .RequireAuthenticatedUser()
             .AddAuthenticationSchemes("Bearer")
             .RequireClaim(BasicClaimTypes.Scope, allowedScopes)
+            .RequireAssertion(context => !string.IsNullOrEmpty(context.User.FindSubjectId()) || context.User.IsSystemClient())
         ).WithHandledException<BusinessException>()
          .WithHandledException<AttachmentNotSafeException>(StatusCodes.Status409Conflict);
 

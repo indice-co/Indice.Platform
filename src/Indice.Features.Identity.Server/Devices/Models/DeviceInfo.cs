@@ -7,8 +7,6 @@ namespace Indice.Features.Identity.Server.Devices.Models;
 /// <summary>Models a user device.</summary>
 public class DeviceInfo
 {
-    /// <summary>The primary key.</summary>
-    public Guid RegistrationId { get; set; }
     /// <summary>Device id.</summary>
     public string? DeviceId { get; set; }
     /// <summary>Device operating system.</summary>
@@ -70,7 +68,6 @@ internal static class DeviceInfoExtensions
         UserAgentFamily = device.UserAgentFamily,
         OsVersion = device.OsVersion,
         Platform = device.Platform,
-        RegistrationId = device.Id,
         RequiresPassword = device.RequiresPassword,
         SupportsFingerprintLogin = device.SupportsFingerprintLogin,
         SupportsPinLogin = device.SupportsPinLogin,

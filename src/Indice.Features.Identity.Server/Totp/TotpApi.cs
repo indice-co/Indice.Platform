@@ -23,6 +23,7 @@ public static class TotpApi
                               .RequireAuthenticatedUser()
                               .AddAuthenticationSchemes(IdentityEndpoints.AuthenticationScheme)
                               .RequireClaim(BasicClaimTypes.Scope, IdentityEndpoints.SubScopes.Totp)
+                              .RequireClaim(BasicClaimTypes.Subject)
                            )
                            .ProducesProblem(StatusCodes.Status401Unauthorized)
                            .ProducesProblem(StatusCodes.Status403Forbidden)

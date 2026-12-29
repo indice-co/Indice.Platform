@@ -92,6 +92,30 @@ public class ActivityLogSubjectTests
         Assert.Null(entry.SubjectName);
     }
 
+    [Theory]
+    [InlineData(DeviceUpdateReason.Reregistration, "Device re-registered: Test phone", ActivityLogSeverity.High)]
+    [InlineData(DeviceUpdateReason.ExplicitUpdate, "Device updated: Test phone", ActivityLogSeverity.Medium)]
+    public void Converter_Logs_DeviceUpdated_According_To_The_Reason(DeviceUpdateReason reason, string description, ActivityLogSeverity severity) {
+        var converter = new IdentityEventsActivityLogConverter();
+        var user = CreateUserContext("user-123", "john.doe");
+        var device = UserDeviceEventContext.InitializeFromUserDevice(new UserDevice(Guid.NewGuid()) {
+            DeviceId = "device-1",
+            Name = "Test phone",
+            ClientType = DeviceClientType.Native
+        });
+
+        var entry = converter.Convert(new DeviceUpdatedEvent(device, user) { Reason = reason });
+
+        Assert.NotNull(entry);
+        Assert.Equal(nameof(DeviceUpdatedEvent), entry!.EventType);
+        Assert.Equal(ActivityLogCategories.Device, entry.Category);
+        Assert.Equal(description, entry.Description);
+        Assert.Equal(severity, entry.Severity);
+        Assert.Equal("device-1", entry.DeviceId);
+        Assert.Equal("user-123", entry.SubjectId);
+        Assert.Equal("john.doe", entry.SubjectName);
+    }
+
     [Fact]
     public async Task Aggregator_Runs_PostEnrichment_Filter_After_Enrichers() {
         // A synchronous enricher fills the subject; a post-enrichment filter discards when the subject is empty.

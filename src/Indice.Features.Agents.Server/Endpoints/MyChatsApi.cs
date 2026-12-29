@@ -23,6 +23,7 @@ internal static class MyChatsApi
                           .WithTags("Chats");
 
         group.RequireAuthorization(pb => pb.RequireAuthenticatedUser()
+                                           .RequireClaim(BasicClaimTypes.Subject)
                                            .RequireClaim(BasicClaimTypes.Scope, allowedScopes));
         group.WithOpenApiSecurityRequirement("oauth2", allowedScopes);
         group.WithHandledException<BusinessException>()
