@@ -1,11 +1,7 @@
-﻿using System.Security.Claims;
-using Indice.Features.Identity.Server;
+﻿using Indice.Features.Identity.Server;
 using Indice.Features.Identity.Server.SignInLogs;
 using Indice.Features.Identity.SignInLogs;
-using Indice.Features.Identity.SignInLogs.Abstractions;
-using Indice.Features.Identity.SignInLogs.Models;
 using Indice.Security;
-using Indice.Types;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +44,8 @@ public static class SignInLogApi
         // GET: /api/my/sign-in-logs
         group.MapGet("my/sign-in-logs", SignInLogHandlers.GetMySignInLogs)
              .WithName(nameof(SignInLogHandlers.GetMySignInLogs))
-             .WithSummary("Gets the list of sign in logs for the current user.");
+             .WithSummary("Gets the list of sign in logs for the current user.")
+             .RequireAuthorization(policy => policy.RequireClaim(BasicClaimTypes.Subject));
 
         // PATCH: /api/sign-in-logs/{rowId}
         group.MapPatch("sign-in-logs/{rowId}", SignInLogHandlers.PatchSignInLog)
