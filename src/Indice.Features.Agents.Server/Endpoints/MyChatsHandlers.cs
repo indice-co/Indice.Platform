@@ -19,11 +19,15 @@ namespace Indice.Features.Agents.Server.Endpoints;
 internal static class MyChatsHandlers
 {
     /// <summary>POST /api/my/chats — creates a conversation with the first question.</summary>
-    public static async Task<Results<CreatedAtRoute<DexChatResponse>, UnauthorizedHttpResult>> Create(ChatRequest request, ClaimsPrincipal user, IChatsService chats,
+    public static async Task<Results<CreatedAtRoute<DexChatResponse>, UnauthorizedHttpResult, ForbidHttpResult>> Create(ChatRequest request, ClaimsPrincipal user, IChatsService chats,
         IOptions<AgentsServerOptions> options, HttpContext httpContext, CancellationToken cancellationToken) {
         string userId;
         GuestAccessToken? guestToken = null;
         if (user.Identity?.IsAuthenticated == true) {
+            // When anonymous creation is enabled the endpoint policy is bypassed, so callers without a subject (e.g. client credentials) are rejected here.
+            if (string.IsNullOrWhiteSpace(user.FindSubjectId())) {
+                return TypedResults.Forbid();
+            }
             userId = user.FindSubjectId()!;
             request.AuthorName ??= user.FindDisplayName();
         } else if (options.Value.AllowAnonymousChatCreation) {
@@ -59,11 +63,14 @@ internal static class MyChatsHandlers
     }
 
     /// <summary>POST /api/my/chats/stream — creates a conversation and streams the first turn over SSE.</summary>
-    public static async Task<Results<ServerSentEventsResult<DexChatResponseUpdate>, UnauthorizedHttpResult>> StreamCreate(ChatRequest request, ClaimsPrincipal user,
+    public static async Task<Results<ServerSentEventsResult<DexChatResponseUpdate>, UnauthorizedHttpResult, ForbidHttpResult>> StreamCreate(ChatRequest request, ClaimsPrincipal user,
         IChatsService chats, IOptions<AgentsServerOptions> options, HttpContext httpContext, CancellationToken cancellationToken) {
         string userId;
         GuestAccessToken? guestToken = null;
         if (user.Identity?.IsAuthenticated == true) {
+            if (string.IsNullOrWhiteSpace(user.FindSubjectId())) {
+                return TypedResults.Forbid();
+            }
             userId = user.FindSubjectId()!;
             request.AuthorName ??= user.FindDisplayName();
         } else if (options.Value.AllowAnonymousChatCreation) {

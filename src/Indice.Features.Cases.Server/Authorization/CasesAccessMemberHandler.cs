@@ -62,6 +62,12 @@ public class CasesAccessMemberHandler : AuthorizationHandler<CasesRecordsAccessL
             return;
         }
 
+        // Membership is resolved from access rules that only apply to users, so do not look it up for any other subjectless client.
+        if (string.IsNullOrEmpty(context.User!.FindSubjectId())) {
+            _logger.LogInformation("Request has no subject and is not from a system client.");
+            return;
+        }
+
         var actor = context.User!.UserToActor(_casesOptions);
         var routeData = _httpContextAccessor.HttpContext!.GetRouteData();
         if (!Guid.TryParse((string?)routeData.Values["caseId"], out var caseId)) {

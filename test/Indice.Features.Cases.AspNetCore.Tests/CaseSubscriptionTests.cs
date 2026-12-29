@@ -342,6 +342,10 @@ public class CaseSubscriptionTests : IAsyncLifetime
 
     [Fact]
     public async Task A_client_without_a_subject_that_is_not_a_system_client_cannot_manage_cases() {
+        // without a matching access rule, the real provider throws, so the membership lookup must not be reached
+        _host.Services.GetRequiredService<ICaseAuthorizationProvider>()
+            .MemberAccess(Arg.Any<UserActor>(), Arg.Any<Guid>())
+            .Returns(Task.FromException<int>(new InvalidOperationException("Sequence contains no elements.")));
         await using var db = CreateContext();
         var before = await db.Cases.CountAsync(TestContext.Current.CancellationToken);
 
