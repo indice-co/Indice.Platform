@@ -63,7 +63,9 @@ public sealed class EmailDomainBlacklistRefreshService : BackgroundService
                     _logger.LogError(ex, "Failed to refresh the email domain blacklist; the previous snapshot remains active.");
                 }
             }
-        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+            _logger.LogDebug("Email domain blacklist refresh loop canceled.");
+        }
     }
 
     private async Task RefreshAsync(CancellationToken cancellationToken) {
