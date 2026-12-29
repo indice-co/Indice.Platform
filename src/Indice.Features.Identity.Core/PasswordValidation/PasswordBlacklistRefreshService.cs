@@ -64,7 +64,9 @@ public sealed class PasswordBlacklistRefreshService : BackgroundService
                         ex.GetType().Name);
                 }
             }
-        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+            _logger.LogDebug("Password blacklist refresh service is stopping due to cancellation.");
+        }
     }
 
     private async Task RefreshAsync(CancellationToken cancellationToken) {
