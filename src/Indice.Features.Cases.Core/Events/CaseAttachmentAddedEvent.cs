@@ -9,6 +9,8 @@ public class CaseAttachmentAddedEvent : ICaseEvent
     public Guid CaseId { get; set; }
     /// <summary>The attachment identifier.</summary>
     public Guid AttachmentId { get; set; }
+    /// <summary>The guid of the attachment file, the name it is stored with. A scanner reports the scan status with it.</summary>
+    public Guid FileGuid { get; set; }
     /// <summary>The file name.</summary>
     public string FileName { get; set; } = null!;
     /// <summary>The content type.</summary>

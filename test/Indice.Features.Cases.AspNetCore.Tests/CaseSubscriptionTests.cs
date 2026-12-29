@@ -341,6 +341,23 @@ public class CaseSubscriptionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_client_without_a_subject_that_is_not_a_system_client_cannot_manage_cases() {
+        // without a matching access rule, the real provider throws, so the membership lookup must not be reached
+        _host.Services.GetRequiredService<ICaseAuthorizationProvider>()
+            .MemberAccess(Arg.Any<UserActor>(), Arg.Any<Guid>())
+            .Returns(Task.FromException<int>(new InvalidOperationException("Sequence contains no elements.")));
+        await using var db = CreateContext();
+        var before = await db.Cases.CountAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsClient(HttpMethod.Get, $"/manage/cases/{_caseId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsClient(HttpMethod.Get, $"/manage/cases/{_caseId}/timeline")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsClient(HttpMethod.Get, "/manage/cases")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsClient(HttpMethod.Post, "/manage/cases", new { caseTypeCode = "T", owner = new { userId = Owner } })).StatusCode);
+
+        Assert.Equal(before, await db.Cases.CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Deleting_a_case_deletes_its_subscriptions() {
         await SubscribeEveryone();
         await using var db = CreateContext();
@@ -408,6 +425,17 @@ public class CaseSubscriptionTests : IAsyncLifetime
         if (role is not null) {
             request.Headers.Add("X-Test-Role", role);
         }
+        if (body is not null) {
+            request.Content = JsonContent.Create(body, options: Json);
+        }
+        return await _client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Sends a request as a client credentials token without a subject that is not flagged as a system client.</summary>
+    private async Task<HttpResponseMessage> SendAsClient(HttpMethod method, string url, object? body = null) {
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.Add("X-Test-User", string.Empty);
+        request.Headers.Add("X-Test-Non-System-Client", "true");
         if (body is not null) {
             request.Content = JsonContent.Create(body, options: Json);
         }
@@ -538,7 +566,9 @@ public class CaseSubscriptionTests : IAsyncLifetime
             var claims = new List<Claim> { new(BasicClaimTypes.Scope, CasesCoreConstants.DefaultScopeName) };
             if (string.IsNullOrEmpty(user)) {
                 claims.Add(new(BasicClaimTypes.ClientId, "worker"));
-                claims.Add(new($"client_{BasicClaimTypes.System}", "true"));
+                if (string.IsNullOrEmpty(Request.Headers["X-Test-Non-System-Client"].ToString())) {
+                    claims.Add(new($"client_{BasicClaimTypes.System}", "true"));
+                }
             } else {
                 claims.Add(new(BasicClaimTypes.Subject, user));
                 claims.Add(new(BasicClaimTypes.GivenName, user));

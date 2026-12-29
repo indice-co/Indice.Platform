@@ -11,6 +11,9 @@ internal class DbAttachmentConfiguration : IEntityTypeConfiguration<DbAttachment
             .ToTable("Attachment");
         builder
             .HasKey(p => p.Id);
+        // A scanner reports the scan status by the file guid.
+        builder
+            .HasIndex(p => p.Guid);
         builder
             .Property(p => p.Name)
             .IsRequired();

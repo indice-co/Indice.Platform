@@ -28,6 +28,7 @@ public static class PictureApi
         group.RequireAuthorization(builder => builder
             .RequireAuthenticatedUser()
             .AddAuthenticationSchemes(IdentityEndpoints.AuthenticationScheme)
+            .RequireClaim(BasicClaimTypes.Subject)
         );
         group.ProducesProblem(StatusCodes.Status500InternalServerError)
              .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -51,7 +52,7 @@ public static class PictureApi
 
         var getMyPicture = routes.MapGroup($"{options.ApiPrefix}");
         getMyPicture.WithTags("MyAccount");
-        getMyPicture.RequireAuthorization(builder => builder.RequireAuthenticatedUser())
+        getMyPicture.RequireAuthorization(builder => builder.RequireAuthenticatedUser().RequireClaim(BasicClaimTypes.Subject))
                     .CacheOutput(policy => policy.SetVaryByRouteValue(["size", "format"])
                                               .SetVaryByQuery(["size"])
                                               .SetAutoTag()
