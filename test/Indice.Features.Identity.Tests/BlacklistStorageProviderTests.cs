@@ -122,12 +122,8 @@ public sealed class BlacklistStorageProviderTests
             foreach (var file in files) {
                 cancellationToken.ThrowIfCancellationRequested();
                 await Task.Yield();
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(file.Content));
-                try {
-                    yield return new BlacklistTextFile(file.Name, stream);
-                } finally {
-                    stream.Dispose();
-                }
+                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(file.Content));
+                yield return new BlacklistTextFile(file.Name, stream);
             }
         }
     }
