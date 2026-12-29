@@ -83,7 +83,7 @@ public static class ActivityLogsApi
         [AsParameters] ListOptions options,
         [AsParameters] ActivityLogEntryFilterBase filter
     ) {
-        if (currentUser == null || string.IsNullOrEmpty(currentUser.FindSubjectId())) {
+        if (currentUser == null || string.IsNullOrWhiteSpace(currentUser.FindSubjectId())) {
             return TypedResults.ValidationProblem(ValidationErrors.AddError("subject", "The current user is not authenticated."));
         }
         if (options.Size > 100) {
