@@ -3,6 +3,7 @@ using Indice.Features.Identity.Core.Data.Models;
 using Indice.Features.Identity.Server;
 using Indice.Features.Identity.Server.Manager;
 using Indice.Features.Identity.Server.Manager.Models;
+using Indice.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -27,75 +28,79 @@ public static class MyAccountApi
         group.ProducesProblem(StatusCodes.Status500InternalServerError)
              .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-        group.MapPut("my/account/email", MyAccountHandlers.UpdateEmail)
+        // Current user endpoints must only be reached by tokens that represent a user (i.e. have a subject claim).
+        var myAccount = group.MapGroup("my/account");
+        myAccount.RequireAuthorization(builder => builder.RequireClaim(BasicClaimTypes.Subject));
+
+        myAccount.MapPut("email", MyAccountHandlers.UpdateEmail)
              .WithName(nameof(MyAccountHandlers.UpdateEmail))
              .WithSummary("Updates the email of the current user.")
              .WithParameterValidation<UpdateUserEmailRequest>()
              .RequireRateLimiting(RateLimiterPolicies.UpdateEmail)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/email/confirmation", MyAccountHandlers.ConfirmEmail)
+        myAccount.MapPut("email/confirmation", MyAccountHandlers.ConfirmEmail)
              .WithName(nameof(MyAccountHandlers.ConfirmEmail))
              .WithSummary("Confirms the email address of a given user.")
              .WithParameterValidation<ConfirmEmailRequest>()
              .RequireRateLimiting(RateLimiterPolicies.EmailConfirmation)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/phone-number", MyAccountHandlers.UpdatePhoneNumber)
+        myAccount.MapPut("phone-number", MyAccountHandlers.UpdatePhoneNumber)
              .WithName(nameof(MyAccountHandlers.UpdatePhoneNumber))
              .WithSummary("Requests a phone number change for the current user.")
              .WithParameterValidation<UpdateUserPhoneNumberRequest>()
              .RequireRateLimiting(RateLimiterPolicies.UpdatePhoneNumber)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/phone-number/confirmation", MyAccountHandlers.ConfirmPhoneNumber)
+        myAccount.MapPut("phone-number/confirmation", MyAccountHandlers.ConfirmPhoneNumber)
              .WithName(nameof(MyAccountHandlers.ConfirmPhoneNumber))
              .WithSummary("Confirms the phone number of the user, using the OTP token.")
              .WithParameterValidation<ConfirmPhoneNumberRequest>()
              .RequireRateLimiting(RateLimiterPolicies.PhoneNumberConfirmation)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/email/change", MyAccountHandlers.EmailChange)
+        myAccount.MapPut("email/change", MyAccountHandlers.EmailChange)
              .WithName(nameof(MyAccountHandlers.EmailChange))
              .WithSummary("Request email change for the current user.")
              .WithParameterValidation<ChangeUserEmailRequest>()
              .RequireRateLimiting(RateLimiterPolicies.ChangeEmail)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/email/change-confirmation", MyAccountHandlers.ConfirmEmailChange)
+        myAccount.MapPut("email/change-confirmation", MyAccountHandlers.ConfirmEmailChange)
              .WithName(nameof(MyAccountHandlers.ConfirmEmailChange))
              .WithSummary("Confirms the email address change of the current user and saves.")
              .WithParameterValidation<ConfirmEmailChangeRequest>()
              .RequireRateLimiting(RateLimiterPolicies.EmailChangeConfirmation)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/phone-number/change", MyAccountHandlers.PhoneNumberChange)
+        myAccount.MapPut("phone-number/change", MyAccountHandlers.PhoneNumberChange)
              .WithName(nameof(MyAccountHandlers.PhoneNumberChange))
              .WithSummary("Requests phone number change for the current user.")
              .WithParameterValidation<ChangeUserPhoneNumberRequest>()
              .RequireRateLimiting(RateLimiterPolicies.ChangePhoneNumber)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/phone-number/change-confirmation", MyAccountHandlers.ConfirmPhoneNumberChange)
+        myAccount.MapPut("phone-number/change-confirmation", MyAccountHandlers.ConfirmPhoneNumberChange)
              .WithName(nameof(MyAccountHandlers.ConfirmPhoneNumberChange))
              .WithSummary("Confirms the phone number change via OTP for the current user and saves.")
              .WithParameterValidation<ConfirmPhoneNumberChangeRequest>()
              .RequireRateLimiting(RateLimiterPolicies.ChangePhoneNumberConfirmation)
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/block", MyAccountHandlers.BlockAccount)
+        myAccount.MapPut("block", MyAccountHandlers.BlockAccount)
              .WithName(nameof(MyAccountHandlers.BlockAccount))
              .WithSummary("Blocks a user account.")
              .WithParameterValidation<SetUserBlockRequest>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/username", MyAccountHandlers.UpdateUserName)
+        myAccount.MapPut("username", MyAccountHandlers.UpdateUserName)
              .WithName(nameof(MyAccountHandlers.UpdateUserName))
              .WithSummary("Changes the username for the current user.")
              .WithParameterValidation<UpdateUserNameRequest>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/password", MyAccountHandlers.UpdatePassword)
+        myAccount.MapPut("password", MyAccountHandlers.UpdatePassword)
              .WithName(nameof(MyAccountHandlers.UpdatePassword))
              .WithSummary("Changes the password for the current user, but requires the old password to be present.")
              .WithParameterValidation<ChangePasswordRequest>()
@@ -115,57 +120,57 @@ public static class MyAccountApi
              .AllowAnonymous()
              .RequireRateLimiting(RateLimiterPolicies.ForgotPasswordConfirmation);
 
-        group.MapPut("my/account/password-expiration-policy", MyAccountHandlers.UpdatePasswordExpirationPolicy)
+        myAccount.MapPut("password-expiration-policy", MyAccountHandlers.UpdatePasswordExpirationPolicy)
              .WithName(nameof(MyAccountHandlers.UpdatePasswordExpirationPolicy))
              .WithSummary("Updates the password expiration policy.")
              .WithParameterValidation<UpdatePasswordExpirationPolicyRequest>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/max-devices-count", MyAccountHandlers.UpdateMaxDevicesCount)
+        myAccount.MapPut("max-devices-count", MyAccountHandlers.UpdateMaxDevicesCount)
              .WithName(nameof(MyAccountHandlers.UpdateMaxDevicesCount))
              .WithSummary("Updates the max devices count.")
              .WithParameterValidation<UpdateMaxDevicesCountRequest>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapGet("my/account/claims", MyAccountHandlers.GetClaims)
+        myAccount.MapGet("claims", MyAccountHandlers.GetClaims)
              .WithName(nameof(MyAccountHandlers.GetClaims))
              .WithSummary("Gets the claims of the user.")
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapGet("my/account/grants", MyAccountHandlers.GetConsents)
+        myAccount.MapGet("grants", MyAccountHandlers.GetConsents)
              .WithName(nameof(MyAccountHandlers.GetConsents))
              .WithSummary("Gets the consents given by the user.")
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapDelete("my/account/grants/{clientId}", MyAccountHandlers.RevokeConsents)
+        myAccount.MapDelete("grants/{clientId}", MyAccountHandlers.RevokeConsents)
              .WithName(nameof(MyAccountHandlers.RevokeConsents))
              .WithSummary("Revokes all a user's consents and grants for a client.")
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapDelete("my/account/grants", MyAccountHandlers.RevokeAllConsents)
+        myAccount.MapDelete("grants", MyAccountHandlers.RevokeAllConsents)
              .WithName(nameof(MyAccountHandlers.RevokeAllConsents))
              .WithSummary("Revokes all a user's consents and grants for all clients.")
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPost("my/account/claims", MyAccountHandlers.AddClaims)
+        myAccount.MapPost("claims", MyAccountHandlers.AddClaims)
              .WithName(nameof(MyAccountHandlers.AddClaims))
              .WithSummary("Adds the requested claims on the current user's account.")
              .WithParameterValidation<IEnumerable<CreateClaimRequest>>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPatch("my/account/claims", MyAccountHandlers.PatchClaims)
+        myAccount.MapPatch("claims", MyAccountHandlers.PatchClaims)
              .WithName(nameof(MyAccountHandlers.PatchClaims))
              .WithSummary("Upserts the requested claims on the current user's account.")
              .WithParameterValidation<IEnumerable<CreateClaimRequest>>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapPut("my/account/claims/{claimId:int}", MyAccountHandlers.UpdateClaim)
+        myAccount.MapPut("claims/{claimId:int}", MyAccountHandlers.UpdateClaim)
              .WithName(nameof(MyAccountHandlers.UpdateClaim))
              .WithSummary("Updates the specified claim for the current user.")
              .WithParameterValidation<UpdateUserClaimRequest>()
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);
 
-        group.MapDelete("my/account", MyAccountHandlers.DeleteAccount)
+        myAccount.MapDelete(string.Empty, MyAccountHandlers.DeleteAccount)
              .WithName(nameof(MyAccountHandlers.DeleteAccount))
              .WithSummary("Permanently deletes current user's account.")
              .WithOpenApiSecurityRequirement("oauth2", allowedScopes);

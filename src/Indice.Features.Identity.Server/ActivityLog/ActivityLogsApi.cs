@@ -48,7 +48,8 @@ public static class ActivityLogsApi
         // GET: /api/my/activity-logs
         group.MapGet("my/activity-logs", GetMyActivityLogs)
              .WithName(nameof(GetMyActivityLogs))
-             .WithSummary("Gets the list of activity logs for the current user.");
+             .WithSummary("Gets the list of activity logs for the current user.")
+             .RequireAuthorization(policy => policy.RequireClaim(BasicClaimTypes.Subject));
 
         // PATCH: /api/activity-logs/{rowId}
         group.MapPatch("activity-logs/{rowId}", PatchActivityLog)

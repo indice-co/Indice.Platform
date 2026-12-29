@@ -1,5 +1,6 @@
 using Indice.Features.Agents.Server;
 using Indice.Features.Agents.Server.Endpoints;
+using Indice.Security;
 using Indice.Types;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -18,7 +19,7 @@ internal static class MyProfileApi
                           .WithGroupName(options.GroupName)
                           .WithTags("MyProfile");
 
-        group.RequireAuthorization(pb => pb.RequireAuthenticatedUser());
+        group.RequireAuthorization(pb => pb.RequireAuthenticatedUser().RequireClaim(BasicClaimTypes.Subject));
         group.WithOpenApiSecurityRequirement("oauth2");
         group.WithHandledException<BusinessException>()
              .ProducesProblem(StatusCodes.Status401Unauthorized)
