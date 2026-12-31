@@ -6,10 +6,9 @@ Guidance for AI coding agents working in this repository. Humans: see [`CONTRIBU
 
 ## Hard rules
 
-- **Never run `git` or `gh` commands**, not even read-only ones, and tell subagents the same. The user owns version control; ask if you need to know what changed. Exception: the user names the exact command in the current message, and then only that command.
-- **Never run `pack.ps1` or `local-feed.ps1`** unless asked by name. They push packages to a real local feed. `build.ps1` is safe.
-- **Don't restore, build or `npm install` the SPA `.esproj` projects** unless JS/TS source changed. Use `Indice.Platform.slnf` for .NET work.
-- **Don't add package dependencies.** Reuse what ships here; if one is truly needed, stop and ask.
+- **Git is read-only.** `status`, `log`, `diff`, `show` and similar are fine. Don't commit, push, switch branches, or run anything else that changes the repository or its remote unless asked.
+- **Save plans in `.claude/plans/`** as `YYYY-MM-DD-<topic>.md`. Never commit them.
+- **Be deliberate about new dependencies.** First check whether .NET or an existing Indice library already covers the need. If not, explain why the package is worth adding and get agreement first.
 - **Don't introduce new abstractions, layers or parallel patterns** without asking.
 - **Search before you write.** Check the base libraries for an existing helper, service or base class first. Generic code belongs in a base library, not in a product.
 
@@ -42,7 +41,9 @@ Use the Indice skills and the dotnet skills when available. The conventions belo
 Where older code differs, treat it as legacy, not as a pattern to copy.
 
 **Language**
-- Target `net8.0;net9.0;net10.0` (except Agents); all must compile. Nullable and implicit usings are on.
+- Projects target `net8.0;net9.0;net10.0`. Nullable and implicit usings are on.
+- Build new features for the latest supported framework first. Support older ones too when that's easy; otherwise limit the feature with `#if` and say so in the XML docs.
+- Fix easy warnings in the files you touch, such as invalid XML comments. Don't suppress them or start unrelated clean-ups.
 - XML docs on every public type, method and property; `<inheritdoc/>` on implementations and overrides. Keep it simple: no `<para>`, `<see>` or `<c>` unless needed.
 - `System.Text.Json` only, never Newtonsoft. Use `JsonSerializerOptionDefaults.GetDefaultSettings()`, not hand-rolled options.
 - Models stay plain data; behaviour goes in `*Extensions` classes.
@@ -51,8 +52,8 @@ Where older code differs, treat it as legacy, not as a pattern to copy.
 - Minimal APIs, not controllers, in three layers: `*Api.cs` (routes and metadata) → `*Handlers.cs` (thin) → one `*Service` per entity (logic).
 - Return `TypedResults`. List endpoints return `ResultSet<T>`, never a raw list.
 - `.RequireAuthorization()` on every route group. Reuse existing named policies, not `[Authorize(Roles = "...")]`.
-- Add `.WithTags`, `.WithGroupName`, `.Produces` and `.ProducesProblem` metadata.
-- Validate with FluentValidation, not DataAnnotations.
+- Add `.WithTags`, `.WithGroupName`, `.Produces` and `.ProducesProblem` metadata, and give every endpoint `.WithName(nameof(...))` and `.WithSummary(...)`. The generated clients depend on it.
+- Validate with FluentValidation, not DataAnnotations: one validator per request, applied with `.WithParameterValidation<T>()`.
 - Errors are exceptions mapped to Problem Details. There is no `Result<T>`; don't invent one.
 - Hosts use `IndiceWebApplicationBuilder`, which already sets up JSON, validation, Problem Details, auth, CORS and localization. Don't reconfigure those, or add Swagger, in a feature library.
 
@@ -70,6 +71,9 @@ Where older code differs, treat it as legacy, not as a pattern to copy.
 - Avoid using the Change tracker when not required.
 - Reuse the converters and `IQueryable` extensions in `Indice.EntityFrameworkCore`.
 
+**Angular**
+- Standalone components, signals and the new control flow (`@if`, `@for`). Style with Tailwind and DaisyUI; icons from `@lucide/angular`.
+- Before building a UI component, look for one in the other SPAs and adapt it.
 
 **Versioning**
 - Don't change `VersionPrefix*` in `src/Directory.Build.props` unless asked, and then only for the affected product family.
@@ -84,15 +88,11 @@ xUnit v3 with Moq, on Microsoft.Testing.Platform. Write minimal tests that cover
 Cover what you change. Prefer the shipped `*Noop` / `*InMemory` services over mocks. When real database behaviour matters, use a local SQL database (see `CampaignDatabaseCleanUpTests`), 
 not the in-memory provider.
 
+Follow the xUnit analyzer rules (`xUnit1xxx`–`xUnit3xxx`). Fix their warnings ,if it's sensible, instead of suppressing them.
+
 ## Commands
 
 ```powershell
 dotnet build Indice.Platform.slnf                      # .NET only, no SPAs
 dotnet build src\Indice.Common\Indice.Common.csproj    # one library
-
-# Pin one framework while iterating; the full matrix is slow
-dotnet test --project test\Indice.Features.Identity.Tests\Indice.Features.Identity.Tests.csproj -f net10.0
-dotnet test --project <test csproj> -f net10.0 --filter-class "*UserHandlersTests"
 ```
-
-SPA work (only when JS/TS changes): in the `*.App` folder, `npm install` once, then `npm start`.
